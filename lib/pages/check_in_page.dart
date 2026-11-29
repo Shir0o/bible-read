@@ -66,6 +66,16 @@ class _CheckInPageState extends State<CheckInPage>
 
   bool _isSaving = false;
 
+  static const double _sunSize = 168.0;
+
+  static const TextStyle _titleStyle = TextStyle(
+    fontFamily: 'Hanken Grotesk',
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    height: 1.2,
+  );
+
   bool get _inTestEnvironment => WidgetsBinding.instance.runtimeType
       .toString()
       .toLowerCase()
@@ -234,289 +244,336 @@ class _CheckInPageState extends State<CheckInPage>
     final skyColors = _getSkyGradientColors();
 
     return Scaffold(
-      body: Stack(
-        children: [
-          // 1. Sky background with gradient & drift motion
-          AnimatedBuilder(
-            animation: _driftController,
-            builder: (context, child) {
-              final alignY = -0.5 + (_driftController.value * 0.3);
-              return Container(
-                key: const ValueKey('checkin_sky'),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment(0, alignY),
-                    end: Alignment(0, 1.0 + (alignY * 0.2)),
-                    colors: skyColors,
-                    stops: const [0.0, 0.38, 0.70, 1.0],
-                  ),
-                ),
-              );
-            },
-          ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final media = MediaQuery.of(context);
+          final screenHeight = constraints.maxHeight;
 
-          // 2. Radial gold flood animation when confirmed — anchored at the
-          // button's horizon position (design `.ci-flood` at top: 60%).
-          AnimatedBuilder(
-            animation: _floodController,
-            builder: (context, child) {
-              if (_floodScale.value <= 0.001) return const SizedBox.shrink();
-              return Align(
-                alignment: const Alignment(0, 0.2),
-                child: Transform.scale(
-                  scale: _floodScale.value,
-                  child: Container(
-                    width: 140,
-                    height: 140,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: CheckInSky.flood,
-                        stops: [0.0, 0.45, 1.0],
+          // The upper prompt is laid out from measured geometry rather than
+          // fixed offsets, so the dismiss chevron, the question and the resting
+          // sun never collide at small viewports or large text scales.
+          const horizontalPadding = 32.0;
+          const desiredTitleTop = 120.0;
+          const desiredSunBottom = 190.0;
+          const minSunBottom = 24.0;
+          const titleSunGap = 24.0;
+          const chevronTitleGap = 20.0;
+          // SafeArea top inset + the 12dp gap + the 54dp dismiss button.
+          const dismissAreaHeight = 12.0 + 54.0;
+          final dismissBottom = media.padding.top + dismissAreaHeight;
+          final minTitleTop = dismissBottom + chevronTitleGap;
+
+          final titlePainter = TextPainter(
+            text: const TextSpan(
+              text: 'Did you read today?',
+              style: _titleStyle,
+            ),
+            textAlign: TextAlign.center,
+            textDirection: Directionality.of(context),
+            textScaler: media.textScaler,
+          )..layout(
+              maxWidth: math.max(
+                0.0,
+                constraints.maxWidth - horizontalPadding * 2,
+              ),
+            );
+          final titleHeight = titlePainter.height;
+          titlePainter.dispose();
+
+          // Stay at the design position when there is room; otherwise lift the
+          // question just enough to keep the sun's full clearance.
+          final maxTitleTop = screenHeight -
+              _sunSize -
+              minSunBottom -
+              titleSunGap -
+              titleHeight;
+          final titleTop = math.max(
+            minTitleTop,
+            math.min(desiredTitleTop, maxTitleTop),
+          );
+
+          // On compact heights the sun rests lower than its 190dp design
+          // bottom, so the question keeps [titleSunGap] of clearance above it.
+          final sunTop = titleTop + titleHeight + titleSunGap;
+          final sunBottom = (screenHeight - _sunSize - sunTop)
+              .clamp(0.0, desiredSunBottom)
+              .toDouble();
+
+          return Stack(
+            children: [
+              // 1. Sky background with gradient & drift motion
+              AnimatedBuilder(
+                animation: _driftController,
+                builder: (context, child) {
+                  final alignY = -0.5 + (_driftController.value * 0.3);
+                  return Container(
+                    key: const ValueKey('checkin_sky'),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment(0, alignY),
+                        end: Alignment(0, 1.0 + (alignY * 0.2)),
+                        colors: skyColors,
+                        stops: const [0.0, 0.38, 0.70, 1.0],
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
+                  );
+                },
+              ),
 
-          // 4. "Did you read today?" Title
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 400),
-            top: _done ? 60 : 120,
-            left: 32,
-            right: 32,
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 300),
-              opacity: _done ? 0.0 : 1.0,
-              child: Text(
-                'Did you read today?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Hanken Grotesk',
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: _textColor,
-                  letterSpacing: -0.5,
-                  height: 1.2,
+              // 2. Radial gold flood animation when confirmed — anchored at the
+              // button's horizon position (design `.ci-flood` at top: 60%).
+              AnimatedBuilder(
+                animation: _floodController,
+                builder: (context, child) {
+                  if (_floodScale.value <= 0.001) {
+                    return const SizedBox.shrink();
+                  }
+                  return Align(
+                    alignment: const Alignment(0, 0.2),
+                    child: Transform.scale(
+                      scale: _floodScale.value,
+                      child: Container(
+                        width: 140,
+                        height: 140,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: CheckInSky.flood,
+                            stops: [0.0, 0.45, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              // 4. "Did you read today?" Title
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 400),
+                top: _done ? 60.0 : titleTop,
+                left: horizontalPadding,
+                right: horizontalPadding,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 300),
+                  opacity: _done ? 0.0 : 1.0,
+                  child: Text(
+                    'Did you read today?',
+                    textAlign: TextAlign.center,
+                    style: _titleStyle.copyWith(color: _textColor),
+                  ),
                 ),
               ),
-            ),
-          ),
 
-          // 5. Sun Button on Horizon
-          AnimatedBuilder(
-            animation: _sunRiseController,
-            builder: (context, child) {
-              final progress = CurvedAnimation(
-                parent: _sunRiseController,
-                curve: Curves.easeOutBack,
-              ).value;
-              // Design: the sun rests on the horizon (bottom 190) and rises to
-              // bottom 500. Clamp the risen height so the sun never leaves the
-              // top of the screen on short viewports.
-              final screenHeight = MediaQuery.sizeOf(context).height;
-              const sunSize = 168.0;
-              final risenBottom = math.min(
-                500.0,
-                screenHeight - sunSize - 60,
-              );
-              final bottomOffset = 190.0 + (progress * (risenBottom - 190.0));
+              // 5. Sun Button on Horizon
+              AnimatedBuilder(
+                animation: _sunRiseController,
+                builder: (context, child) {
+                  final progress = CurvedAnimation(
+                    parent: _sunRiseController,
+                    curve: Curves.easeOutBack,
+                  ).value;
+                  // Design: the sun rests on the horizon (bottom 190) and rises to
+                  // bottom 500. Clamp the risen height so the sun never leaves the
+                  // top of the screen on short viewports.
+                  final risenBottom = math.max(
+                    0.0,
+                    math.min(500.0, screenHeight - _sunSize - 60),
+                  );
+                  final bottomOffset =
+                      sunBottom + (progress * (risenBottom - sunBottom));
 
-              return Positioned(
-                bottom: bottomOffset,
-                left: 0,
-                right: 0,
-                child: FadeTransition(
-                  key: const ValueKey('checkin_sun_fade'),
-                  opacity: _sunFade,
-                  child: Center(
-                    child: GestureDetector(
-                      onTap: _done ? null : _handleConfirm,
-                      child: Container(
-                        key: const ValueKey('checkin_sun'),
-                        width: 168,
-                        height: 168,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border:
-                              Border.all(color: _sunBorderColor, width: 3.5),
-                          gradient: const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: CheckInSky.sun,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: _sunBorderColor,
-                              offset: const Offset(0, 8),
-                              blurRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.check_rounded,
-                              size: 42,
-                              color: CheckInSky.ink,
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              'I READ',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.2,
-                                color: CheckInSky.ink,
+                  return Positioned(
+                    bottom: bottomOffset,
+                    left: 0,
+                    right: 0,
+                    child: FadeTransition(
+                      key: const ValueKey('checkin_sun_fade'),
+                      opacity: _sunFade,
+                      child: Center(
+                        child: GestureDetector(
+                          onTap: _done ? null : _handleConfirm,
+                          child: Container(
+                            key: const ValueKey('checkin_sun'),
+                            width: _sunSize,
+                            height: _sunSize,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: _sunBorderColor, width: 3.5),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: CheckInSky.sun,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _sunBorderColor,
+                                  offset: const Offset(0, 8),
+                                  blurRadius: 0,
+                                ),
+                              ],
                             ),
-                          ],
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 42,
+                                  color: CheckInSky.ink,
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'I READ',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.2,
+                                    color: CheckInSky.ink,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
+                  );
+                },
+              ),
 
-          // 6. Payoff Content ("Thank you for being here" & Streak Count & Actions)
-          if (_done)
-            AnimatedBuilder(
-              animation: _floodController,
-              builder: (context, child) {
-                return SlideTransition(
-                  position: _payoffSlide,
-                  child: FadeTransition(
-                    opacity: _payoffOpacity,
-                    child: SafeArea(
-                      child: Stack(
-                        children: [
-                          // The affirmation/count block is centered in the sky,
-                          // below the risen sun (design `.ci-payoff`).
-                          Positioned.fill(
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 26),
-                              child: Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${widget.seasonDays}',
-                                      style: const TextStyle(
-                                        fontSize: 68,
-                                        fontWeight: FontWeight.w900,
-                                        color: CheckInSky.ink,
-                                        height: 1.0,
-                                        letterSpacing: -1.5,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    const Text(
-                                      'days shown up',
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w800,
-                                        color: CheckInSky.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      'Thank you for being here',
-                                      style: TextStyle(
-                                        fontFamily: 'Spectral',
-                                        fontSize: 21,
-                                        fontWeight: FontWeight.w500,
-                                        color: CheckInSky.ink
-                                            .withValues(alpha: 0.75),
-                                        fontStyle: FontStyle.italic,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          // The two ways out stay pinned to the bottom
-                          // (design `.ci-outs`), clear of the payoff text.
-                          Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                32,
-                                0,
-                                32,
-                                24,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: 54,
-                                    child: ElevatedButton(
-                                      onPressed: widget.onClose,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: CheckInSky.ink,
-                                        foregroundColor: CheckInSky.cream,
-                                        side: const BorderSide(
-                                          color: CheckInSky.ink,
-                                          width: 3,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                        ),
-                                        elevation: 0,
-                                      ),
-                                      child: const Text(
-                                        'Done',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.2,
-                                        ),
+              // 6. Payoff Content ("Thank you for being here" & Streak Count & Actions)
+              if (_done)
+                AnimatedBuilder(
+                  animation: _floodController,
+                  builder: (context, child) {
+                    return SlideTransition(
+                      position: _payoffSlide,
+                      child: FadeTransition(
+                        opacity: _payoffOpacity,
+                        child: SafeArea(
+                          child: Column(
+                            children: [
+                              // The affirmation/count block is centered in the
+                              // space above the actions. The top padding keeps its
+                              // vertical center on the design position while the
+                              // actions are a sibling below, so the two can never
+                              // overlap — the block scrolls if the text is enlarged.
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 52),
+                                  child: Center(
+                                    child: SingleChildScrollView(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            '${widget.seasonDays}',
+                                            style: const TextStyle(
+                                              fontSize: 68,
+                                              fontWeight: FontWeight.w900,
+                                              color: CheckInSky.ink,
+                                              height: 1.0,
+                                              letterSpacing: -1.5,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          const Text(
+                                            'days shown up',
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w800,
+                                              color: CheckInSky.ink,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Thank you for being here',
+                                            style: TextStyle(
+                                              fontFamily: 'Spectral',
+                                              fontSize: 21,
+                                              fontWeight: FontWeight.w500,
+                                              color: CheckInSky.ink
+                                                  .withValues(alpha: 0.75),
+                                              fontStyle: FontStyle.italic,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
+                              // The two ways out stay pinned to the bottom
+                              // (design `.ci-outs`), clear of the payoff text.
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  32,
+                                  0,
+                                  32,
+                                  24,
+                                ),
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  height: 54,
+                                  child: ElevatedButton(
+                                    onPressed: widget.onClose,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: CheckInSky.ink,
+                                      foregroundColor: CheckInSky.cream,
+                                      side: const BorderSide(
+                                        color: CheckInSky.ink,
+                                        width: 3,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                    child: const Text(
+                                      'Done',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                );
-              },
-            ),
+                    );
+                  },
+                ),
 
-          // Top dismiss button (chevron down)
-          if (!_done)
-            SafeArea(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12.0),
-                  child: Semantics(
-                    button: true,
-                    label: 'Dismiss check-in',
-                    child: IconButton(
-                      onPressed: widget.onClose,
-                      icon: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 38,
-                        color: _textColor.withValues(alpha: 0.6),
+              // Top dismiss button (chevron down)
+              if (!_done)
+                SafeArea(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12.0),
+                      child: Semantics(
+                        button: true,
+                        label: 'Dismiss check-in',
+                        child: IconButton(
+                          onPressed: widget.onClose,
+                          icon: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 38,
+                            color: _textColor.withValues(alpha: 0.6),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

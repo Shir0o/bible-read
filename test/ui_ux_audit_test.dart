@@ -4,6 +4,15 @@
 // asserts there are no RenderFlex overflows, asserts the Android tap-target and
 // text-contrast accessibility guidelines, and captures reference screenshots.
 //
+// Coverage:
+//   • phone light 390x844, phone dark 390x844, small phone 320x568 @ 1.6x text.
+//   • Today, Circle and Path at every variant: overflow plus accessibility,
+//     except Circle where a pre-existing 44dp target limits it to contrast.
+//   • Today click-through: Circle tab, Path tab, the new-plan form, the avatar
+//     menu sheet, Settings, and the destructive-account confirmation dialog.
+//   • Check-in page at every variant: the "Did you read today?" question, the
+//     sun confirmation, the "Thank you for being here" payoff and dismissal.
+//
 // Generate the reference PNGs with:
 //   flutter test --update-goldens test/ui_ux_audit_test.dart
 //
@@ -16,6 +25,7 @@
 import 'dart:io';
 
 import 'package:bible_read/pages/check_in_page.dart';
+import 'package:bible_read/pages/create_plan_page.dart';
 import 'package:bible_read/pages/main_page.dart';
 import 'package:bible_read/pages/settings_page.dart';
 import 'package:bible_read/theme/app_theme.dart';
@@ -97,6 +107,47 @@ Future<void> _loadAppFonts() async {
     'Spectral-SemiBold.ttf',
   ]);
   await load('Hanken Grotesk', ['HankenGrotesk-VariableFont_wght.ttf']);
+  await _loadMaterialIcons();
+}
+
+/// Material icons come from the Flutter SDK, not the app assets, so without
+/// this every `Icon` in the reference screenshots is a hollow square.
+Future<void> _loadMaterialIcons() async {
+  final file = _findMaterialIcons();
+  if (file == null) {
+    debugPrint(
+      'UI/UX audit: MaterialIcons-Regular.otf not found in the Flutter SDK; '
+      'icons will render as boxes.',
+    );
+    return;
+  }
+  final bytes = await file.readAsBytes();
+  final loader = FontLoader('MaterialIcons')
+    ..addFont(Future.value(ByteData.view(bytes.buffer)));
+  await loader.load();
+}
+
+/// Locates MaterialIcons-Regular.otf by walking up from the Flutter SDK root
+/// (or the running Dart executable) to the cached material fonts.
+File? _findMaterialIcons() {
+  const relative =
+      'bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+  final starts = <Directory>[
+    if (flutterRoot != null) Directory(flutterRoot),
+    File(Platform.resolvedExecutable).parent,
+  ];
+  for (final start in starts) {
+    var directory = start;
+    for (var depth = 0; depth < 8; depth++) {
+      final candidate = File('${directory.path}/$relative');
+      if (candidate.existsSync()) return candidate;
+      final parent = directory.parent;
+      if (parent.path == directory.path) break;
+      directory = parent;
+    }
+  }
+  return null;
 }
 
 /// MainPage's ConnectivityService checks the platform on creation; without a
@@ -147,8 +198,12 @@ String _dateKey(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}';
 
 /// Seeds a reader with a little history so the shell renders real content
-/// instead of empty placeholders.
-Future<void> _seed(FakeFirebaseFirestore firestore) async {
+/// instead of empty placeholders. Pass [readToday] false to leave the daily
+/// check-in unread, so Home opens the check-in page on launch.
+Future<void> _seed(
+  FakeFirebaseFirestore firestore, {
+  bool readToday = true,
+}) async {
   final now = DateTime.now();
   await firestore.collection('users').doc('u1').set({
     'displayName': 'Ada Reader',
@@ -173,19 +228,25 @@ Future<void> _seed(FakeFirebaseFirestore firestore) async {
       .doc('u1')
       .collection('reading')
       .doc(_dateKey(now))
-      .set({'read': true});
+      .set({'read': readToday});
 }
 
 /// Pumps the app shell for [variant] and settles it, dismissing the daily
-/// check-in sheet so the audit sees the primary screen.
-Future<void> _pumpApp(WidgetTester tester, _AuditVariant variant) async {
+/// check-in sheet so the audit sees the primary screen unless
+/// [dismissCheckIn] is false.
+Future<void> _pumpApp(
+  WidgetTester tester,
+  _AuditVariant variant, {
+  bool readToday = true,
+  bool dismissCheckIn = true,
+}) async {
   tester.view.physicalSize = variant.size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final firestore = FakeFirebaseFirestore();
-  await _seed(firestore);
+  await _seed(firestore, readToday: readToday);
   final auth = MockFirebaseAuth(
     mockUser: _NoPhotoUser(),
     signedIn: true,
@@ -217,12 +278,15 @@ Future<void> _pumpApp(WidgetTester tester, _AuditVariant variant) async {
     ),
   );
 
-  await _settle(tester);
+  await _settle(tester, dismissCheckIn: dismissCheckIn);
 }
 
 /// The home streams complete through short fallback timers, so advance fake
 /// time before falling back to [pumpAndSettle] for the remaining animations.
-Future<void> _settle(WidgetTester tester) async {
+Future<void> _settle(
+  WidgetTester tester, {
+  bool dismissCheckIn = true,
+}) async {
   for (var i = 0; i < 40; i++) {
     await tester.pump(const Duration(milliseconds: 100));
     if (!tester.binding.hasScheduledFrame) break;
@@ -230,7 +294,7 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
   final checkIn = find.byType(CheckInPage);
-  if (checkIn.evaluate().isNotEmpty) {
+  if (dismissCheckIn && checkIn.evaluate().isNotEmpty) {
     tester.widget<CheckInPage>(checkIn).onClose();
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
   }
@@ -296,6 +360,16 @@ void _expectOpenMenuButton(WidgetTester tester, String label) {
     node.rect.height,
     greaterThanOrEqualTo(48.0),
     reason: '$reason height below the 48dp minimum tap target',
+  );
+}
+
+/// Asserts only the text-contrast guideline, for screens that have a known
+/// pre-existing tap-target defect but still need contrast coverage.
+Future<void> _checkTextContrast(WidgetTester tester, String label) async {
+  await expectLater(
+    tester,
+    meetsGuideline(textContrastGuideline),
+    reason: 'UI/UX audit [$label] textContrastGuideline not satisfied',
   );
 }
 
@@ -368,6 +442,87 @@ void main() {
 
           // Reference screenshot for the settled primary screen.
           await _capture(tester, 'bible_read_${variant.name}');
+
+          // The other tabs must not overflow either, at every variant.
+          await _tapTab(tester, 'Circle');
+          _expectNoOverflow(tester, '${variant.name} Circle');
+          // Circle's empty-state "Create a group" TextButton is a pre-existing
+          // 44dp target that fails androidTapTargetGuideline, so only text
+          // contrast is asserted here.
+          await _checkTextContrast(tester, '${variant.name} Circle');
+          await _tapTab(tester, 'Path');
+          _expectNoOverflow(tester, '${variant.name} Path');
+          await _checkGuidelines(tester, '${variant.name} Path');
+          await _tapTab(tester, 'Today');
+          _expectNoOverflow(tester, '${variant.name} Today');
+        });
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('${variant.name}: check-in question, payoff, dismiss', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await mockNetworkImagesFor(() async {
+          await _pumpApp(
+            tester,
+            variant,
+            readToday: false,
+            dismissCheckIn: false,
+          );
+
+          // Home auto-opens the unread check-in on launch.
+          expect(find.byType(CheckInPage), findsOneWidget);
+          expect(find.text('Did you read today?'), findsOneWidget);
+          _expectNoOverflow(tester, '${variant.name} check-in');
+          await _checkGuidelines(tester, '${variant.name} check-in');
+          await _capture(tester, 'bible_read_${variant.name}_check_in');
+
+          // The question must clear the resting sun at every viewport and text
+          // scale (WCAG 1.4.4 / 1.4.10 reflow).
+          final titleRect = tester.getRect(find.text('Did you read today?'));
+          final sunRect = tester.getRect(
+            find.byKey(const ValueKey('checkin_sun')),
+          );
+          expect(
+            titleRect.bottom,
+            lessThanOrEqualTo(sunRect.top - 12),
+            reason:
+                'UI/UX audit [${variant.name} check-in] the question overlaps '
+                'the sun: title=$titleRect sun=$sunRect',
+          );
+
+          // Confirming read rises the sun and reveals the payoff.
+          await tester.tap(find.byKey(const ValueKey('checkin_sun')));
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+          expect(find.text('Thank you for being here'), findsOneWidget);
+          _expectNoOverflow(tester, '${variant.name} check-in payoff');
+          await _checkGuidelines(tester, '${variant.name} check-in payoff');
+          await _capture(tester, 'bible_read_${variant.name}_check_in_payoff');
+
+          // The payoff blessing must clear the Done action.
+          final blessingRect = tester.getRect(
+            find.text('Thank you for being here'),
+          );
+          final doneRect = tester.getRect(
+            find.widgetWithText(ElevatedButton, 'Done'),
+          );
+          expect(
+            blessingRect.bottom,
+            lessThanOrEqualTo(doneRect.top - 12),
+            reason:
+                'UI/UX audit [${variant.name} check-in payoff] the blessing '
+                'overlaps Done: blessing=$blessingRect done=$doneRect',
+          );
+
+          // "Done" closes the check-in and returns to the shell.
+          await tester.tap(find.text('Done'));
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+          expect(find.byType(CheckInPage), findsNothing);
+          _expectNoOverflow(tester, '${variant.name} after check-in');
         });
       } finally {
         semantics.dispose();
@@ -388,15 +543,28 @@ void main() {
         await _tapTab(tester, 'Circle');
         expect(find.text('No one here yet'), findsOneWidget);
         _expectNoOverflow(tester, 'step2 Circle');
-        // Guidelines are not asserted here: the Circle page's "Create a group"
-        // row is a pre-existing 300x44 target that fails
-        // androidTapTargetGuideline, outside AppHeader.
+        // Tap targets are not asserted here: the Circle page's "Create a
+        // group" button is a pre-existing 44dp target outside AppHeader.
+        await _checkTextContrast(tester, 'step2 Circle');
         await _capture(tester, 'bible_read_step2_circle_tab');
 
         // Bottom navigation: Path.
         await _tapTab(tester, 'Path');
         _expectNoOverflow(tester, 'step3 Path');
         await _capture(tester, 'bible_read_step3_path_tab');
+
+        // Path's primary action: the new-plan form opens from the header.
+        await tester.tap(find.text('New plan'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.byType(CreatePlanPage), findsOneWidget);
+        _expectNoOverflow(tester, 'step3b new plan');
+        // Tap targets are not asserted here: the shared SubHeader back button
+        // is a pre-existing 44dp target (the same widget is on Settings).
+        await _checkTextContrast(tester, 'step3b new plan');
+        await _capture(tester, 'bible_read_step3b_new_plan');
+        await tester.pageBack();
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.byType(CreatePlanPage), findsNothing);
 
         // Back to Today, then open the avatar menu sheet.
         await _tapTab(tester, 'Today');
@@ -412,6 +580,9 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         expect(find.byType(SettingsPage), findsOneWidget);
         _expectNoOverflow(tester, 'step5 settings');
+        // Tap targets are not asserted here: Settings shares the 44dp
+        // SubHeader back button.
+        await _checkTextContrast(tester, 'step5 settings');
         await _capture(tester, 'bible_read_step5_settings');
 
         // Destructive-flow confirmation dialog: open it, audit it, cancel.

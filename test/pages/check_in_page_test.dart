@@ -237,5 +237,53 @@ void main() {
       expect(find.text('Thank you for being here'), findsOneWidget);
       expect(sunFade().opacity.value, 0.0);
     });
+
+    testWidgets(
+      'question clears the sun at 320x568 with 1.6x text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                size: const Size(320, 568),
+                textScaler: const TextScaler.linear(1.6),
+              ),
+              child: child!,
+            ),
+            home: CheckInPage(
+              readToday: false,
+              seasonDays: 42,
+              onClose: () {},
+            ),
+          ),
+        );
+
+        final titleRect = tester.getRect(find.text('Did you read today?'));
+        final sunRect = tester.getRect(
+          find.byKey(const ValueKey('checkin_sun')),
+        );
+        final dismissRect = tester.getRect(
+          find.bySemanticsLabel('Dismiss check-in'),
+        );
+
+        expect(
+          titleRect.top,
+          greaterThanOrEqualTo(dismissRect.bottom),
+          reason: 'The question must not collide with the dismiss chevron: '
+              'title=$titleRect dismiss=$dismissRect',
+        );
+        expect(
+          titleRect.bottom,
+          lessThanOrEqualTo(sunRect.top - 12),
+          reason: 'The question must not collide with the sun at 320x568 with '
+              '1.6x text: title=$titleRect sun=$sunRect',
+        );
+      },
+    );
   });
 }
