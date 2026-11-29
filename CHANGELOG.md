@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.4](https://github.com/Shir0o/bible-read/compare/v1.43.3...v1.43.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ui:** prevent check-in prompt and sun overlap ([#1096](https://github.com/Shir0o/bible-read/issues/1096)) ([422011d](https://github.com/Shir0o/bible-read/commit/422011d7726a538fd4bc69828bb66578609a9712))
+
 ## [1.43.3](https://github.com/Shir0o/bible-read/compare/v1.43.2...v1.43.3) (2026-11-25)
 
 
