@@ -461,7 +461,12 @@ class _CheckInPageState extends State<CheckInPage>
                               // overlap — the block scrolls if the text is enlarged.
                               Expanded(
                                 child: Padding(
-                                  padding: const EdgeInsets.only(top: 52),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    32,
+                                    52,
+                                    32,
+                                    0,
+                                  ),
                                   child: Center(
                                     child: SingleChildScrollView(
                                       child: Column(
@@ -489,6 +494,7 @@ class _CheckInPageState extends State<CheckInPage>
                                           const SizedBox(height: 16),
                                           Text(
                                             'Thank you for being here',
+                                            textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontFamily: 'Spectral',
                                               fontSize: 21,
