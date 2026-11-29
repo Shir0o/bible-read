@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.5](https://github.com/Shir0o/bible-read/compare/v1.43.4...v1.43.5) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ios:** update Swift package lock for Firebase 13.2.0 ([#1098](https://github.com/Shir0o/bible-read/issues/1098)) ([e71fffe](https://github.com/Shir0o/bible-read/commit/e71fffef64a562bfbd2e618daa52ddaba730dfbd))
+
 ## [1.43.4](https://github.com/Shir0o/bible-read/compare/v1.43.3...v1.43.4) (2026-11-29)
 
 
