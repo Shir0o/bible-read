@@ -27,9 +27,20 @@
     "sinon": "^21.0.3"
   },
   "overrides": {
+    "@jest/reporters": {
+      "glob": "^14.0.6"
+    },
     "deepmerge": "4.1.2",
-    "glob@13": "^14.0.6",
-    "minimatch": "^11.0.5"
+    "jest-config": {
+      "glob": "^14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.6"
+    },
+    "minimatch": "^11.0.5",
+    "mocha": {
+      "glob": "^14.0.6"
+    }
   },
   "private": true
 }
