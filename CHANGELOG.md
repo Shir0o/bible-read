@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.43.6](https://github.com/Shir0o/bible-read/compare/v1.43.5...v1.43.6) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn to 7.1.2 in functions (alert [#160](https://github.com/Shir0o/bible-read/issues/160)) ([#1103](https://github.com/Shir0o/bible-read/issues/1103)) ([0f60f3f](https://github.com/Shir0o/bible-read/commit/0f60f3ffec47b418a4157a00c20d524c57708706))
+* **deps:** bump glob@^13 to &gt;=14.0.6 (alerts [#155](https://github.com/Shir0o/bible-read/issues/155), [#156](https://github.com/Shir0o/bible-read/issues/156)) ([#1100](https://github.com/Shir0o/bible-read/issues/1100)) ([dab8758](https://github.com/Shir0o/bible-read/commit/dab8758ef78234502532e715ae6d97edede29229))
+* **deps:** bump tar override to 8.0.5 in firestore-tests (alert [#161](https://github.com/Shir0o/bible-read/issues/161)) ([#1106](https://github.com/Shir0o/bible-read/issues/1106)) ([97f3f6c](https://github.com/Shir0o/bible-read/commit/97f3f6c4d2015d81f49dbe0270af9848f5e11b63))
+
 ## [1.43.5](https://github.com/Shir0o/bible-read/compare/v1.43.4...v1.43.5) (2026-11-29)
 
 
