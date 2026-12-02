@@ -28,7 +28,7 @@ dependencies:
   rxdart: ^0.28.0
   cupertino_icons: ^2.0.0
   firebase_app_check: ^0.5.2
-  custom_refresh_indicator: ^4.0.2
+  custom_refresh_indicator: ^4.1.0
   dynamic_color: ^2.1.0
   google_fonts: ^9.0.0
   url_launcher: ^6.3.3
