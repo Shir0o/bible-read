@@ -580,9 +580,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         expect(find.byType(CreatePlanPage), findsOneWidget);
         _expectNoOverflow(tester, 'step3b new plan');
-        // Tap targets are not asserted here: the shared SubHeader back button
-        // is a pre-existing 44dp target (the same widget is on Settings).
-        await _checkTextContrast(tester, 'step3b new plan');
+        await _checkGuidelines(tester, 'step3b new plan');
         await _capture(tester, 'bible_read_step3b_new_plan');
         await tester.pageBack();
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
@@ -602,9 +600,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         expect(find.byType(SettingsPage), findsOneWidget);
         _expectNoOverflow(tester, 'step5 settings');
-        // Tap targets are not asserted here: Settings shares the 44dp
-        // SubHeader back button.
-        await _checkTextContrast(tester, 'step5 settings');
+        await _checkGuidelines(tester, 'step5 settings');
         await _capture(tester, 'bible_read_step5_settings');
 
         // Destructive-flow confirmation dialog: open it, audit it, cancel.
