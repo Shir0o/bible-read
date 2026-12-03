@@ -23,14 +23,16 @@ class SubHeader extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.gap12, AppSpacing.gap12,
-          AppSpacing.gap12, AppSpacing.gap8),
+      // The back button grows to a 48dp target, so the leading and top padding
+      // lose the same 4dp to keep the title's left edge and the header height.
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.gap8, AppSpacing.gap8, AppSpacing.gap12, AppSpacing.gap8),
       child: Row(
         children: [
           if (showBack && onBack != null)
             SizedBox(
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
               child: IconButton(
                 tooltip: 'Back',
                 padding: EdgeInsets.zero,
