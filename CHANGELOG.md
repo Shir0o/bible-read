@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.43.7](https://github.com/Shir0o/bible-read/compare/v1.43.6...v1.43.7) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** bump websocket-driver in firestore-tests (alert [#164](https://github.com/Shir0o/bible-read/issues/164)) ([#1109](https://github.com/Shir0o/bible-read/issues/1109)) ([c8a180d](https://github.com/Shir0o/bible-read/commit/c8a180d660ef1eca67113f8647198cc4d23fb893))
+* **ui:** expand SubHeader back button tap target to 48dp ([#1111](https://github.com/Shir0o/bible-read/issues/1111)) ([7e9372d](https://github.com/Shir0o/bible-read/commit/7e9372d43f67608ae62d8143b87f39bec4d292fb))
+
 ## [1.43.6](https://github.com/Shir0o/bible-read/compare/v1.43.5...v1.43.6) (2026-12-02)
 
 
