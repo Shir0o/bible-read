@@ -17,6 +17,7 @@
   "overrides": {
     "minimatch": "^11.0.5",
     "tar": "^8.0.5",
+    "websocket-driver": "^0.8.3",
     "mocha": {
       "glob": "^14.0.6"
     }
