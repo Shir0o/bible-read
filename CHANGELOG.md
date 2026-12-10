@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.43.8](https://github.com/Shir0o/bible-read/compare/v1.43.7...v1.43.8) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** bump transitive glob to &gt;=14.0.6 (alerts [#174](https://github.com/Shir0o/bible-read/issues/174), [#175](https://github.com/Shir0o/bible-read/issues/175)) ([#1114](https://github.com/Shir0o/bible-read/issues/1114)) ([b3186c4](https://github.com/Shir0o/bible-read/commit/b3186c4f1601c28ce4669e02b84d09f17673e13d))
+* **ui:** expand Circle Create a group button to 52dp ([#1116](https://github.com/Shir0o/bible-read/issues/1116)) ([0aad3c1](https://github.com/Shir0o/bible-read/commit/0aad3c166088d2c00e0a3c233d5cd0301d9b299e))
+
 ## [1.43.7](https://github.com/Shir0o/bible-read/compare/v1.43.6...v1.43.7) (2026-12-03)
 
 
