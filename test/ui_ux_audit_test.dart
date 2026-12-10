@@ -7,8 +7,8 @@
 // Coverage:
 //   • phone light 390x844, phone dark 390x844, small phone 320x568 @ 1.6x text.
 //   • Today, Circle and Path at every variant: overflow plus accessibility,
-//     except Circle where a pre-existing 44dp target limits it to contrast and
-//     Path where Linux Skia anti-aliasing makes the contrast sampler unreliable.
+//     except Path where Linux Skia anti-aliasing makes the contrast sampler
+//     unreliable.
 //   • Today click-through: Circle tab, Path tab, the new-plan form, the avatar
 //     menu sheet, Settings, and the destructive-account confirmation dialog.
 //   • Check-in page at every variant: the "Did you read today?" question, the
@@ -364,16 +364,6 @@ void _expectOpenMenuButton(WidgetTester tester, String label) {
   );
 }
 
-/// Asserts only the text-contrast guideline, for screens that have a known
-/// pre-existing tap-target defect but still need contrast coverage.
-Future<void> _checkTextContrast(WidgetTester tester, String label) async {
-  await expectLater(
-    tester,
-    meetsGuideline(textContrastGuideline),
-    reason: 'UI/UX audit [$label] textContrastGuideline not satisfied',
-  );
-}
-
 /// Captures [name] under test/goldens when goldens are being updated.
 ///
 /// Screenshots are platform-dependent (macOS and Linux rasterise fonts
@@ -447,10 +437,7 @@ void main() {
           // The other tabs must not overflow either, at every variant.
           await _tapTab(tester, 'Circle');
           _expectNoOverflow(tester, '${variant.name} Circle');
-          // Circle's empty-state "Create a group" TextButton is a pre-existing
-          // 44dp target that fails androidTapTargetGuideline, so only text
-          // contrast is asserted here.
-          await _checkTextContrast(tester, '${variant.name} Circle');
+          await _checkGuidelines(tester, '${variant.name} Circle');
           await _tapTab(tester, 'Path');
           _expectNoOverflow(tester, '${variant.name} Path');
           // Path is checked for tap targets only, not text contrast: the
@@ -565,9 +552,7 @@ void main() {
         await _tapTab(tester, 'Circle');
         expect(find.text('No one here yet'), findsOneWidget);
         _expectNoOverflow(tester, 'step2 Circle');
-        // Tap targets are not asserted here: the Circle page's "Create a
-        // group" button is a pre-existing 44dp target outside AppHeader.
-        await _checkTextContrast(tester, 'step2 Circle');
+        await _checkGuidelines(tester, 'step2 Circle');
         await _capture(tester, 'bible_read_step2_circle_tab');
 
         // Bottom navigation: Path.

@@ -2,6 +2,7 @@ import 'package:bible_read/pages/create_plan_page.dart';
 import 'package:bible_read/pages/join_by_code_page.dart';
 import 'package:bible_read/services/group_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
+import 'package:bible_read/theme/app_theme.dart';
 import 'package:bible_read/widgets/community/empty_group_state.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -57,6 +58,35 @@ void main() {
     expect(find.text('Have a code?'), findsOneWidget);
     expect(find.text('Find a group'), findsOneWidget);
     expect(find.text('Create a group'), findsOneWidget);
+  });
+
+  testWidgets('action buttons meet the 48dp tap-target and contrast guidelines',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(createWidget());
+
+      final buttons = <String, Finder>{
+        'Have a code?': find.widgetWithText(FilledButton, 'Have a code?'),
+        'Find a group': find.widgetWithText(OutlinedButton, 'Find a group'),
+        'Create a group': find.widgetWithText(TextButton, 'Create a group'),
+      };
+      for (final entry in buttons.entries) {
+        final height = tester.getSize(entry.value).height;
+        expect(
+          height,
+          greaterThanOrEqualTo(AppSpacing.buttonHeight),
+          reason: '${entry.key} is $height high; expected the '
+              '${AppSpacing.buttonHeight}dp button height, above the 48dp '
+              'tap-target minimum',
+        );
+      }
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('tapping Have a code navigates to JoinByCodePage',
