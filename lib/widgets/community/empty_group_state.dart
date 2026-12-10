@@ -194,9 +194,11 @@ class EmptyGroupState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.gap8),
-          SizedBox(
-            width: double.infinity,
-            height: 44,
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: double.infinity,
+              minHeight: AppSpacing.buttonHeight,
+            ),
             child: TextButton(
               onPressed: () => _onCreateGroup(context),
               style: AppButtonStyles.mutedText(context),
