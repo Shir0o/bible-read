@@ -33,8 +33,9 @@
       "parameters": {
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
-          { "context": "Analyze & Test" },
-          { "context": "Lint & Test" }
+          { "context": "Flutter tests" },
+          { "context": "Firestore rules tests" },
+          { "context": "Firebase Functions tests" }
         ]
       }
     },
