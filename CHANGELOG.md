@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.9](https://github.com/Shir0o/bible-read/compare/v1.43.8...v1.43.9) (2026-12-15)
+
+
+### Bug Fixes
+
+* **privacy:** harden Firestore rules, scrub logs, and bundle assets ([#1120](https://github.com/Shir0o/bible-read/issues/1120)) ([05632ea](https://github.com/Shir0o/bible-read/commit/05632ea3d01e306ae8fbc867a820f2ec31492fd4))
+
 ## [1.43.8](https://github.com/Shir0o/bible-read/compare/v1.43.7...v1.43.8) (2026-12-10)
 
 
