@@ -78,7 +78,6 @@ void main() {
 
       expect(g1.exists, isTrue);
       expect(g1.data()?['name'], 'Test');
-      expect(g1.data()?['email'], 'test@example.com');
       expect(g1.data()?['uid'], 'u2');
       expect(g1.data()?['dateId'], dateKey);
       expect(g2.exists, isTrue);

@@ -33,6 +33,37 @@ describe('users/{userId} profile', () => {
     const bob = await asUser('bob');
     await assertFails(bob.doc('users/alice').set({ displayName: 'Hacked' }));
   });
+
+  const privilegedFields = {
+    admin: true,
+    isAdmin: true,
+    role: 'admin',
+    roles: ['admin'],
+  };
+
+  for (const [field, value] of Object.entries(privilegedFields)) {
+    it(`denies an owner setting ${field} on create`, async () => {
+      const mallory = await asUser('mallory');
+      await assertFails(
+        mallory
+          .doc('users/mallory')
+          .set({ displayName: 'Mallory', [field]: value }),
+      );
+    });
+
+    it(`denies an owner setting ${field} on update`, async () => {
+      const alice = await asUser('alice');
+      await assertFails(alice.doc('users/alice').update({ [field]: value }));
+    });
+  }
+
+  it('does not grant bug report access after attempted self-promotion', async () => {
+    await seed('bugReports/alice-report', { uid: 'alice', title: 'Broken' });
+    const bob = await asUser('bob');
+    await assertFails(bob.doc('users/bob').update({ admin: true }));
+    await assertFails(bob.doc('bugReports/alice-report').get());
+    await assertFails(bob.doc('bugReports/alice-report').delete());
+  });
 });
 
 // Every collection gated by `read, write: if auth.uid == userId`.
