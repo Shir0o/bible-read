@@ -128,7 +128,8 @@ void main() {
       );
       await tester.enterText(find.byKey(const Key('signupConfirmField')), 'pw');
       await tester.tap(find.text('Sign Up'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
 
       expect(auth.createCalled, isTrue);
       expect(auth.email, 'user@example.com');

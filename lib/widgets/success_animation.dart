@@ -39,8 +39,8 @@ class SuccessAnimation extends StatelessWidget {
     return Center(
       child: GestureDetector(
         onTap: onDismiss,
-        child: Lottie.network(
-          'https://raw.githubusercontent.com/xvrh/lottie-flutter/master/example/assets/lottiefiles/scan_qr_code_success.json',
+        child: Lottie.asset(
+          'assets/animations/scan_qr_code_success.json',
           repeat: false,
           frameBuilder: (context, child, composition) {
             if (composition == null) {

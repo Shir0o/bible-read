@@ -572,7 +572,7 @@ describe('other cloud functions', () => {
     Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
   });
 
-  it('sendSignupNotification falls back to email', async () => {
+  it('sendSignupNotification does not use email as name', async () => {
     const originalFirestore = admin.firestore;
     const fakeDb = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ fcmToken: 'tokEmail' }) }) }) }) };
     function fakeFirestore() { return fakeDb; }
@@ -583,7 +583,8 @@ describe('other cloud functions', () => {
     Object.defineProperty(admin, 'messaging', { value: () => ({ send: async (msg) => { captured = msg; } }), configurable: true, writable: true });
     const wrapped = functionsTest.wrap(myFunctions.sendSignupNotification);
     await wrapped({ email: 'a@b.c', uid: 'u1' });
-    assert.match(captured.notification.body, /a@b.c/);
+    assert.match(captured.notification.body, /New user/);
+    assert.doesNotMatch(captured.notification.body, /a@b\.c/);
     Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
     Object.defineProperty(admin, 'messaging', { value: originalMessaging, writable: true, configurable: true });
   });

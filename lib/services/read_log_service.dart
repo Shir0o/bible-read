@@ -77,7 +77,6 @@ class ReadLogService {
     final data = {
       'uid': user.uid,
       'name': (user.displayName ?? '').split(' ').first,
-      'email': user.email?.toLowerCase() ?? '',
       'dateId': dateKey,
       'timestamp': Timestamp.now(),
       if (reading != null && reading.trim().isNotEmpty)

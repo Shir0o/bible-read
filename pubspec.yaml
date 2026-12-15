@@ -68,6 +68,7 @@ flutter:
     - assets/plans/
     - assets/icons/
     - assets/images/
+    - assets/animations/
   fonts:
     - family: Spectral
       fonts:

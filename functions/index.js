@@ -36,7 +36,6 @@ setGlobalOptions({ maxInstances: 10 });
 
 exports.sendLikeNotification = onCall({ region: "us-central1" }, async (req) => {
   if (process.env.NODE_ENV !== 'production') {
-    console.log('👤 req.auth:', req.auth);
     console.log('🔥 Admin project ID:', admin.app().options.projectId);
   }
   if (!req.auth) {
@@ -56,9 +55,6 @@ exports.sendLikeNotification = onCall({ region: "us-central1" }, async (req) => 
   ]);
 
   if (!enabled || !token) {
-    if (!token) {
-      console.log(`No FCM token for user ${ownerUid}`);
-    }
     return;
   }
 
@@ -76,8 +72,7 @@ exports.sendLikeNotification = onCall({ region: "us-central1" }, async (req) => 
     functions.logger.error('Failed to send Amen notification', err);
     throw new functions.https.HttpsError(
       'internal',
-      'Failed to send Amen notification',
-      err instanceof Error ? err.message : String(err)
+      'Failed to send Amen notification'
     );
   }
 });
@@ -183,8 +178,7 @@ exports.sendNudgeNotification = onCall({ region: "us-central1" }, async (req) =>
     functions.logger.error('Failed to send nudge notification', err);
     throw new functions.https.HttpsError(
       'internal',
-      'Failed to send nudge notification',
-      err instanceof Error ? err.message : String(err)
+      'Failed to send nudge notification'
     );
   }
 
@@ -209,8 +203,8 @@ exports.sendSignupNotification = functions.auth.user().onCreate(async (user) => 
     return;
   }
 
-  // Prefer displayName, then email, otherwise use a generic label
-  const name = user.displayName || user.email || 'New user';
+  // Prefer displayName, otherwise use a generic label
+  const name = user.displayName || 'New user';
   try {
     await sendNotification(token, {
       title: 'New Signup',

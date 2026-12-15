@@ -279,12 +279,18 @@ describe('groups/{groupId}/progressSummary', () => {
     );
   });
 
-  it('lets any signed-in user write their own entry (current rule)', async () => {
+  it('denies non-members and lets members write their own entry', async () => {
     const carol = await asUser('carol');
-    await assertSucceeds(
+    const alice = await asUser('alice');
+    await assertFails(
       carol
         .doc(`groups/${PRIVATE_GROUP}/progressSummary/overall/entries/carol`)
         .set({ uid: 'carol', completed: 1 }),
+    );
+    await assertSucceeds(
+      alice
+        .doc(`groups/${PRIVATE_GROUP}/progressSummary/overall/entries/alice`)
+        .set({ uid: 'alice', completed: 4 }),
     );
   });
 });

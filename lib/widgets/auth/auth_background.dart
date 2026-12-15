@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
@@ -48,14 +47,7 @@ class AuthBackground extends StatelessWidget {
                     fit: BoxFit.cover,
                     alignment: const Alignment(0, 0.24),
                     errorBuilder: (context, error, stackTrace) =>
-                        CachedNetworkImage(
-                      imageUrl: AppTheme.authHeroImageUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) =>
-                          ColoredBox(color: colors.surface),
-                      errorWidget: (context, url, error) =>
-                          ColoredBox(color: colors.surface),
-                    ),
+                        ColoredBox(color: colors.surface),
                   ),
                 ),
                 // Veil confined to the hero band (design: auth.jsx AuthHero).
