@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.10](https://github.com/Shir0o/bible-read/compare/v1.43.9...v1.43.10) (2026-12-15)
+
+
+### Bug Fixes
+
+* **privacy:** align legal disclosures, isolate private metadata, and complete account deletion ([#1123](https://github.com/Shir0o/bible-read/issues/1123)) ([b2dde6e](https://github.com/Shir0o/bible-read/commit/b2dde6e5e35c941566235ae8d408d7f6d166e2d2))
+
 ## [1.43.9](https://github.com/Shir0o/bible-read/compare/v1.43.8...v1.43.9) (2026-12-15)
 
 
