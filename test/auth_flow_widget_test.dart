@@ -118,7 +118,14 @@ void main() {
         await firestore.collection('users').doc(auth.currentUser!.uid).get();
     expect(userDoc.exists, isTrue);
     expect(userDoc.data()?['name'], 'Test User');
-    expect(userDoc.data()?['email'], 'test@example.com');
+    expect(userDoc.data()?.containsKey('email'), isFalse);
+    final privateDoc = await firestore
+        .collection('users')
+        .doc(auth.currentUser!.uid)
+        .collection('private')
+        .doc('profile')
+        .get();
+    expect(privateDoc.data()?['email'], 'test@example.com');
 
     // 7. Sign Out
     // Open the menu from the Home header avatar (the reference design only

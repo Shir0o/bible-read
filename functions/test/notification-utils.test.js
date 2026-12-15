@@ -26,6 +26,48 @@ describe('notification-utils', () => {
     assert.equal(token, 'abc');
   });
 
+  it('prefers the private profile token over a legacy root token', async () => {
+    Object.defineProperty(admin, 'firestore', {
+      value: () => ({
+        collection: () => ({
+          doc: () => ({
+            collection: () => ({
+              doc: () => ({
+                get: async () => ({ data: () => ({ fcmToken: 'private-token' }) }),
+              }),
+            }),
+            get: async () => ({ data: () => ({ fcmToken: 'legacy-token' }) }),
+          }),
+        }),
+      }),
+      writable: true,
+      configurable: true,
+    });
+    const token = await utils.getFcmToken('u1');
+    assert.equal(token, 'private-token');
+  });
+
+  it('falls back to the legacy root token when private metadata is absent', async () => {
+    Object.defineProperty(admin, 'firestore', {
+      value: () => ({
+        collection: () => ({
+          doc: () => ({
+            collection: () => ({
+              doc: () => ({
+                get: async () => ({ data: () => ({}) }),
+              }),
+            }),
+            get: async () => ({ data: () => ({ fcmToken: 'legacy-token' }) }),
+          }),
+        }),
+      }),
+      writable: true,
+      configurable: true,
+    });
+    const token = await utils.getFcmToken('u1');
+    assert.equal(token, 'legacy-token');
+  });
+
   it('caches FCM tokens', async () => {
     let calls = 0;
     Object.defineProperty(admin, 'firestore', {

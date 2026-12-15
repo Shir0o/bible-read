@@ -360,6 +360,29 @@ void main() {
       expect(find.text('Guest Reader'), findsOneWidget);
     });
   });
+
+  testWidgets('shows privacy, terms, choices and support links',
+      (tester) async {
+    await mockNetworkImagesFor(() async {
+      final firestore = FakeFirebaseFirestore();
+      final auth = MockFirebaseAuth(
+        mockUser: MockUser(uid: 'u1', email: 'test@example.com'),
+        signedIn: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(auth: auth, firestore: firestore),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Privacy Policy'), findsOneWidget);
+      expect(find.text('Terms of Service'), findsOneWidget);
+      expect(find.text('Your privacy choices'), findsOneWidget);
+      expect(find.text('Support'), findsOneWidget);
+    });
+  });
 }
 
 class FakeFirebaseMessaging extends Fake implements FirebaseMessaging {

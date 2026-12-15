@@ -4,6 +4,7 @@ import 'package:bible_read/pages/login_page.dart';
 import 'package:bible_read/pages/main_page.dart';
 import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/services/google_sign_in_factory.dart';
+import 'package:bible_read/services/private_user_data_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
 import 'package:bible_read/widgets/animated_page_route.dart';
 import 'package:bible_read/widgets/success_animation.dart';
@@ -12,6 +13,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../legal_links.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter/gestures.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -59,10 +61,9 @@ class _SignupPageState extends State<SignupPage> {
   void initState() {
     super.initState();
     _termsRecognizer = TapGestureRecognizer()
-      ..onTap = () => _launchUrl('https://example.com/terms');
+      ..onTap = () => _launchUrl(LegalLinks.terms);
     _privacyRecognizer = TapGestureRecognizer()
-      ..onTap = () =>
-          _launchUrl('https://shir0o.github.io/bible-read/privacy/index.html');
+      ..onTap = () => _launchUrl(LegalLinks.privacy);
   }
 
   @override
@@ -179,8 +180,9 @@ class _SignupPageState extends State<SignupPage> {
 
       await widget.firestore.collection('users').doc(user.uid).set({
         'name': name,
-        'email': user.email?.toLowerCase(),
       });
+      await PrivateUserDataService(firestore: widget.firestore)
+          .saveEmail(user.uid, user.email);
 
       if (mounted) {
         unawaited(

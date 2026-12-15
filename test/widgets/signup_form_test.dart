@@ -139,7 +139,14 @@ void main() {
       final doc = await firestore.collection('users').doc(uid).get();
       expect(doc.exists, isTrue);
       expect(doc.data()?['name'], displayName);
-      expect(doc.data()?['email'], 'user@example.com');
+      expect(doc.data()?.containsKey('email'), isFalse);
+      final privateDoc = await firestore
+          .collection('users')
+          .doc(uid)
+          .collection('private')
+          .doc('profile')
+          .get();
+      expect(privateDoc.data()?['email'], 'user@example.com');
       expect(completed, isTrue);
       expect(find.byType(SuccessAnimation), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
