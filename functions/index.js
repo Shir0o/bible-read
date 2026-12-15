@@ -219,6 +219,93 @@ exports.sendSignupNotification = functions.auth.user().onCreate(async (user) => 
   }
 });
 
+async function deleteDocDeep(db, ref) {
+  if (typeof db.recursiveDelete === 'function') {
+    await db.recursiveDelete(ref);
+  } else {
+    await ref.delete();
+  }
+}
+
+// Server-side defense in depth: whenever an Auth account is deleted (from the
+// app or anywhere else), purge the reader's Firestore tree and personal data.
+exports.cleanupDeletedUser = functions.auth.user().onDelete(async (user) => {
+  const uid = user.uid;
+  if (!uid) return;
+  const db = admin.firestore();
+
+  try {
+    await deleteDocDeep(db, db.collection('users').doc(uid));
+  } catch (err) {
+    functions.logger.error('Failed to purge user document tree', err);
+  }
+
+  // Delete empty Groups owned by the departing reader, or hand ownership to a
+  // remaining member so no personal ownerUid lingers.
+  try {
+    const ownedGroups = await db
+      .collection('groups')
+      .where('ownerUid', '==', uid)
+      .get();
+    for (const groupDoc of ownedGroups.docs) {
+      try {
+        const members = await groupDoc.ref.collection('members').get();
+        const others = members.docs.filter(
+          (m) => m.id !== uid && (m.data().uid || m.id) !== uid
+        );
+        if (others.length === 0) {
+          await deleteDocDeep(db, groupDoc.ref);
+          continue;
+        }
+        const newOwner =
+          others.find((m) => m.data().role === 'admin') || others[0];
+        const batch = db.batch();
+        batch.update(groupDoc.ref, {
+          ownerUid: newOwner.id,
+          memberCount: admin.firestore.FieldValue.increment(-1),
+        });
+        batch.update(newOwner.ref, { role: 'owner' });
+        await batch.commit();
+      } catch (err) {
+        functions.logger.error('Failed to clean owned group', err);
+      }
+    }
+  } catch (err) {
+    functions.logger.error('Failed to query owned groups', err);
+  }
+
+  const rootQueries = [
+    db.collection('custom_plans').where('userId', '==', uid),
+    db.collection('bugReports').where('uid', '==', uid),
+    db.collection('featureRequests').where('uid', '==', uid),
+    db.collection('friendCodes').where('ownerUid', '==', uid),
+  ];
+  for (const query of rootQueries) {
+    try {
+      const snap = await query.get();
+      for (const doc of snap.docs) {
+        await deleteDocDeep(db, doc.ref);
+      }
+    } catch (err) {
+      functions.logger.error('Failed to purge root user data', err);
+    }
+  }
+
+  for (const collectionId of ['entries', 'members', 'joinRequests']) {
+    try {
+      const snap = await db
+        .collectionGroup(collectionId)
+        .where('uid', '==', uid)
+        .get();
+      for (const doc of snap.docs) {
+        await deleteDocDeep(db, doc.ref);
+      }
+    } catch (err) {
+      functions.logger.error('Failed to purge collection group', err);
+    }
+  }
+});
+
 const OT_CANON = [
   ['Gen', 50], ['Ex', 40], ['Lev', 27], ['Num', 36], ['Deut', 34],
   ['Josh', 24], ['Judg', 21], ['Ruth', 4], ['1Sam', 31], ['2Sam', 24],

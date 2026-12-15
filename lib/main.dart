@@ -16,8 +16,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firebase_options.dart';
+import 'services/account_deletion_service.dart';
 import 'services/error_logger.dart';
 import 'services/google_sign_in_factory.dart';
+import 'services/private_user_data_service.dart';
 import 'services/reminder_service.dart';
 import 'theme/app_theme.dart';
 
@@ -41,6 +43,9 @@ void main() async {
   } on FirebaseException catch (e) {
     if (e.code != 'duplicate-app') rethrow;
   }
+  await AccountDeletionService.clearPendingPersistenceIfNeeded(
+    FirebaseFirestore.instance,
+  );
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
@@ -351,12 +356,17 @@ Future<void> _setupMessaging() async {
 
   FirebaseAuth.instance.authStateChanges().listen((user) async {
     if (user != null) {
+      final privateData =
+          PrivateUserDataService(firestore: FirebaseFirestore.instance);
+      try {
+        await privateData.migrateLegacyFields(user.uid);
+      } catch (e, st) {
+        ErrorLogger.log(e, st);
+      }
       // ignore: deprecated_member_use
       final token = await messaging.getToken();
       if (token != null) {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'fcmToken': token,
-        }, SetOptions(merge: true));
+        await privateData.saveFcmToken(user.uid, token);
       }
     }
   });

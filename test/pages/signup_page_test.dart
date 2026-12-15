@@ -177,7 +177,14 @@ void main() {
     final doc = await firestore.collection('users').doc(uid).get();
     expect(doc.exists, isTrue);
     expect(doc.data()!['name'], 'Test User');
-    expect(doc.data()!['email'], 'user@example.com');
+    expect(doc.data()!.containsKey('email'), isFalse);
+    final privateDoc = await firestore
+        .collection('users')
+        .doc(uid)
+        .collection('private')
+        .doc('profile')
+        .get();
+    expect(privateDoc.data()?['email'], 'user@example.com');
 
     // Check if display name was updated
     expect(auth.currentUser!.displayName, 'Test User');

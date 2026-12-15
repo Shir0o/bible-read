@@ -15,13 +15,22 @@
 //   - name: string | null (optional, <= 200 chars)
 //   - displayName: string | null (optional, <= 200 chars)
 //   - username: string | null (optional, <= 200 chars)
-//   - email: string | null (optional, <= 320 chars)
 //   - photoUrl: string | null (optional, <= 2048 chars)
 //   - photoURL: string | null (optional, <= 2048 chars)
-//   - fcmToken: string | null (optional, <= 4096 chars)
 //   - createdAt: timestamp | null (optional)
 //   - updatedAt: timestamp | null (optional)
 //   - admin, isAdmin, role, roles: ADMIN-ONLY / NEVER client-writable by owners
+//   - email, fcmToken: LEGACY ONLY — never accepted on create or changed on update;
+//     may remain unchanged or be removed by the owner during migration. New values
+//     live in users/{userId}/private/profile.
+//
+// Doc: users/{userId}/private/profile (owner-only sensitive metadata)
+// Fields:
+//   - email: string | null (optional, <= 320 chars)
+//   - emailUpdatedAt: timestamp | null (optional)
+//   - fcmToken: string | null (optional, <= 4096 chars)
+//   - fcmTokenUpdatedAt: timestamp | null (optional)
+//   - updatedAt: timestamp | null (optional)
 //
 // Subcollection: users/{userId}/notifications/{noteId}
 // Fields:
@@ -142,10 +151,8 @@ service cloud.firestore {
       'name',
       'displayName',
       'username',
-      'email',
       'photoUrl',
       'photoURL',
-      'fcmToken',
       'createdAt',
       'updatedAt',
     ];
@@ -154,22 +161,59 @@ service cloud.firestore {
       isValidUserProfile(request.resource.data, userId);
   }
 
+  // Legacy root email/fcmToken values may stay unchanged or be removed during
+  // migration, but no owner may add or change them on the public profile.
+  function areLegacySensitiveFieldsUnchangedOrRemoved() {
+    return (!('email' in request.resource.data) ||
+        ('email' in resource.data &&
+          request.resource.data.email == resource.data.email)) &&
+      (!('fcmToken' in request.resource.data) ||
+        ('fcmToken' in resource.data &&
+          request.resource.data.fcmToken == resource.data.fcmToken));
+  }
+
   function isValidUserUpdate(userId) {
     let allowedFields = [
       'uid',
       'name',
       'displayName',
       'username',
-      'email',
       'photoUrl',
       'photoURL',
-      'fcmToken',
       'createdAt',
       'updatedAt',
     ];
+    let allowedWithLegacyDeletes = [
+      'uid',
+      'name',
+      'displayName',
+      'username',
+      'photoUrl',
+      'photoURL',
+      'createdAt',
+      'updatedAt',
+      'email',
+      'fcmToken',
+    ];
     return areImmutableFieldsUnchanged(['admin', 'isAdmin', 'role', 'roles']) &&
-      request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedFields) &&
+      request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedWithLegacyDeletes) &&
+      areLegacySensitiveFieldsUnchangedOrRemoved() &&
       isValidUserProfile(request.resource.data, userId);
+  }
+
+  function isValidPrivateProfile(data) {
+    return data.keys().hasOnly([
+        'email',
+        'emailUpdatedAt',
+        'fcmToken',
+        'fcmTokenUpdatedAt',
+        'updatedAt',
+      ]) &&
+      (!('email' in data) || isOptionalStringOrNull(data.email, 320)) &&
+      (!('fcmToken' in data) || isOptionalStringOrNull(data.fcmToken, 4096)) &&
+      (!('emailUpdatedAt' in data) || data.emailUpdatedAt == null || data.emailUpdatedAt is timestamp) &&
+      (!('fcmTokenUpdatedAt' in data) || data.fcmTokenUpdatedAt == null || data.fcmTokenUpdatedAt is timestamp) &&
+      (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp);
   }
 
   function isValidAppCheckError(data) {
@@ -328,11 +372,15 @@ service cloud.firestore {
 
       // 🔐 Nested collections — user-only access
 
-      // The reader's friend code on their own private data. It is deliberately
-      // not on the publicly readable profile: the only way to get a code is
-      // for its owner to hand it over (ADR-0012).
+      // Sensitive owner-only metadata (email, FCM token). The public profile is
+      // signed-in readable, so these values must live here and never on the
+      // root profile document. Schema-validated to keep the record bounded.
       match /private/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId) && docId == 'profile';
+        allow create, update: if isOwner(userId) &&
+          docId == 'profile' &&
+          isValidPrivateProfile(request.resource.data);
+        allow delete: if isOwner(userId) && docId == 'profile';
       }
 
       // One side of a mutual friendship. Only the owner can read their side;

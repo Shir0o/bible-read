@@ -66,6 +66,115 @@ describe('users/{userId} profile', () => {
   });
 });
 
+describe('users/{userId}/private/profile metadata', () => {
+  it('lets only the owner read and write valid private profile data', async () => {
+    const alice = await asUser('alice');
+    const bob = await asUser('bob');
+    const anon = await asUnauthenticated();
+
+    await assertSucceeds(
+      alice.doc('users/alice/private/profile').set({
+        email: 'alice@example.com',
+        fcmToken: 'token-123',
+      }),
+    );
+    await assertSucceeds(alice.doc('users/alice/private/profile').get());
+    await assertFails(bob.doc('users/alice/private/profile').get());
+    await assertFails(anon.doc('users/alice/private/profile').get());
+    await assertFails(
+      bob
+        .doc('users/alice/private/profile')
+        .set({ email: 'bob@example.com' }),
+    );
+  });
+
+  it('denies non-profile documents and invalid private profile shapes', async () => {
+    const alice = await asUser('alice');
+    await assertFails(
+      alice.doc('users/alice/private/friendCode').set({ code: 'ABC12345' }),
+    );
+    await assertFails(
+      alice.doc('users/alice/private/profile').set({ unexpected: 'value' }),
+    );
+    await assertFails(
+      alice.doc('users/alice/private/profile').set({
+        email: 'x'.repeat(321),
+      }),
+    );
+    await assertFails(
+      alice.doc('users/alice/private/profile').set({
+        fcmToken: 'x'.repeat(4097),
+      }),
+    );
+  });
+
+  it('lets the owner delete their private profile', async () => {
+    const alice = await asUser('alice');
+    await seed('users/alice/private/profile', { email: 'alice@example.com' });
+    await assertFails(
+      (await asUser('bob')).doc('users/alice/private/profile').delete(),
+    );
+    await assertSucceeds(alice.doc('users/alice/private/profile').delete());
+  });
+});
+
+describe('legacy sensitive fields on users/{userId}', () => {
+  it('denies creating a profile with email or fcmToken', async () => {
+    const newUser = await asUser('new-user');
+    await assertFails(
+      newUser
+        .doc('users/new-user')
+        .set({ displayName: 'New', email: 'new@example.com' }),
+    );
+    await assertFails(
+      newUser
+        .doc('users/new-user')
+        .set({ displayName: 'New', fcmToken: 'token-1' }),
+    );
+  });
+
+  it('denies adding or changing email/fcmToken on update', async () => {
+    await seed('users/plain', { displayName: 'Plain' });
+    const plain = await asUser('plain');
+    await assertFails(
+      plain.doc('users/plain').update({ email: 'plain@example.com' }),
+    );
+    await assertFails(plain.doc('users/plain').update({ fcmToken: 'tok' }));
+
+    await seed('users/legacy', {
+      displayName: 'Legacy',
+      email: 'legacy@example.com',
+      fcmToken: 'legacy-token',
+    });
+    const legacy = await asUser('legacy');
+    await assertFails(
+      legacy.doc('users/legacy').update({ email: 'changed@example.com' }),
+    );
+    await assertFails(
+      legacy.doc('users/legacy').update({ fcmToken: 'changed-token' }),
+    );
+  });
+
+  it('allows unchanged legacy fields and their removal during migration', async () => {
+    await seed('users/legacy-keep', {
+      displayName: 'Keep',
+      email: 'keep@example.com',
+      fcmToken: 'keep-token',
+    });
+    const keep = await asUser('legacy-keep');
+    await assertSucceeds(
+      keep.doc('users/legacy-keep').update({ displayName: 'Kept' }),
+    );
+    await assertSucceeds(
+      keep.doc('users/legacy-keep').set({ displayName: 'Kept' }),
+    );
+    await assertSucceeds(keep.doc('users/legacy-keep').get());
+    await assertFails(
+      keep.doc('users/legacy-keep').update({ email: 'new@example.com' }),
+    );
+  });
+});
+
 // Every collection gated by `read, write: if auth.uid == userId`.
 describe('owner-only user collections', () => {
   const ownerOnlyDocs = [

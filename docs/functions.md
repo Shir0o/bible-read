@@ -10,7 +10,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
   * `unauthenticated` if the caller is not signed in.
   * `invalid-argument` when either field is missing.
   * `internal` if Firebase Messaging fails.
-* **Firestore:** Reads `users/{ownerUid}` for the `fcmToken` and checks `users/{ownerUid}/notificationPrefs/like` to respect the user's preference.
+* **Firestore:** Reads `users/{ownerUid}/private/profile` for the `fcmToken` (falling back to legacy `users/{ownerUid}.fcmToken`) and checks `users/{ownerUid}/notificationPrefs/like` to respect the user's preference.
 * **Returns:** Resolves with the message ID string from `admin.messaging().send()` or `undefined` when notifications are disabled or no token exists.
 
 ## sendCommentNotification
@@ -21,7 +21,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
   * `unauthenticated` if the caller is not signed in.
   * `invalid-argument` when either field is missing.
   * `internal` if Firebase Messaging fails.
-* **Firestore:** Reads `users/{ownerUid}` for the `fcmToken` and checks `users/{ownerUid}/notificationPrefs/comment`.
+* **Firestore:** Reads `users/{ownerUid}/private/profile` for the `fcmToken` (legacy fallback) and checks `users/{ownerUid}/notificationPrefs/comment`.
 * **Returns:** Message ID string from `admin.messaging().send()` or `undefined` if notifications are disabled or the user lacks an FCM token.
 
 ## sendSignupNotification
@@ -30,6 +30,12 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Input:** Newly created Firebase Auth user.
 * **Configuration:** Requires the `ADMIN_UID` environment variable. The function looks up `users/{ADMIN_UID}` to obtain the admin's FCM token.
 * **Errors:** Logs warnings when `ADMIN_UID` or the admin token is missing and logs an error if the send operation fails.
+* **Returns:** `void`.
+
+## cleanupDeletedUser
+
+* **Type:** Auth trigger (`functions.auth.user().onDelete`).
+* **Firestore:** Recursively deletes `users/{uid}` (including `private/profile`), deletes empty owned Groups or transfers ownership to a remaining member, removes owned `custom_plans`, feedback, `friendCodes`, and collection-group `entries`, `members`, and `joinRequests` authored by the user.
 * **Returns:** `void`.
 
 ## awardConsistencyBadges
@@ -75,7 +81,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 Deploy Cloud Functions from the repository root or the `functions/` directory:
 
 ```
-firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge
+firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge
 ```
 
 

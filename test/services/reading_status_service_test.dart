@@ -116,7 +116,14 @@ void main() {
 
       final doc = await firestore.collection('users').doc(user.uid).get();
       expect(doc.exists, isTrue);
-      expect(doc.data()?['email'], user.email?.toLowerCase());
+      expect(doc.data()?.containsKey('email'), isFalse);
+      final privateDoc = await firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('private')
+          .doc('profile')
+          .get();
+      expect(privateDoc.data()?['email'], user.email?.toLowerCase());
       expect(status.graceCreditsAvailable, 0);
       final today = fixedNow;
       expect(

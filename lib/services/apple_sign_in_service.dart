@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'error_logger.dart';
+import 'private_user_data_service.dart';
 
 /// Service abstraction for Apple Sign-In authentication.
 abstract class AppleSignInService {
@@ -126,8 +127,11 @@ class DefaultAppleSignInService implements AppleSignInService {
           }
           await firestore.collection('users').doc(user.uid).set({
             'displayName': fullName,
-            if (user.email != null) 'email': user.email,
           }, SetOptions(merge: true));
+        }
+        if (user.email != null) {
+          await PrivateUserDataService(firestore: firestore)
+              .saveEmail(user.uid, user.email);
         }
       }
 

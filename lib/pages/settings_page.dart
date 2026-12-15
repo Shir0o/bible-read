@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/skeleton.dart';
 import '../widgets/skeleton_loader.dart';
@@ -12,10 +13,13 @@ import '../widgets/skeletons/list_rows_skeleton.dart';
 import '../models/notification_preferences.dart';
 import '../models/user_preferences.dart';
 import '../app_version.dart';
+import '../legal_links.dart';
 import '../theme/app_theme.dart';
+import '../services/account_deletion_service.dart';
 import '../services/apple_sign_in_service.dart';
 import '../services/error_logger.dart';
 import '../services/notification_preferences_service.dart';
+import '../services/private_user_data_service.dart';
 import '../services/reminder_service.dart';
 import '../services/user_preferences_service.dart';
 import '../services/google_sign_in_factory.dart';
@@ -39,6 +43,7 @@ class SettingsPage extends StatefulWidget {
   final AccountLinkingService accountLinkingService;
   final FirebaseAuth auth;
   final FirebaseFirestore firestore;
+  final AccountDeletionService accountDeletionService;
   final UserPreferencesService? userPreferencesService;
   final NotificationPreferencesService? notificationPreferencesService;
   final VibrationService vibrationService;
@@ -52,6 +57,7 @@ class SettingsPage extends StatefulWidget {
     AccountLinkingService? accountLinkingService,
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
+    AccountDeletionService? accountDeletionService,
     UserPreferencesService? userPreferencesService,
     NotificationPreferencesService? notificationPreferencesService,
     VibrationService? vibrationService,
@@ -75,6 +81,8 @@ class SettingsPage extends StatefulWidget {
           ),
       auth: authInstance,
       firestore: fs,
+      accountDeletionService:
+          accountDeletionService ?? AccountDeletionService(firestore: fs),
       userPreferencesService: userPreferencesService,
       notificationPreferencesService: notificationPreferencesService,
       vibrationService: vibrationService ?? const VibrationService(),
@@ -90,6 +98,7 @@ class SettingsPage extends StatefulWidget {
     required this.accountLinkingService,
     required this.auth,
     required this.firestore,
+    required this.accountDeletionService,
     this.userPreferencesService,
     this.notificationPreferencesService,
     required this.vibrationService,
@@ -357,6 +366,16 @@ class SettingsPageState extends State<SettingsPage> {
       });
     }
 
+    final uid = widget.auth.currentUser?.uid;
+    if (uid != null) {
+      try {
+        await PrivateUserDataService(firestore: widget.firestore)
+            .clearFcmToken(uid);
+      } catch (error, st) {
+        ErrorLogger.log(error, st);
+      }
+    }
+
     await clearSilentSignInFlag();
     final googleSignIn = widget.googleSignInProvider();
     try {
@@ -415,49 +434,30 @@ class SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _launchLegalUrl(String url) async {
+    try {
+      await launchUrl(Uri.parse(url));
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+    }
+  }
+
   Future<void> _handleDeleteAccount() async {
     final user = widget.auth.currentUser;
     if (user == null) return;
     final uid = user.uid;
 
     try {
-      // 1. Clean up personal Firestore data
-      final userDoc = widget.firestore.collection('users').doc(uid);
-      try {
-        final collections = [
-          'summary',
-          'settings',
-          'plan_progress',
-          'reflections',
-        ];
-        for (final col in collections) {
-          final snap = await userDoc.collection(col).get();
-          for (final doc in snap.docs) {
-            await doc.reference.delete();
-          }
-        }
-        await userDoc.delete();
-      } catch (e, st) {
-        ErrorLogger.log(e, st);
-      }
+      // 1. Clean up all server-side personal Firestore data.
+      await widget.accountDeletionService.deleteUserData(uid);
 
-      // 2. Remove group memberships
-      try {
-        final memberships = await widget.firestore
-            .collectionGroup('members')
-            .where('uid', isEqualTo: uid)
-            .get();
-        for (final mDoc in memberships.docs) {
-          await mDoc.reference.delete();
-        }
-      } catch (e, st) {
-        ErrorLogger.log(e, st);
-      }
-
-      // 3. Delete Firebase Auth user
+      // 2. Delete Firebase Auth user.
       await user.delete();
 
-      // 4. Sign out from Google if connected
+      // 3. Clear local preferences/reminders and the offline Firestore cache.
+      await widget.accountDeletionService.clearLocalState();
+
+      // 4. Sign out from Google if connected.
       await clearSilentSignInFlag();
       final googleSignIn = widget.googleSignInProvider();
       try {
@@ -859,6 +859,80 @@ class SettingsPageState extends State<SettingsPage> {
                     value: _notifPrefs[NotificationType.nudge],
                     onChanged: (v) =>
                         _toggleNotifPref(NotificationType.nudge, v),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.gap24),
+
+            // Privacy, terms and support
+            _sectionTitle(context, 'Privacy & support'),
+            const SizedBox(height: AppSpacing.gap12),
+            CommonStyles.buildBorderedCard(
+              context: context,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: const Text('Privacy Policy'),
+                    subtitle: const Text(
+                      'How we collect, use, and protect your data',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.hPadding,
+                    ),
+                    onTap: () => _launchLegalUrl(LegalLinks.privacy),
+                  ),
+                  Divider(
+                    height: 1,
+                    indent: AppSpacing.hPadding,
+                    endIndent: AppSpacing.hPadding,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: const Text('Terms of Service'),
+                    subtitle: const Text('Rules for using Bible Read'),
+                    trailing: const Icon(Icons.chevron_right),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.hPadding,
+                    ),
+                    onTap: () => _launchLegalUrl(LegalLinks.terms),
+                  ),
+                  Divider(
+                    height: 1,
+                    indent: AppSpacing.hPadding,
+                    endIndent: AppSpacing.hPadding,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.rule_folder_outlined),
+                    title: const Text('Your privacy choices'),
+                    subtitle: const Text(
+                      'Access, correct, or delete your personal data',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.hPadding,
+                    ),
+                    onTap: () => _launchLegalUrl(LegalLinks.deleteAccount),
+                  ),
+                  Divider(
+                    height: 1,
+                    indent: AppSpacing.hPadding,
+                    endIndent: AppSpacing.hPadding,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.help_outline),
+                    title: const Text('Support'),
+                    subtitle: const Text('FAQs and contact'),
+                    trailing: const Icon(Icons.chevron_right),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.hPadding,
+                    ),
+                    onTap: () => _launchLegalUrl(LegalLinks.support),
                   ),
                 ],
               ),

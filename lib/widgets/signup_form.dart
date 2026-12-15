@@ -5,6 +5,7 @@ import 'dart:async';
 import '../services/error_logger.dart';
 import 'animated_action_button.dart';
 import 'success_animation.dart';
+import '../services/private_user_data_service.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
 
@@ -95,8 +96,9 @@ class _SignupFormState extends State<SignupForm> {
       }
       await widget.firestore.collection('users').doc(user.uid).set({
         'name': user.displayName ?? '',
-        'email': user.email?.toLowerCase(),
       });
+      await PrivateUserDataService(firestore: widget.firestore)
+          .saveEmail(user.uid, user.email);
 
       if (mounted) {
         unawaited(

@@ -44,16 +44,24 @@ helpers to mark them as read or add entries for testing.
 
 ## FCM tokens
 
-Firebase Cloud Messaging tokens are retrieved on sign‑in and stored in the user's
-document under `fcmToken` so backend services can address push messages to the
-device.
+Firebase Cloud Messaging tokens are retrieved on sign‑in and stored in the
+reader's owner-only `users/{uid}/private/profile` document under `fcmToken` so
+backend services can address push messages to the device. The token is cleared
+on sign-out and deleted with the account. Legacy builds stored it at
+`users/{uid}.fcmToken`; functions fall back to that field until the reader's
+next sign-in migrates and removes it.
 
 ## Cloud Functions
 
 Cloud Functions in the `functions/` directory send push notifications. Callable
-functions such as `sendLikeNotification` and `redeemFriendCode` read the
-recipient's `fcmToken` and `notificationPrefs` to respect user settings before
-sending a message.
+functions such as `sendLikeNotification` and `sendNudgeNotification` read the
+recipient's private `fcmToken` (with legacy fallback) and `notificationPrefs` to
+respect user settings before sending a message.
+
+`cleanupDeletedUser` is an Auth `onDelete` trigger that recursively deletes the
+reader's Firestore tree (including private metadata), owned Groups (or
+transfers ownership), custom plans, feedback, and collection-group entries and
+memberships.
 
 `redeemFriendCode` writes a `friend` notification and pushes
 **New friend** ("… added you as a friend") to the code's owner when someone

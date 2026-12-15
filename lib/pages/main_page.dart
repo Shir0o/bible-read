@@ -22,6 +22,7 @@ import 'package:bible_read/widgets/animated_page_route.dart'; // Added
 import '../services/circle_service.dart';
 import '../services/google_sign_in_factory.dart';
 import '../services/group_service.dart';
+import '../services/private_user_data_service.dart';
 import '../services/reading_status_service.dart';
 import '../services/data_cache_service.dart';
 import '../services/user_preferences_service.dart';
@@ -225,9 +226,8 @@ class MainPageState extends State<MainPage> {
       // ignore: deprecated_member_use
       final token = await widget.messaging.getToken();
       if (token != null) {
-        await widget.firestore.collection('users').doc(user.uid).set({
-          'fcmToken': token,
-        }, SetOptions(merge: true));
+        await PrivateUserDataService(firestore: widget.firestore)
+            .saveFcmToken(user.uid, token);
       }
     } catch (e) {
       if (kDebugMode) {

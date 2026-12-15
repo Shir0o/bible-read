@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import 'data_cache_service.dart';
 import 'error_logger.dart';
+import 'private_user_data_service.dart';
 
 /// Result of fetching read status data.
 class ReadingStatus {
@@ -416,8 +417,13 @@ class ReadingStatusService {
 
         await userDocRef.set({
           'name': refreshedUser?.displayName ?? '',
-          'email': refreshedUser?.email?.toLowerCase() ?? '',
         });
+        try {
+          await PrivateUserDataService(firestore: firestore)
+              .saveEmail(user.uid, refreshedUser?.email);
+        } catch (e, st) {
+          ErrorLogger.log(e, st);
+        }
       }
 
       bool readToday = false;

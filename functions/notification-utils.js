@@ -14,8 +14,20 @@ async function getFcmToken(uid) {
   if (entry && entry.token !== undefined) {
     return entry.token;
   }
-  const snap = await admin.firestore().collection('users').doc(uid).get();
-  const token = snap.data()?.fcmToken;
+  const userRef = admin.firestore().collection('users').doc(uid);
+  let token;
+  // Sensitive metadata lives in the owner-only private profile. Fall back to
+  // the legacy root field for accounts that have not signed in since migrating.
+  try {
+    const profileSnap = await userRef.collection('private').doc('profile').get();
+    token = profileSnap.data()?.fcmToken;
+  } catch (_) {
+    token = undefined;
+  }
+  if (!token) {
+    const snap = await userRef.get();
+    token = snap.data()?.fcmToken;
+  }
   if (entry) {
     entry.token = token;
   } else {

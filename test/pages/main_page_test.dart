@@ -693,7 +693,14 @@ void main() {
         await fakeFirestore.collection('users').doc(testUser.uid).get();
 
     expect(userDoc.exists, isTrue);
-    expect(userDoc.data()!.containsKey('fcmToken'), isTrue);
+    expect(userDoc.data()!.containsKey('fcmToken'), isFalse);
+    final privateDoc = await fakeFirestore
+        .collection('users')
+        .doc(testUser.uid)
+        .collection('private')
+        .doc('profile')
+        .get();
+    expect(privateDoc.data()?['fcmToken'], 'test_token');
   });
   testWidgets('shows error page when appCheckFailed is true', (tester) async {
     final auth = MockFirebaseAuth(
