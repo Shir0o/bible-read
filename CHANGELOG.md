@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.11](https://github.com/Shir0o/bible-read/compare/v1.43.10...v1.43.11) (2026-12-16)
+
+
+### Performance
+
+* **assets:** serve the sign-in hero as WebP ([#1128](https://github.com/Shir0o/bible-read/issues/1128)) ([b612287](https://github.com/Shir0o/bible-read/commit/b61228751a2077237bacb5225d05cc9bae55226c))
+
 ## [1.43.10](https://github.com/Shir0o/bible-read/compare/v1.43.9...v1.43.10) (2026-12-15)
 
 
