@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "Bible Reading Challenge",
+  "@appTitle": {
+    "description": "App title shown by the OS task switcher."
+  }
+}
