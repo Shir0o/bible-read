@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.1](https://github.com/Shir0o/bible-read/compare/v1.44.0...v1.44.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **android:** compile against Android SDK 37 ([#1133](https://github.com/Shir0o/bible-read/issues/1133)) ([1b99413](https://github.com/Shir0o/bible-read/commit/1b99413422e69a6bf23f822ed28fdb214c972196))
+
 ## [1.44.0](https://github.com/Shir0o/bible-read/compare/v1.43.11...v1.44.0) (2026-12-17)
 
 
