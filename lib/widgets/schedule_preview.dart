@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import 'common_styles.dart';
+import 'plan_day_list.dart';
 import '../theme/app_theme.dart';
 
 import '../services/catch_up_engine.dart';
@@ -32,39 +35,24 @@ class SchedulePreview extends StatelessWidget {
     this.windowSize = 5,
   });
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
+  String _formatDate(BuildContext context, DateTime date) =>
+      formatPlanDateShort(date, planDateLocale(context));
 
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  String _formatDate(DateTime date) => '${_months[date.month - 1]} ${date.day}';
-
-  String _formatDayOfWeek(DateTime date) => _weekdays[date.weekday - 1];
+  String _formatDayOfWeek(BuildContext context, DateTime date) =>
+      formatPlanWeekday(date, planDateLocale(context));
 
   /// Inclusive readings-per-week estimate derived purely from entry dates, so
   /// it is correct for daily and weekly cadences alike.
-  String _paceText() {
+  String _paceText(AppLocalizations l10n) {
     final entries = status.entries;
     if (entries.isEmpty) return '';
-    if (entries.length == 1) return '1 reading';
+    if (entries.length == 1) return l10n.schedulePreviewOneReading;
     final spanDays =
         entries.last.date.difference(entries.first.date).inDays.abs();
-    if (spanDays == 0) return '${entries.length} readings';
+    if (spanDays == 0) return l10n.schedulePreviewReadingCount(entries.length);
     final perWeek = entries.length / (spanDays / 7);
     final rounded = perWeek >= 1 ? perWeek.round() : 1;
-    return '~$rounded reading${rounded == 1 ? '' : 's'}/week';
+    return l10n.schedulePreviewPerWeek(rounded);
   }
 
   @override
@@ -72,6 +60,7 @@ class SchedulePreview extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final entries = status.entries;
+    final l10n = context.l10n;
 
     if (entries.isEmpty) {
       return const SizedBox.shrink();
@@ -100,10 +89,13 @@ class SchedulePreview extends StatelessWidget {
           _buildHeader(context),
           const SizedBox(height: AppSpacing.gap16),
           if (earlierHidden > 0)
-            _buildEllipsis(context, '$earlierHidden earlier'),
+            _buildEllipsis(
+                context, l10n.schedulePreviewEarlierHidden(earlierHidden)),
           for (var i = start; i < end; i++)
             _buildRow(context, entries[i], status.statuses[i]),
-          if (laterHidden > 0) _buildEllipsis(context, '$laterHidden more'),
+          if (laterHidden > 0)
+            _buildEllipsis(
+                context, l10n.schedulePreviewLaterHidden(laterHidden)),
           if (onViewFull != null) ...[
             const SizedBox(height: AppSpacing.gap4),
             Align(
@@ -111,7 +103,7 @@ class SchedulePreview extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onViewFull,
                 icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                label: const Text('View full schedule'),
+                label: Text(l10n.schedulePreviewViewFull),
                 style: AppButtonStyles.compactText(context),
               ),
             ),
@@ -127,19 +119,20 @@ class SchedulePreview extends StatelessWidget {
     final entries = status.entries;
     final first = entries.first.date;
     final last = entries.last.date;
+    final l10n = context.l10n;
 
     // Gentle status line: caught up vs. how many readings behind.
     final String statusLine;
     final Color statusColor;
     if (status.inStep) {
-      statusLine = 'On track';
+      statusLine = l10n.schedulePreviewOnTrack;
       statusColor = colorScheme.primary;
     } else if (status.behindCount > 0) {
       final n = status.behindCount;
-      statusLine = '$n reading${n == 1 ? '' : 's'} to revisit';
+      statusLine = l10n.schedulePreviewToRevisit(n);
       statusColor = colorScheme.tertiary;
     } else {
-      statusLine = '${entries.length} readings';
+      statusLine = l10n.schedulePreviewReadingCount(entries.length);
       statusColor = colorScheme.onSurfaceVariant;
     }
 
@@ -154,14 +147,18 @@ class SchedulePreview extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.gap4),
         Text(
-          '${entries.length} readings · ${_paceText()}',
+          l10n.schedulePreviewSummary(entries.length, _paceText(l10n)),
           style: theme.textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: AppSpacing.gap2),
         Text(
-          '${_formatDate(first)} – ${_formatDate(last)}, ${last.year}',
+          l10n.schedulePreviewDateRange(
+            _formatDate(context, first),
+            _formatDate(context, last),
+            '${last.year}',
+          ),
           style: theme.textTheme.bodySmall?.copyWith(
             color: colorScheme.outline,
           ),
@@ -229,11 +226,11 @@ class SchedulePreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _formatDate(entry.date),
+                  _formatDate(context, entry.date),
                   style: theme.textTheme.labelSmall?.copyWith(color: accent),
                 ),
                 Text(
-                  _formatDayOfWeek(entry.date),
+                  _formatDayOfWeek(context, entry.date),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: accent.withValues(alpha: 0.6),
                   ),
@@ -244,7 +241,7 @@ class SchedulePreview extends StatelessWidget {
           const SizedBox(width: AppSpacing.gap12),
           Expanded(
             child: Text(
-              entry.readings.join(', '),
+              entry.readings.map(context.bibleRef).join(', '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(

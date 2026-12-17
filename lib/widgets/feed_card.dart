@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/read_log.dart';
 import '../services/milestone_announcer.dart';
 import '../services/vibration_service.dart';
@@ -76,7 +77,7 @@ class FeedCard extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.gap8),
                   Text(
-                    'Read today',
+                    context.l10n.groupMembersReadToday,
                     style: AppTextStyles.bodySmall(
                       context,
                     ).copyWith(color: colorScheme.onSurfaceVariant),
@@ -104,7 +105,7 @@ class FeedCard extends StatelessWidget {
                   const SizedBox(width: AppSpacing.gap8),
                   Expanded(
                     child: Text(
-                      _buildLikeText(log.likeNames),
+                      _buildLikeText(context, log.likeNames),
                       style: AppTextStyles.bodySmall(
                         context,
                       ).copyWith(color: colorScheme.onSurfaceVariant),
@@ -120,7 +121,7 @@ class FeedCard extends StatelessWidget {
                 icon: isLiked
                     ? Icons.favorite_rounded
                     : Icons.favorite_border_rounded,
-                label: 'Amen',
+                label: context.l10n.communityAmen,
                 color: isLiked
                     ? colorScheme.primary
                     : colorScheme.onSurfaceVariant,
@@ -138,14 +139,16 @@ class FeedCard extends StatelessWidget {
     );
   }
 
-  String _buildLikeText(List<String> likeNames) {
+  String _buildLikeText(BuildContext context, List<String> likeNames) {
     const maxToShow = 2;
     if (likeNames.length <= maxToShow) {
       return likeNames.join(' & ');
     }
     final remaining = likeNames.length - maxToShow;
-    final noun = remaining == 1 ? 'other' : 'others';
-    return '${likeNames.take(maxToShow).join(', ')} and $remaining $noun';
+    return context.l10n.feedCardLikesMore(
+      likeNames.take(maxToShow).join(', '),
+      remaining,
+    );
   }
 }
 
@@ -204,7 +207,8 @@ class _MilestoneBanner extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Semantics(
-      label: '${milestone.headline}. ${milestone.detail}',
+      label:
+          '${milestone.headlineIn(context.l10n)}. ${milestone.detailIn(context.l10n)}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.fromLTRB(AppSpacing.gap12, AppSpacing.gap12,
@@ -222,12 +226,12 @@ class _MilestoneBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    milestone.headline,
+                    milestone.headlineIn(context.l10n),
                     style: textTheme.titleLarge?.copyWith(height: 1.25),
                   ),
                   const SizedBox(height: AppSpacing.gap4),
                   Text(
-                    milestone.detail,
+                    milestone.detailIn(context.l10n),
                     style: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onTertiaryContainer,
                     ),

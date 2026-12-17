@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../pages/settings_page.dart';
 import '../services/google_sign_in_factory.dart';
@@ -98,7 +99,7 @@ class _AppMenuSheetState extends State<AppMenuSheet> {
           Divider(height: AppSpacing.gap24, color: colorScheme.outlineVariant),
           _SheetRow(
             icon: Icons.settings_outlined,
-            label: 'Settings',
+            label: context.l10n.appMenuSettings,
             onTap: () => _closeThen(_openSettings),
           ),
         ],
@@ -119,7 +120,7 @@ class _ProfileRow extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final user = auth?.currentUser;
     final rawName = (user?.displayName ?? '').trim();
-    final name = rawName.isEmpty ? 'Reader' : rawName;
+    final name = rawName.isEmpty ? context.l10n.appMenuDefaultName : rawName;
     final photoUrl = user?.photoURL;
 
     Widget subtitle(String text) =>
@@ -168,12 +169,14 @@ class _ProfileRow extends StatelessWidget {
                   builder: (context, snapshot) {
                     final streak = snapshot.data ?? 0;
                     return subtitle(
-                      streak > 0 ? '$streak-day streak' : 'Keep showing up.',
+                      streak > 0
+                          ? context.l10n.appMenuStreak(streak)
+                          : context.l10n.appMenuKeepShowingUp,
                     );
                   },
                 )
               else
-                subtitle('Keep showing up.'),
+                subtitle(context.l10n.appMenuKeepShowingUp),
             ],
           ),
         ),

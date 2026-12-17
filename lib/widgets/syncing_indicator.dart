@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 class SyncingIndicator extends StatelessWidget {
@@ -50,7 +51,7 @@ class SyncingIndicator extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.gap8),
                       Text(
-                        'Syncing...',
+                        context.l10n.syncingIndicatorSyncing,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: Theme.of(
                                 context,

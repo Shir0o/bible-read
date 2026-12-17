@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../theme/app_theme.dart';
 import 'app_bottom_sheet.dart';
@@ -9,13 +10,22 @@ import 'app_bottom_sheet.dart';
 import '../services/nudge_service.dart';
 import '../services/vibration_service.dart';
 
-/// Encouraging preset notes offered in the nudge sheet. A nudge is a soft tap
-/// on the shoulder — never a reminder of what someone missed.
+/// Encouraging preset notes offered in the nudge sheet, in English. A nudge is
+/// a soft tap on the shoulder — never a reminder of what someone missed.
+///
+/// The sheet shows [nudgePresets] — these, in the user's language.
 const List<String> kNudgePresets = [
   'Thinking of you today — no pressure, just glad you’re in this with us.',
   'We saved you a seat at the table. Read along whenever you’re ready.',
   'Just a gentle wave hello. The Word keeps — and so do we.',
 ];
+
+/// The preset notes from [kNudgePresets], translated by [l10n].
+List<String> nudgePresets(AppLocalizations l10n) => [
+      l10n.nudgePresetThinkingOfYou,
+      l10n.nudgePresetSavedYouASeat,
+      l10n.nudgePresetGentleWave,
+    ];
 
 /// A person a nudge can be sent to. Kept intentionally lightweight so it works
 /// for Circle members anywhere in the app.
@@ -74,7 +84,7 @@ class _NudgeSheetState extends State<_NudgeSheet> {
   bool _sent = false;
   String? _error;
 
-  String get _message => kNudgePresets[_choice];
+  String get _message => nudgePresets(context.l10n)[_choice];
 
   Future<void> _send() async {
     final message = _message;
@@ -90,7 +100,7 @@ class _NudgeSheetState extends State<_NudgeSheet> {
       if (result == NudgeResult.alreadySent) {
         setState(() {
           _sending = false;
-          _error = 'You’ve already nudged ${widget.person.firstName} today.';
+          _error = context.l10n.nudgeAlreadySent(widget.person.firstName);
         });
         return;
       }
@@ -102,7 +112,7 @@ class _NudgeSheetState extends State<_NudgeSheet> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = 'Couldn’t send your nudge. Please try again.';
+        _error = context.l10n.nudgeSendFailed;
       });
     }
   }
@@ -137,13 +147,13 @@ class _NudgeSheetState extends State<_NudgeSheet> {
         ),
         const SizedBox(height: AppSpacing.gap12),
         Text(
-          'Nudge sent to ${widget.person.firstName}',
+          context.l10n.nudgeSentTo(widget.person.firstName),
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.gap8),
         Text(
-          'A gentle note just landed. No pressure on them — or you.',
+          context.l10n.nudgeSentBody,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colorScheme.onSurfaceVariant,
@@ -154,7 +164,7 @@ class _NudgeSheetState extends State<_NudgeSheet> {
           height: 48,
           child: FilledButton.tonal(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
+            child: Text(context.l10n.nudgeDone),
           ),
         ),
       ],
@@ -177,13 +187,13 @@ class _NudgeSheetState extends State<_NudgeSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Nudge ${widget.person.firstName}',
+                    context.l10n.nudgeTitle(widget.person.firstName),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(
-                    'Send an encouraging hello',
+                    context.l10n.nudgeSubtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -212,8 +222,7 @@ class _NudgeSheetState extends State<_NudgeSheet> {
               const SizedBox(width: AppSpacing.gap8),
               Expanded(
                 child: Text(
-                  'A nudge is a soft tap on the shoulder — never a reminder of '
-                  'what they missed.',
+                  context.l10n.nudgeExplainer,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -248,7 +257,9 @@ class _NudgeSheetState extends State<_NudgeSheet> {
                     ),
                   )
                 : const Icon(Icons.waving_hand_outlined, size: 18),
-            label: Text(_sending ? 'Sending…' : 'Send nudge'),
+            label: Text(
+              _sending ? context.l10n.nudgeSending : context.l10n.nudgeSend,
+            ),
           ),
         ),
       ],
@@ -256,14 +267,15 @@ class _NudgeSheetState extends State<_NudgeSheet> {
   }
 
   Widget _buildPresets(ThemeData theme) {
+    final presets = nudgePresets(context.l10n);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < kNudgePresets.length; i++)
+        for (var i = 0; i < presets.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.gap8),
             child: _PresetTile(
-              text: kNudgePresets[i],
+              text: presets[i],
               selected: _choice == i,
               onTap: () => setState(() => _choice = i),
             ),

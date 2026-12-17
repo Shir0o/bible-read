@@ -1,4 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/widgets.dart' show Locale;
+
+import '../l10n/app_localizations.dart';
+
+/// English strings, for the plain getters below that callers without a
+/// [AppLocalizations] (tests, logs) still use.
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
 /// The extent a [ReadThrough] covers.
 enum ReadThroughScope {
@@ -13,11 +20,14 @@ enum ReadThroughScope {
         ReadThroughScope.wholeBible => 'bible',
       };
 
-  /// Human label used throughout the UI.
-  String get label => switch (this) {
-        ReadThroughScope.oldTestament => 'Old Testament',
-        ReadThroughScope.newTestament => 'New Testament',
-        ReadThroughScope.wholeBible => 'Whole Bible',
+  /// Human label in English. Prefer [labelIn] for anything shown.
+  String get label => labelIn(_en);
+
+  /// Human label used throughout the UI, in [l10n]'s language.
+  String labelIn(AppLocalizations l10n) => switch (this) {
+        ReadThroughScope.oldTestament => l10n.readThroughModelScopeOldTestament,
+        ReadThroughScope.newTestament => l10n.readThroughModelScopeNewTestament,
+        ReadThroughScope.wholeBible => l10n.readThroughModelScopeWholeBible,
       };
 
   static ReadThroughScope fromId(String? id) => switch (id) {
@@ -172,45 +182,46 @@ class ReadThrough {
     );
   }
 
-  /// Renders [completedAt] at the precision the user actually gave.
-  String get dateLabel => switch (datePrecision) {
-        DatePrecision.year => '${completedAt.year}',
-        DatePrecision.month =>
-          '${_monthNames[completedAt.month - 1]} ${completedAt.year}',
-        DatePrecision.day => '${completedAt.day} '
-            '${_monthNames[completedAt.month - 1]} ${completedAt.year}',
-      };
+  /// Renders [completedAt] at the precision the user actually gave, in
+  /// English. Prefer [dateLabelIn] for anything shown.
+  String get dateLabel => dateLabelIn(_en);
 
-  /// The date of completion.
+  /// Renders [completedAt] at the precision the user actually gave, in
+  /// [l10n]'s language.
+  String dateLabelIn(AppLocalizations l10n) {
+    final year = '${completedAt.year}';
+    final month = l10n.readThroughModelMonthName('m${completedAt.month}');
+    return switch (datePrecision) {
+      DatePrecision.year => year,
+      DatePrecision.month => l10n.readThroughModelDateMonth(month, year),
+      DatePrecision.day =>
+        l10n.readThroughModelDateDay('${completedAt.day}', month, year),
+    };
+  }
+
+  /// The date of completion, in English. Prefer [dateLabelIn] for display.
   String get subtitle => dateLabel;
 
-  /// "1st time", "2nd time", ... for the badge line in lists.
-  String get ordinalLabel => '${_ordinal(lapNumber)} time';
+  /// "1st time", "2nd time", ... for the badge line in lists, in English.
+  /// Prefer [ordinalLabelIn] for anything shown.
+  String get ordinalLabel => ordinalLabelIn(_en);
 
-  static const List<String> _monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+  /// "1st time", "2nd time", ... in [l10n]'s language.
+  String ordinalLabelIn(AppLocalizations l10n) =>
+      l10n.readThroughModelOrdinalTime(ordinalIn(l10n, lapNumber));
 
-  static String _ordinal(int n) {
+  /// "1st", "2nd", "3rd", ... in [l10n]'s language.
+  static String ordinalIn(AppLocalizations l10n, int n) {
     if (n <= 0) return '$n';
-    if (n % 100 >= 11 && n % 100 <= 13) return '${n}th';
-    return switch (n % 10) {
-      1 => '${n}st',
-      2 => '${n}nd',
-      3 => '${n}rd',
-      _ => '${n}th',
-    };
+    final suffix = (n % 100 >= 11 && n % 100 <= 13)
+        ? 'th'
+        : switch (n % 10) {
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          };
+    return l10n.readThroughModelOrdinal(suffix, n);
   }
 }
 

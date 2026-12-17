@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/l10n.dart';
+
 class ReminderService {
   static final ReminderService _instance = ReminderService._internal();
 
@@ -55,20 +57,21 @@ class ReminderService {
   }
 
   Future<void> scheduleDailyReminder(TimeOfDay time) async {
+    final l10n = deviceL10n();
     await flutterLocalNotificationsPlugin.zonedSchedule(
       id: _notificationId,
-      title: 'Daily Reminder',
-      body: 'Time to read your Bible!',
+      title: l10n.reminderServiceNotificationTitle,
+      body: l10n.reminderServiceNotificationBody,
       scheduledDate: _nextInstance(time),
-      notificationDetails: const fln.NotificationDetails(
+      notificationDetails: fln.NotificationDetails(
         android: fln.AndroidNotificationDetails(
           'daily_reminder_channel',
-          'Daily Reminder',
-          channelDescription: 'Daily reminder to read the Bible',
+          l10n.reminderServiceChannelName,
+          channelDescription: l10n.reminderServiceChannelDescription,
           importance: fln.Importance.max,
           priority: fln.Priority.high,
         ),
-        iOS: fln.DarwinNotificationDetails(),
+        iOS: const fln.DarwinNotificationDetails(),
       ),
       androidScheduleMode: fln.AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: fln.DateTimeComponents.time,

@@ -5,6 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:intl/intl.dart';
+
+import 'package:bible_read/l10n/bible_books.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/error_logger.dart';
 import '../services/google_sign_in_factory.dart';
@@ -597,8 +601,8 @@ class _HomePageState extends State<HomePage>
           SnackBar(
             content: Text(
               wasRead
-                  ? 'Failed to undo daily reading. Please try again.'
-                  : 'Failed to mark reading. Please try again.',
+                  ? context.l10n.homeUndoDailyReadingFailed
+                  : context.l10n.homeMarkReadingFailed,
             ),
           ),
         );
@@ -687,8 +691,8 @@ class _HomePageState extends State<HomePage>
       if (!_disposed && mounted) {
         setState(() => _setProgressFor(plan.id, previousProgress));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update reading. Please try again.'),
+          SnackBar(
+            content: Text(context.l10n.homeUpdateReadingFailed),
           ),
         );
       }
@@ -766,8 +770,8 @@ class _HomePageState extends State<HomePage>
       if (!_disposed && mounted) {
         setState(() => _readingsSnapshot = previousSnapshot);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update reading. Please try again.'),
+          SnackBar(
+            content: Text(context.l10n.homeUpdateReadingFailed),
           ),
         );
       }
@@ -810,8 +814,8 @@ class _HomePageState extends State<HomePage>
       ErrorLogger.log(e, st);
       if (!_disposed && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to like reading. Please try again.'),
+          SnackBar(
+            content: Text(context.l10n.homeLikeReadingFailed),
           ),
         );
       }
@@ -842,8 +846,8 @@ class _HomePageState extends State<HomePage>
       ErrorLogger.log(e, st);
       if (!_disposed && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to unlike reading. Please try again.'),
+          SnackBar(
+            content: Text(context.l10n.homeUnlikeReadingFailed),
           ),
         );
       }
@@ -918,37 +922,19 @@ class _HomePageState extends State<HomePage>
 
   /// Today's header eyebrow, e.g. `MONDAY · JANUARY 5`.
   String _dateEyebrow(DateTime now) {
-    const weekdays = [
-      'MONDAY',
-      'TUESDAY',
-      'WEDNESDAY',
-      'THURSDAY',
-      'FRIDAY',
-      'SATURDAY',
-      'SUNDAY',
-    ];
-    const months = [
-      'JANUARY',
-      'FEBRUARY',
-      'MARCH',
-      'APRIL',
-      'MAY',
-      'JUNE',
-      'JULY',
-      'AUGUST',
-      'SEPTEMBER',
-      'OCTOBER',
-      'NOVEMBER',
-      'DECEMBER',
-    ];
-    return '${weekdays[now.weekday - 1]} · ${months[now.month - 1]} ${now.day}';
+    final locale = Localizations.maybeLocaleOf(context)?.toString();
+    return context.l10n.homeDateEyebrow(
+      DateFormat.EEEE(locale).format(now).toUpperCase(),
+      DateFormat.MMMM(locale).format(now).toUpperCase(),
+      now.day,
+    );
   }
 
   String _greeting(DateTime now) {
     final hour = now.hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return context.l10n.homeGreetingMorning;
+    if (hour < 17) return context.l10n.homeGreetingAfternoon;
+    return context.l10n.homeGreetingEvening;
   }
 
   /// A short label for what the reader is on today, used to carry "what
@@ -967,7 +953,14 @@ class _HomePageState extends State<HomePage>
   }
 
   /// Groups sequential chapters (e.g., "Genesis 1", "Genesis 2" -> "Genesis 1–2").
-  String _formatReadings(List<String> readings) {
+  ///
+  /// [bookName] maps each canonical book name (or unparsed reading) for
+  /// display; omit it for the stored, untranslated label.
+  String _formatReadings(
+    List<String> readings, {
+    String Function(String)? bookName,
+  }) {
+    final name = bookName ?? ((String text) => text);
     if (readings.isEmpty) return '';
 
     final List<String> result = [];
@@ -994,7 +987,7 @@ class _HomePageState extends State<HomePage>
         }
       }
       ranges.add(start == end ? '$start' : '$start–$end');
-      result.add('$currentBook ${ranges.join(", ")}');
+      result.add('${name(currentBook)} ${ranges.join(", ")}');
     }
 
     for (var reading in readings) {
@@ -1014,7 +1007,7 @@ class _HomePageState extends State<HomePage>
         flush();
         currentBook = null;
         currentChapters = [];
-        result.add(reading);
+        result.add(name(reading));
       }
     }
     flush();
@@ -1025,7 +1018,7 @@ class _HomePageState extends State<HomePage>
     if (widget.auth.currentUser == null) {
       return Center(
         child: Text(
-          'User not signed in.',
+          context.l10n.homeUserNotSignedIn,
           style: AppTextStyles.subtitle(context).copyWith(
             color: Theme.of(
               context,
@@ -1112,7 +1105,7 @@ class _HomePageState extends State<HomePage>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Today’s reading',
+                context.l10n.homeTodaysReading,
                 style: theme.textTheme.titleSmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -1124,7 +1117,7 @@ class _HomePageState extends State<HomePage>
                 TextButton(
                   onPressed: () => _openPrimarySchedule(primary),
                   style: _sectionLinkStyle(context),
-                  child: const Text('Schedule'),
+                  child: Text(context.l10n.homeSchedule),
                 ),
             ],
           ),
@@ -1140,8 +1133,9 @@ class _HomePageState extends State<HomePage>
           const SizedBox(height: AppSpacing.gap12),
           CatchUpStatusRow(
             status: primary.status,
-            onTrackLabel:
-                primary.isGroup ? 'In step with your group' : "You're on track",
+            onTrackLabel: primary.isGroup
+                ? context.l10n.homeInStepWithGroup
+                : context.l10n.homeOnTrack,
             onTap: () => _openPrimarySchedule(primary),
           ),
         ],
@@ -1185,7 +1179,7 @@ class _HomePageState extends State<HomePage>
         ),
         const SizedBox(width: AppSpacing.gap6),
         Text(
-          'Also counts as showing up today',
+          context.l10n.homeAlsoCountsAsShowingUp,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: colorScheme.outline,
               ),
@@ -1242,7 +1236,10 @@ class _HomePageState extends State<HomePage>
     final entry = status.currentEntry;
     final day = entry?.index;
     final isRead = day != null && progress.completedDays.contains(day);
-    final currentRef = _formatReadings(status.currentReadings);
+    final currentRef = _formatReadings(
+      status.currentReadings,
+      bookName: context.bibleRef,
+    );
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.gap20),
@@ -1274,7 +1271,10 @@ class _HomePageState extends State<HomePage>
               ),
               if (status.total > 0)
                 Text(
-                  '${status.doneCount} of ${status.total} read',
+                  context.l10n.homeDoneOfTotalRead(
+                    status.doneCount,
+                    status.total,
+                  ),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colorScheme.outline,
                   ),
@@ -1297,7 +1297,10 @@ class _HomePageState extends State<HomePage>
               minHeight: AppSpacing.buttonHeight,
             ),
             child: isRead
-                ? _buildReadConfirmationRow(context, 'Read · $currentRef')
+                ? _buildReadConfirmationRow(
+                    context,
+                    context.l10n.homeReadConfirmation(currentRef),
+                  )
                 : FilledButton.tonalIcon(
                     onPressed: (_planToggleLoading || day == null)
                         ? null
@@ -1312,7 +1315,7 @@ class _HomePageState extends State<HomePage>
                             ),
                           )
                         : const Icon(Icons.check_rounded, size: 20),
-                    label: const Text('Mark as read'),
+                    label: Text(context.l10n.homeMarkAsRead),
                     style: _ghostMarkButtonStyle(context),
                   ),
           ),
@@ -1335,8 +1338,14 @@ class _HomePageState extends State<HomePage>
     final canMark = item.todaySchedule != null;
     final refText =
         item.todaySchedule != null && item.todaySchedule!.chapters.isNotEmpty
-            ? _formatReadings(item.todaySchedule!.chapters)
-            : _formatReadings(item.status.currentReadings);
+            ? _formatReadings(
+                item.todaySchedule!.chapters,
+                bookName: context.bibleRef,
+              )
+            : _formatReadings(
+                item.status.currentReadings,
+                bookName: context.bibleRef,
+              );
 
     // Members who have read today lead the presence stack.
     final readers = item.members.where((m) => m.completion >= 1.0).toList();
@@ -1364,7 +1373,7 @@ class _HomePageState extends State<HomePage>
               const SizedBox(width: AppSpacing.gap6),
               Expanded(
                 child: Text(
-                  '${group.name} · together',
+                  context.l10n.homeTogether(group.name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -1376,7 +1385,7 @@ class _HomePageState extends State<HomePage>
           ),
           const SizedBox(height: AppSpacing.gap8),
           Text(
-            refText.isEmpty ? 'Rest day' : refText,
+            refText.isEmpty ? context.l10n.homeRestDay : refText,
             style: theme.textTheme.headlineSmall?.copyWith(
               color: colorScheme.onSurface,
             ),
@@ -1389,7 +1398,7 @@ class _HomePageState extends State<HomePage>
                 const SizedBox(width: AppSpacing.gap12),
                 Expanded(
                   child: Text(
-                    _groupPresenceLabel(readers),
+                    _groupPresenceLabel(context.l10n, readers),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium?.copyWith(
@@ -1414,10 +1423,13 @@ class _HomePageState extends State<HomePage>
                       size: 18,
                       color: colorScheme.primary,
                     ),
-                    label: const Text('View schedule'),
+                    label: Text(context.l10n.homeViewSchedule),
                   )
                 : isRead
-                    ? _buildReadConfirmationRow(context, 'Read with your group')
+                    ? _buildReadConfirmationRow(
+                        context,
+                        context.l10n.homeReadWithYourGroupDone,
+                      )
                     : FilledButton.tonalIcon(
                         onPressed:
                             isMarking ? null : () => _toggleGroupReading(item),
@@ -1431,7 +1443,7 @@ class _HomePageState extends State<HomePage>
                                 ),
                               )
                             : const Icon(Icons.check_rounded, size: 20),
-                        label: const Text('Read with your group'),
+                        label: Text(context.l10n.homeReadWithYourGroupAction),
                         style: _ghostMarkButtonStyle(context),
                       ),
           ),
@@ -1454,7 +1466,7 @@ class _HomePageState extends State<HomePage>
     final colorScheme = theme.colorScheme;
     final status = item.status;
     final last = status.lastDate;
-    final endedLabel = last == null ? null : _shortDate(last);
+    final endedLabel = last == null ? null : _shortDate(context, last);
     final pct = status.total > 0 ? status.doneCount / status.total : 0.0;
 
     return Container(
@@ -1474,7 +1486,7 @@ class _HomePageState extends State<HomePage>
               const SizedBox(width: AppSpacing.gap6),
               Expanded(
                 child: Text(
-                  'Plan ended · finish at your pace',
+                  context.l10n.homePlanEndedFinishAtYourPace,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -1484,7 +1496,7 @@ class _HomePageState extends State<HomePage>
               ),
               if (endedLabel != null)
                 Text(
-                  'ended $endedLabel',
+                  context.l10n.homeEndedOn(endedLabel),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colorScheme.outline,
                   ),
@@ -1500,9 +1512,7 @@ class _HomePageState extends State<HomePage>
           ),
           const SizedBox(height: AppSpacing.gap8),
           Text(
-            '${status.remaining} reading${status.remaining == 1 ? '' : 's'} left '
-            'of ${status.total}. The window closed, but it stays here until you '
-            'finish — no rush.',
+            context.l10n.homeWrapUpBody(status.remaining, status.total),
             style: theme.textTheme.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
               height: 1.5,
@@ -1542,8 +1552,8 @@ class _HomePageState extends State<HomePage>
                   child: FilledButton.icon(
                     onPressed: () => _openPrimarySchedule(item),
                     icon: const Icon(Icons.eco_outlined, size: 18),
-                    label: const Text(
-                      'Keep reading',
+                    label: Text(
+                      context.l10n.homeKeepReading,
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,
@@ -1563,8 +1573,8 @@ class _HomePageState extends State<HomePage>
                       onPressed: () => _adjustPace(item),
                       icon: const Icon(Icons.speed_outlined,
                           size: AppSpacing.iconSm),
-                      label: const Text(
-                        'Adjust pace',
+                      label: Text(
+                        context.l10n.homeAdjustPace,
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
@@ -1628,7 +1638,9 @@ class _HomePageState extends State<HomePage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      item.isGroup ? '${item.title} · together' : item.title,
+                      item.isGroup
+                          ? context.l10n.homeTogether(item.title)
+                          : item.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelLarge?.copyWith(
@@ -1637,7 +1649,7 @@ class _HomePageState extends State<HomePage>
                     ),
                     const SizedBox(height: AppSpacing.gap2),
                     Text(
-                      _miniStatusText(item),
+                      _miniStatusText(context, item),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -1664,42 +1676,30 @@ class _HomePageState extends State<HomePage>
   }
 
   /// Status line for a [_buildPlanMiniRow].
-  String _miniStatusText(ActiveReadingItem item) {
+  String _miniStatusText(BuildContext context, ActiveReadingItem item) {
+    final l10n = context.l10n;
     final s = item.status;
-    final ref = _formatReadings(s.currentReadings);
+    final ref = _formatReadings(s.currentReadings, bookName: context.bibleRef);
     // No reading scheduled right now: drop the dangling "· ".
-    String withRef(String lead) => ref.isEmpty ? lead : '$lead · $ref';
+    String withRef(String lead) =>
+        ref.isEmpty ? lead : l10n.homeMiniStatusWithRef(lead, ref);
     switch (item.state) {
       case PlanLifecycle.due:
-        return withRef('Today');
+        return withRef(l10n.homeMiniStatusToday);
       case PlanLifecycle.behind:
-        return withRef('${s.missedCount} behind');
+        return withRef(l10n.homeMiniStatusBehind(s.missedCount));
       case PlanLifecycle.wrapup:
-        return 'Ended · ${s.remaining} reading${s.remaining == 1 ? '' : 's'} left';
+        return l10n.homeMiniStatusEnded(s.remaining);
       case PlanLifecycle.ontrack:
       case PlanLifecycle.complete:
-        return withRef('On track');
+        return withRef(l10n.homeMiniStatusOnTrack);
     }
   }
 
   /// `Mon D` (no year) for the wrap-up "ended" label.
-  String _shortDate(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[d.month - 1]} ${d.day}';
-  }
+  String _shortDate(BuildContext context, DateTime d) =>
+      DateFormat.MMMd(Localizations.maybeLocaleOf(context)?.toString())
+          .format(d);
 
   /// Adjust pace on the Plan ended card — the same flow as Path's plan menu.
   /// A personal plan's schedule is rewritten in place; a Group plan can be
@@ -1805,15 +1805,14 @@ class _HomePageState extends State<HomePage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Start a reading plan',
+                      context.l10n.homeStartReadingPlan,
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.gap2),
                     Text(
-                      'Optional — a gentle rhythm to read by, on your own '
-                      'or together.',
+                      context.l10n.homeStartReadingPlanSubtitle,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -1833,12 +1832,17 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  String _groupPresenceLabel(List<GroupMemberProgressData> readers) {
-    if (readers.isEmpty) return 'Be the first to read this';
+  String _groupPresenceLabel(
+    AppLocalizations l10n,
+    List<GroupMemberProgressData> readers,
+  ) {
+    if (readers.isEmpty) return l10n.homePresenceBeFirst;
     final names = readers.take(2).map((r) => r.name.split(' ').first).toList();
     final more = readers.length - names.length;
-    final suffix = more > 0 ? ' & $more other${more > 1 ? 's' : ''}' : '';
-    return '${names.join(', ')}$suffix read today';
+    final joined = names.join(', ');
+    return more > 0
+        ? l10n.homePresenceReadTodayWithOthers(joined, more)
+        : l10n.homePresenceReadToday(joined, names.length);
   }
 
   void _openGroupSchedule(ActiveGroupReading g) {

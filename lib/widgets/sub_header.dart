@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../theme/app_theme.dart';
 
@@ -34,7 +35,7 @@ class SubHeader extends StatelessWidget {
               width: 48,
               height: 48,
               child: IconButton(
-                tooltip: 'Back',
+                tooltip: context.l10n.subHeaderBackTooltip,
                 padding: EdgeInsets.zero,
                 icon: Icon(
                   Icons.chevron_left,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../theme/app_theme.dart';
 
@@ -72,7 +73,8 @@ class SunMark extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: done ? 'You read today — open check-in' : 'Open today’s check-in',
+      label:
+          done ? context.l10n.sunMarkDoneLabel : context.l10n.sunMarkOpenLabel,
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),

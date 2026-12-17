@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/vibration_service.dart';
 import 'navigation_menu_scope.dart';
@@ -23,7 +24,7 @@ class MenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: 'Menu',
+      tooltip: context.l10n.menuButtonTooltip,
       icon: const Icon(Icons.more_horiz),
       onPressed: () {
         unawaited(vibrationService.lightImpact());

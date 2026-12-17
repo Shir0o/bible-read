@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/lap_coverage.dart';
 import '../../models/read_through.dart';
 import '../../pages/bible_progress_page.dart';
@@ -108,7 +109,8 @@ class _Card extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Times through', style: textTheme.titleLarge),
+            Text(context.l10n.readThroughCardTitle,
+                style: textTheme.titleLarge),
             const SizedBox(height: AppSpacing.gap12),
             IntrinsicHeight(
               child: Row(
@@ -117,7 +119,7 @@ class _Card extends StatelessWidget {
                   Expanded(
                     child: _Count(
                       value: counts.wholeBible,
-                      label: 'Whole Bible',
+                      label: context.l10n.readThroughCardWholeBible,
                       accented: true,
                     ),
                   ),
@@ -125,7 +127,7 @@ class _Card extends StatelessWidget {
                   Expanded(
                     child: _Count(
                       value: counts.oldTestament,
-                      label: 'Old Testament',
+                      label: context.l10n.readThroughCardOldTestament,
                       lapProgress:
                           _lapFraction(lap, ReadThroughScope.oldTestament),
                     ),
@@ -134,7 +136,7 @@ class _Card extends StatelessWidget {
                   Expanded(
                     child: _Count(
                       value: counts.newTestament,
-                      label: 'New Testament',
+                      label: context.l10n.readThroughCardNewTestament,
                       lapProgress:
                           _lapFraction(lap, ReadThroughScope.newTestament),
                     ),
@@ -147,7 +149,7 @@ class _Card extends StatelessWidget {
                 counts.oldTestament == 0) ...[
               const SizedBox(height: AppSpacing.gap12),
               Text(
-                'Finish a testament and it lands here.',
+                context.l10n.readThroughCardEmpty,
                 style: textTheme.bodySmall,
               ),
             ],
@@ -225,7 +227,8 @@ class _Count extends StatelessWidget {
           if (lapProgress != null) ...[
             const SizedBox(height: AppSpacing.gap8),
             Semantics(
-              label: 'Current lap ${(lapProgress! * 100).round()} percent',
+              label: context.l10n
+                  .readThroughCardLapPercent((lapProgress! * 100).round()),
               excludeSemantics: true,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppSpacing.rSmall),
@@ -267,7 +270,9 @@ class _LibraryRow extends StatelessWidget {
               color: colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: AppSpacing.gap12),
-            Expanded(child: Text('Library', style: textTheme.titleSmall)),
+            Expanded(
+                child: Text(context.l10n.readThroughCardLibrary,
+                    style: textTheme.titleSmall)),
             Icon(
               Icons.chevron_right_rounded,
               color: colorScheme.onSurfaceVariant,

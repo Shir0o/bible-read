@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/catch_up_engine.dart';
 import '../theme/app_theme.dart';
@@ -20,22 +21,23 @@ class CatchUpStatusRow extends StatelessWidget {
   final VoidCallback onTap;
 
   /// Leading label shown on the on-track variant. Defaults to "You're on track".
-  final String onTrackLabel;
+  final String? onTrackLabel;
 
   /// Supporting subtitle shown on the on-track variant (second line).
-  final String onTrackAction;
+  /// Defaults to "View your schedule".
+  final String? onTrackAction;
 
   /// Supporting subtitle shown on the behind variant (second line). The gentle,
   /// no-pressure catch-up invitation from the design — "any order, no rush".
-  final String behindSubtitle;
+  final String? behindSubtitle;
 
   const CatchUpStatusRow({
     super.key,
     required this.status,
     required this.onTap,
-    this.onTrackLabel = "You're on track",
-    this.onTrackAction = 'View your schedule',
-    this.behindSubtitle = 'Catch up in any order — no rush',
+    this.onTrackLabel,
+    this.onTrackAction,
+    this.behindSubtitle,
   });
 
   @override
@@ -45,6 +47,7 @@ class CatchUpStatusRow extends StatelessWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
     final behind = status.behindCount;
     final isBehind = behind > 0;
 
@@ -52,9 +55,11 @@ class CatchUpStatusRow extends StatelessWidget {
     final Color accent =
         isBehind ? colorScheme.tertiary : colorScheme.onSurface;
     final String title = isBehind
-        ? '$behind reading${behind == 1 ? '' : 's'} behind'
-        : onTrackLabel;
-    final String subtitle = isBehind ? behindSubtitle : onTrackAction;
+        ? l10n.catchUpReadingsBehind(behind)
+        : onTrackLabel ?? l10n.catchUpOnTrack;
+    final String subtitle = isBehind
+        ? behindSubtitle ?? l10n.catchUpBehindSubtitle
+        : onTrackAction ?? l10n.catchUpViewSchedule;
 
     // Leading rounded tile — a small leaf for "behind" (growth, not failure),
     // a calendar for "on track". Matches the design's PlanScheduleRow.

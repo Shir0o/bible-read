@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import '../../l10n/l10n.dart';
 import '../../services/error_logger.dart';
 import '../../services/vibration_service.dart';
 
@@ -196,10 +197,8 @@ class _ReadLogViewState extends State<ReadLogView>
         if (mounted) {
           setState(() => _logs[index] = original);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Failed to remove your Amen. Please try again.',
-              ),
+            SnackBar(
+              content: Text(context.l10n.readLogViewRemoveAmenFailed),
             ),
           );
         }
@@ -214,9 +213,9 @@ class _ReadLogViewState extends State<ReadLogView>
       if (mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Amen sent'),
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(context.l10n.readLogViewAmenSent),
+            duration: const Duration(seconds: 2),
           ),
         );
       }
@@ -241,8 +240,8 @@ class _ReadLogViewState extends State<ReadLogView>
         if (mounted) {
           setState(() => _logs[index] = original);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to send your Amen. Please try again.'),
+            SnackBar(
+              content: Text(context.l10n.readLogViewSendAmenFailed),
             ),
           );
         }
@@ -271,7 +270,7 @@ class _ReadLogViewState extends State<ReadLogView>
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.gap32),
                     child: Text(
-                      'Unable to load today\'s readers.\nPlease check your connection.',
+                      context.l10n.readLogViewLoadError,
                       style: AppTextStyles.body(context).copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -294,7 +293,7 @@ class _ReadLogViewState extends State<ReadLogView>
                             ),
                             const SizedBox(height: AppSpacing.gap16),
                             Text(
-                              'Sign in to see who\'s reading today',
+                              context.l10n.readLogViewSignInTitle,
                               style: AppTextStyles.subtitle(context).copyWith(
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
@@ -302,7 +301,7 @@ class _ReadLogViewState extends State<ReadLogView>
                             ),
                             const SizedBox(height: AppSpacing.gap8),
                             Text(
-                              'Join a group and encourage others.',
+                              context.l10n.readLogViewSignInBody,
                               style: AppTextStyles.body(context).copyWith(
                                 color: Theme.of(
                                   context,
@@ -330,7 +329,7 @@ class _ReadLogViewState extends State<ReadLogView>
                                 ),
                                 const SizedBox(height: AppSpacing.gap16),
                                 Text(
-                                  'Be the first light today',
+                                  context.l10n.readLogViewEmptyTitle,
                                   style:
                                       AppTextStyles.subtitle(context).copyWith(
                                     color:
@@ -340,7 +339,7 @@ class _ReadLogViewState extends State<ReadLogView>
                                 ),
                                 const SizedBox(height: AppSpacing.gap8),
                                 Text(
-                                  'Read your passage and be an encouragement to others.',
+                                  context.l10n.readLogViewEmptyBody,
                                   style: AppTextStyles.body(context).copyWith(
                                     color: Theme.of(
                                       context,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bible_read/l10n/l10n.dart';
 import 'package:bible_read/pages/login_page.dart';
 import 'package:bible_read/pages/signup_page.dart';
 import 'package:bible_read/services/apple_sign_in_service.dart';
@@ -74,7 +75,9 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Sign in cancelled')));
+          ).showSnackBar(
+            SnackBar(content: Text(context.l10n.authSelectionCancelled)),
+          );
         }
       } else {
         if (kDebugMode) {
@@ -84,7 +87,9 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+          ).showSnackBar(
+            SnackBar(content: Text(context.l10n.accountSomethingWentWrong)),
+          );
         }
       }
     } finally {
@@ -115,7 +120,9 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+        ).showSnackBar(
+          SnackBar(content: Text(context.l10n.accountSomethingWentWrong)),
+        );
       }
     } finally {
       if (mounted) {
@@ -142,7 +149,7 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
 
               // Title
               Text(
-                'Join the Circle',
+                context.l10n.authSelectionTitle,
                 textAlign: TextAlign.center,
                 style: textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -164,7 +171,7 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: AppSpacing.gap16),
                 child: Text(
-                  'Sign up to track your progress and connect with your reading group.',
+                  context.l10n.authSelectionBody,
                   textAlign: TextAlign.center,
                   style: textTheme.bodyLarge?.copyWith(
                     color: colorScheme.onSurfaceVariant,
@@ -201,7 +208,7 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
                             const FaIcon(FontAwesomeIcons.google, size: 20),
                             const SizedBox(width: AppSpacing.gap12),
                             Text(
-                              'Continue with Google',
+                              context.l10n.accountContinueWithGoogle,
                               style: textTheme.titleSmall,
                             ),
                           ],
@@ -234,7 +241,7 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
                       const Icon(Icons.mail_outline, size: 24),
                       const SizedBox(width: AppSpacing.gap12),
                       Text(
-                        'Sign up with email',
+                        context.l10n.authSelectionSignUpWithEmail,
                         // The theme's titleSmall carries its own color, which
                         // would override the button's onPrimary foreground.
                         style: textTheme.titleSmall?.copyWith(
@@ -252,7 +259,7 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Already have an account? ',
+                    context.l10n.authSelectionHaveAccount,
                     style: textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -276,7 +283,7 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
                         vertical: AppSpacing.gap4,
                       ),
                       child: Text(
-                        'Log in',
+                        context.l10n.authSelectionLogIn,
                         style: textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: colorScheme.primary,

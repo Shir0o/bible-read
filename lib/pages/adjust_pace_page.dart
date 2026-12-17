@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/group_schedule.dart';
 import '../models/reading_plan.dart';
 import '../models/reading_plan_progress.dart';
@@ -229,34 +230,36 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
     return PlanPace.finishOf(_computeAdjusted(option));
   }
 
-  String _previewLine(PaceOption option) {
+  String _previewLine(BuildContext context, PaceOption option) {
+    final l10n = context.l10n;
     final finish = _previewFinish(option);
     final base = switch (option) {
-      PaceOption.stretch =>
-        'Finish moves ${widget.daysBehind == 1 ? 'a day' : '${widget.daysBehind} days'} later',
-      PaceOption.keepFinish => 'Finish stays where it is',
-      PaceOption.chaptersPerDay =>
-        '$_chaptersPerDay ${_chaptersPerDay == 1 ? 'chapter' : 'chapters'} a day',
-      PaceOption.beginAgain => 'Day one becomes today',
+      PaceOption.stretch => l10n.adjustPaceFinishMovesLater(widget.daysBehind),
+      PaceOption.keepFinish => l10n.adjustPaceFinishStays,
+      PaceOption.chaptersPerDay => l10n.adjustPaceChaptersADay(_chaptersPerDay),
+      PaceOption.beginAgain => l10n.adjustPaceDayOneToday,
     };
-    return finish == null ? base : '$base · ends ${formatPlanDate(finish)}';
+    return finish == null
+        ? base
+        : l10n.adjustPacePreviewWithEnd(
+            base,
+            formatPlanDate(finish, planDateLocale(context)),
+          );
   }
 
-  String _effectLine(PaceOption option) {
+  String _effectLine(BuildContext context, PaceOption option) {
+    final l10n = context.l10n;
     final done = widget.completedDateIds.length;
     return switch (option) {
-      PaceOption.stretch =>
-        'Nothing is marked missed — the days you missed stop being scheduled.',
-      PaceOption.keepFinish =>
-        '$done completed ${done == 1 ? 'day stays' : 'days stay'} read; the rest spread evenly.',
+      PaceOption.stretch => l10n.adjustPaceEffectStretch,
+      PaceOption.keepFinish => l10n.adjustPaceEffectKeepFinish(done),
       PaceOption.chaptersPerDay =>
-        '$done completed ${done == 1 ? 'day stays' : 'days stay'} read; remaining chapters read at $_chaptersPerDay a day.',
-      PaceOption.beginAgain =>
-        'Your Showing-up record stays. The plan starts over from today.',
+        l10n.adjustPaceEffectChaptersPerDay(done, _chaptersPerDay),
+      PaceOption.beginAgain => l10n.adjustPaceEffectBeginAgain,
     };
   }
 
-  String _formatPace(List<GroupSchedule> list) {
+  String _formatPace(BuildContext context, List<GroupSchedule> list) {
     if (list.isEmpty) return '—';
     final totalChapters =
         list.fold<int>(0, (total, d) => total + d.chapters.length);
@@ -264,7 +267,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
     final formatted = avg == avg.roundToDouble()
         ? avg.toStringAsFixed(0)
         : avg.toStringAsFixed(1);
-    return '$formatted ch/day';
+    return context.l10n.adjustPaceChPerDay(formatted);
   }
 
   @override
@@ -291,34 +294,34 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
     final colorScheme = theme.colorScheme;
     final appColors = AppColors.of(context);
 
+    final l10n = context.l10n;
     final options = [
       (
         PaceOption.stretch,
-        'Stretch it out',
-        'Take the pressure off: the finish moves out by the '
-            '${widget.daysBehind == 1 ? 'day' : '${widget.daysBehind} days'} you are behind.',
+        l10n.adjustPaceStretchTitle,
+        l10n.adjustPaceStretchBody(widget.daysBehind),
       ),
       (
         PaceOption.keepFinish,
-        'Keep the finish',
-        'Catch up by reading a little more each day until the end date.',
+        l10n.adjustPaceKeepFinishTitle,
+        l10n.adjustPaceKeepFinishBody,
       ),
       (
         PaceOption.chaptersPerDay,
-        'Set chapters a day',
-        'Read a set number of chapters each day until the plan is complete.',
+        l10n.adjustPaceChaptersTitle,
+        l10n.adjustPaceChaptersBody,
       ),
       (
         PaceOption.beginAgain,
-        'Begin again',
-        'Start over from today with the same readings.',
+        l10n.adjustPaceBeginAgainTitle,
+        l10n.adjustPaceBeginAgainBody,
       ),
     ];
 
     return Column(
       children: [
         SubHeader(
-          title: 'Adjust pace',
+          title: l10n.adjustPaceTitle,
           onBack: () => Navigator.pop(context),
         ),
         Expanded(
@@ -333,9 +336,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'You are ${widget.daysBehind == 1 ? 'a day' : '${widget.daysBehind} days'} '
-                  'behind. Pick how the plan should bend — none of them '
-                  'erase what you have read.',
+                  l10n.adjustPaceIntro(widget.daysBehind),
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.gap12),
@@ -343,7 +344,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                   _OptionCard(
                     title: title,
                     description: description,
-                    preview: _previewLine(option),
+                    preview: _previewLine(context, option),
                     selected: _selected == option,
                     onTap: () {
                       unawaited(widget.vibrationService.lightImpact());
@@ -359,7 +360,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                       padding: const EdgeInsets.fromLTRB(AppSpacing.gap4, 0,
                           AppSpacing.gap4, AppSpacing.gap12),
                       child: Text(
-                        _effectLine(option),
+                        _effectLine(context, option),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -375,8 +376,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                       border: Border.all(color: appColors.border),
                     ),
                     child: Text(
-                      'This is a shared plan — your change updates the schedule '
-                      'for everyone in the group.',
+                      l10n.adjustPaceSharedNote,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -404,7 +404,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                     unawaited(widget.vibrationService.lightImpact());
                     setState(() => _showingReview = true);
                   },
-            child: const Text('Preview changes'),
+            child: Text(l10n.adjustPacePreviewChanges),
           ),
         ),
       ],
@@ -431,7 +431,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
           IconButton(
             key: const Key('chapters_per_day_decrement'),
             icon: const Icon(Icons.remove, size: 20),
-            tooltip: 'Decrease chapters per day',
+            tooltip: context.l10n.adjustPaceDecrease,
             onPressed: _chaptersPerDay > 1
                 ? () {
                     unawaited(widget.vibrationService.lightImpact());
@@ -440,7 +440,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                 : null,
           ),
           Text(
-            '$_chaptersPerDay ${_chaptersPerDay == 1 ? 'chapter' : 'chapters'} / day',
+            context.l10n.adjustPaceChaptersPerDayValue(_chaptersPerDay),
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -448,7 +448,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
           IconButton(
             key: const Key('chapters_per_day_increment'),
             icon: const Icon(Icons.add, size: 20),
-            tooltip: 'Increase chapters per day',
+            tooltip: context.l10n.adjustPaceIncrease,
             onPressed: _chaptersPerDay < 12
                 ? () {
                     unawaited(widget.vibrationService.lightImpact());
@@ -466,6 +466,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
     final colorScheme = theme.colorScheme;
     final appColors = AppColors.of(context);
 
+    final l10n = context.l10n;
     final option = _selected!;
     final adjusted = _computeAdjusted(option);
     final completedForStatus = option == PaceOption.beginAgain
@@ -480,7 +481,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
     return Column(
       children: [
         SubHeader(
-          title: 'Review adjustment',
+          title: l10n.adjustPaceReviewTitle,
           onBack: () => setState(() => _showingReview = false),
         ),
         Expanded(
@@ -516,8 +517,10 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                       Expanded(
                         child: Text(
                           option == PaceOption.beginAgain
-                              ? 'Showing-up record kept · Schedule resets'
-                              : '${widget.completedDateIds.length} completed ${widget.completedDateIds.length == 1 ? 'reading' : 'readings'} kept',
+                              ? l10n.adjustPaceRecordKeptReset
+                              : l10n.adjustPaceReadingsKept(
+                                  widget.completedDateIds.length,
+                                ),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: colorScheme.primary,
                             fontWeight: FontWeight.w600,
@@ -537,7 +540,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                 // Schedule Preview
                 SchedulePreview(
                   status: status,
-                  title: 'Schedule preview',
+                  title: l10n.adjustPaceSchedulePreview,
                   windowSize: 5,
                 ),
               ],
@@ -560,7 +563,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => setState(() => _showingReview = false),
-                  child: const Text('Back'),
+                  child: Text(l10n.adjustPaceBack),
                 ),
               ),
               const SizedBox(width: AppSpacing.gap12),
@@ -578,7 +581,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
                       ),
                     );
                   },
-                  child: const Text('Confirm & apply'),
+                  child: Text(l10n.adjustPaceConfirm),
                 ),
               ),
             ],
@@ -599,10 +602,12 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
     final prevFinish = PlanPace.finishOf(widget.days);
     final newFinish = PlanPace.finishOf(adjusted);
 
-    final prevPace = _formatPace(widget.days);
+    final l10n = context.l10n;
+    final dateLocale = planDateLocale(context);
+    final prevPace = _formatPace(context, widget.days);
     final newPace = _selected == PaceOption.chaptersPerDay
-        ? '$_chaptersPerDay ch/day'
-        : _formatPace(adjusted);
+        ? l10n.adjustPaceChPerDay('$_chaptersPerDay')
+        : _formatPace(context, adjusted);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.gap16),
@@ -615,7 +620,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Timeline & pace comparison',
+            l10n.adjustPaceComparisonTitle,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -626,7 +631,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
               Expanded(
                 child: _buildMetricCol(
                   context,
-                  label: 'Previous pace',
+                  label: l10n.adjustPacePreviousPace,
                   value: prevPace,
                 ),
               ),
@@ -634,7 +639,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
               Expanded(
                 child: _buildMetricCol(
                   context,
-                  label: 'New pace',
+                  label: l10n.adjustPaceNewPace,
                   value: newPace,
                   highlight: true,
                 ),
@@ -649,16 +654,20 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
               Expanded(
                 child: _buildMetricCol(
                   context,
-                  label: 'Previous finish',
-                  value: prevFinish != null ? formatPlanDate(prevFinish) : '—',
+                  label: l10n.adjustPacePreviousFinish,
+                  value: prevFinish != null
+                      ? formatPlanDate(prevFinish, dateLocale)
+                      : '—',
                 ),
               ),
               const SizedBox(width: AppSpacing.gap12),
               Expanded(
                 child: _buildMetricCol(
                   context,
-                  label: 'New finish',
-                  value: newFinish != null ? formatPlanDate(newFinish) : '—',
+                  label: l10n.adjustPaceNewFinish,
+                  value: newFinish != null
+                      ? formatPlanDate(newFinish, dateLocale)
+                      : '—',
                   highlight: true,
                 ),
               ),
@@ -777,15 +786,17 @@ Future<bool> adjustPersonalPace(
     }
     if (!context.mounted) return true;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Pace adjusted for "${plan.title}"')),
+      SnackBar(
+        content: Text(context.l10n.adjustPaceAppliedPersonal(plan.title)),
+      ),
     );
     return true;
   } catch (e, st) {
     ErrorLogger.log(e, st);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to adjust pace. Please try again.'),
+        SnackBar(
+          content: Text(context.l10n.adjustPaceFailed),
         ),
       );
     }
@@ -886,17 +897,19 @@ Future<bool> adjustSharedPace(
     );
 
     if (!context.mounted) return true;
-    final name = groupName != null ? ' for "$groupName"' : '';
+    final message = groupName != null
+        ? context.l10n.adjustPaceRescheduledGroupNamed(groupName)
+        : context.l10n.adjustPaceRescheduledGroup;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Rescheduled group plan$name')),
+      SnackBar(content: Text(message)),
     );
     return true;
   } catch (e, st) {
     ErrorLogger.log(e, st);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to adjust pace. Please try again.'),
+        SnackBar(
+          content: Text(context.l10n.adjustPaceFailed),
         ),
       );
     }

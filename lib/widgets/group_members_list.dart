@@ -4,6 +4,7 @@ import 'skeleton_loader.dart';
 import 'skeletons/list_rows_skeleton.dart';
 import '../models/group_member_progress.dart';
 import '../services/group_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// A list of members in a reading group with their completion status for a specific date.
@@ -29,7 +30,8 @@ class GroupMembersList extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Members', style: theme.textTheme.titleMedium),
+            Text(context.l10n.groupMembersTitle,
+                style: theme.textTheme.titleMedium),
             StreamBuilder<List<GroupMemberProgressData>>(
               stream: groupService.memberDailyCompletion(
                 groupId,
@@ -38,7 +40,7 @@ class GroupMembersList extends StatelessWidget {
               builder: (context, snapshot) {
                 final count = snapshot.data?.length ?? 0;
                 return Text(
-                  '$count Members',
+                  context.l10n.groupMembersListCount(count),
                   style: theme.textTheme.labelSmall,
                 );
               },
@@ -62,9 +64,9 @@ class GroupMembersList extends StatelessWidget {
             ),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return const Padding(
-                  padding: EdgeInsets.all(AppSpacing.gap16),
-                  child: Text('Failed to load members'),
+                return Padding(
+                  padding: const EdgeInsets.all(AppSpacing.gap16),
+                  child: Text(context.l10n.groupMembersLoadFailed),
                 );
               }
               return SnapshotSkeleton<List<GroupMemberProgressData>>(
@@ -72,9 +74,9 @@ class GroupMembersList extends StatelessWidget {
                 skeleton: const ListRowsSkeleton(),
                 builder: (context, members) {
                   if (members.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(AppSpacing.gap16),
-                      child: Text('No members'),
+                    return Padding(
+                      padding: const EdgeInsets.all(AppSpacing.gap16),
+                      child: Text(context.l10n.groupMembersListNoMembers),
                     );
                   }
 
@@ -90,7 +92,9 @@ class GroupMembersList extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final member = members[index];
                       final isRead = member.completion >= 1.0;
-                      final statusText = isRead ? 'Read today' : 'Not yet';
+                      final statusText = isRead
+                          ? context.l10n.groupMembersReadToday
+                          : context.l10n.groupMembersListNotYet;
 
                       return Semantics(
                         label: '${member.name}, $statusText',
@@ -160,8 +164,10 @@ class GroupMembersList extends StatelessWidget {
                               ),
                               Tooltip(
                                 message: isRead
-                                    ? 'Completed reading for today'
-                                    : 'Has not read today',
+                                    ? context
+                                        .l10n.groupMembersListCompletedTooltip
+                                    : context
+                                        .l10n.groupMembersListNotReadTooltip,
                                 child: Container(
                                   width: 32,
                                   height: 32,

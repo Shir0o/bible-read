@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../l10n/l10n.dart';
 import '../skeleton.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/skeletons/consistency_calendar_skeleton.dart';
@@ -108,22 +111,15 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
 
   // Removed _queryRange as it's now in ReadingStatusService
 
-  String _monthName(int month) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+  String? get _locale => Localizations.maybeLocaleOf(context)?.toString();
+
+  /// One-letter weekday headers, Sunday first ("S M T W T F S" in English).
+  List<String> get _weekdayLetters {
+    final format = DateFormat('EEEEE', _locale);
+    // January 1, 2023 was a Sunday.
+    return [
+      for (var i = 0; i < 7; i++) format.format(DateTime(2023, 1, 1 + i))
     ];
-    return months[month - 1];
   }
 
   bool _isSameDay(DateTime a, DateTime b) =>
@@ -146,7 +142,7 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
         children: [
           if (widget.showTitle) ...[
             Text(
-              'Showing up',
+              context.l10n.consistencyCalendarTitle,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.gap12),
@@ -174,7 +170,7 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
                     children: [
                       Flexible(
                         child: Text(
-                          '${_monthName(_currentMonth.month)} ${_currentMonth.year}',
+                          DateFormat.yMMMM(_locale).format(_currentMonth),
                           style: Theme.of(context).textTheme.titleMedium,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -183,13 +179,14 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
                         children: [
                           IconButton(
                             icon: const Icon(Icons.chevron_left),
-                            tooltip: 'Previous month',
+                            tooltip:
+                                context.l10n.consistencyCalendarPreviousMonth,
                             onPressed: () => _changeMonth(-1),
                           ),
                           const SizedBox(width: AppSpacing.gap8),
                           IconButton(
                             icon: const Icon(Icons.chevron_right),
-                            tooltip: 'Next month',
+                            tooltip: context.l10n.consistencyCalendarNextMonth,
                             onPressed:
                                 isCurrentMonth ? null : () => _changeMonth(1),
                           ),
@@ -209,7 +206,7 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
                     children: [
                       _buildLegendItem(
                         colorScheme,
-                        label: 'Missed',
+                        label: context.l10n.consistencyCalendarMissed,
                         color: Colors.transparent,
                         // outlineVariant at half strength vanished on the
                         // dark card; match the legend label's tone instead.
@@ -220,7 +217,7 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
                       const SizedBox(width: AppSpacing.gap16),
                       _buildLegendItem(
                         colorScheme,
-                        label: 'Read',
+                        label: context.l10n.consistencyCalendarRead,
                         color: colorScheme.primary,
                       ),
                     ],
@@ -232,6 +229,17 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
         ],
       ),
     );
+  }
+
+  /// Screen-reader label for one day, e.g. "December 5, 2026, Read (Today)".
+  String _dayLabel(DateTime date,
+      {required bool isRead, required bool isToday}) {
+    final l10n = context.l10n;
+    final label = l10n.consistencyCalendarDayLabel(
+      DateFormat.yMMMMd(_locale).format(date),
+      isRead ? l10n.consistencyCalendarRead : l10n.consistencyCalendarMissed,
+    );
+    return isToday ? l10n.consistencyCalendarTodayLabel(label) : label;
   }
 
   Widget _buildLegendItem(
@@ -267,7 +275,7 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
         children: [
           // Header row
           TableRow(
-            children: ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day) {
+            children: _weekdayLetters.map((day) {
               return SizedBox(
                 width: 32,
                 child: Center(
@@ -350,8 +358,7 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
 
       cells.add(
         Semantics(
-          label:
-              '${_monthName(_currentMonth.month)} $i, ${_currentMonth.year}, ${isRead ? "Read" : "Missed"}${isToday ? " (Today)" : ""}',
+          label: _dayLabel(date, isRead: isRead, isToday: isToday),
           excludeSemantics: true,
           child: Container(
             constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
@@ -416,7 +423,7 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
     // Header Row
     rows.add(
       TableRow(
-        children: ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day) {
+        children: _weekdayLetters.map((day) {
           return SizedBox(
             width: 32,
             child: Center(

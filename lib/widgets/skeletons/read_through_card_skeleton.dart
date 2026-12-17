@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import '../../theme/app_theme.dart';
 import '../skeleton.dart';
 
@@ -29,7 +30,10 @@ class ReadThroughCardSkeleton extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text('Times through', style: textTheme.titleLarge),
+                  child: Text(
+                    context.l10n.readThroughSkeletonTimesThrough,
+                    style: textTheme.titleLarge,
+                  ),
                 ),
                 Icon(
                   Icons.chevron_right_rounded,

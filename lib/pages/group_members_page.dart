@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 import '../models/group.dart';
@@ -77,12 +78,12 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
         child: Column(
           children: [
             SubHeader(
-              title: 'Members',
+              title: context.l10n.groupMembersTitle,
               onBack: () => Navigator.of(context).maybePop(),
               right: IconButton(
                 key: const Key('group_members_invite_action'),
                 icon: const Icon(Icons.person_add_alt_1_rounded),
-                tooltip: 'Invite people',
+                tooltip: context.l10n.groupMembersInvitePeople,
                 onPressed: _openInvite,
               ),
             ),
@@ -95,8 +96,8 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                   stream: widget.groupService.membersWithRoles(widget.group.id),
                   builder: (context, rolesSnap) {
                     if (rolesSnap.hasError) {
-                      return const Center(
-                          child: Text('Failed to load members'));
+                      return Center(
+                          child: Text(context.l10n.groupMembersLoadFailed));
                     }
                     final roster = rolesSnap.data;
                     return SkeletonLoader(
@@ -156,7 +157,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
             Row(
               children: [
                 Text(
-                  'Members',
+                  context.l10n.groupMembersTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(width: AppSpacing.gap8),
@@ -258,7 +259,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Members · ${roster.length}',
+              context.l10n.groupMembersHeaderCount(roster.length),
               style: theme.textTheme.titleMedium,
             ),
             Row(
@@ -270,7 +271,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                 ),
                 const SizedBox(width: AppSpacing.gap4),
                 Text(
-                  '$readCount read today',
+                  context.l10n.groupMembersReadTodayCount(readCount),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colorScheme.primary,
                   ),
@@ -327,7 +328,10 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                   children: [
                     Flexible(
                       child: Text(
-                        isMe ? 'You' : (member.name ?? 'Member'),
+                        isMe
+                            ? context.l10n.groupMembersYou
+                            : (member.name ??
+                                context.l10n.groupMembersMemberFallback),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w600,
@@ -340,7 +344,9 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                 ),
                 const SizedBox(height: AppSpacing.gap2),
                 Text(
-                  isRead ? 'Read today' : 'Not yet today',
+                  isRead
+                      ? context.l10n.groupMembersReadToday
+                      : context.l10n.groupMembersNotYetToday,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: isRead
                         ? colorScheme.primary
@@ -354,7 +360,8 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
           if (manageable)
             IconButton(
               icon: const Icon(Icons.more_vert),
-              tooltip: 'Manage ${member.name ?? 'member'}',
+              tooltip: context.l10n.groupMembersManageTooltip(
+                  member.name ?? context.l10n.groupMembersMemberLower),
               onPressed: () => _openActionSheet(member, myRole),
             ),
         ],
@@ -377,7 +384,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Pending · ${invites.length}',
+              context.l10n.groupMembersPendingCount(invites.length),
               style: theme.textTheme.titleSmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -411,7 +418,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                           if (canManage)
                             TextButton(
                               onPressed: () => _cancelInvite(invites[i]),
-                              child: const Text('Cancel'),
+                              child: Text(context.l10n.groupMembersCancel),
                             ),
                         ],
                       ),
@@ -433,7 +440,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
     await showNudgeSheet(
       context,
       person: NudgePerson(
-        name: member.name ?? 'Reader',
+        name: member.name ?? context.l10n.groupMembersReaderFallback,
         photoUrl: member.photoUrl,
       ),
       vibrationService: widget.vibrationService,
@@ -454,6 +461,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
 
   Future<void> _cancelInvite(GroupInvite invite) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await widget.groupService.cancelInvite(
         groupId: widget.group.id,
@@ -463,7 +471,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
       ErrorLogger.log(e, st);
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Couldn’t cancel the invite')),
+        SnackBar(content: Text(l10n.groupMembersCancelInviteError)),
       );
     }
   }
@@ -495,11 +503,12 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          member.name ?? 'Member',
+                          member.name ??
+                              context.l10n.groupMembersMemberFallback,
                           style: theme.textTheme.titleMedium,
                         ),
                         Text(
-                          _roleLabel(member.role),
+                          _roleLabel(context, member.role),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -512,7 +521,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
               const SizedBox(height: AppSpacing.gap16),
               _ActionRow(
                 icon: Icons.waving_hand_outlined,
-                label: 'Send a nudge',
+                label: context.l10n.groupMembersSendNudge,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   _nudge(member);
@@ -521,7 +530,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
               if (myRole == 'owner' && member.role == 'member')
                 _ActionRow(
                   icon: Icons.shield_outlined,
-                  label: 'Make admin',
+                  label: context.l10n.groupMembersMakeAdmin,
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _promote(member);
@@ -530,7 +539,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
               if (myRole == 'owner' && member.role == 'admin')
                 _ActionRow(
                   icon: Icons.remove_moderator_outlined,
-                  label: 'Remove admin role',
+                  label: context.l10n.groupMembersRemoveAdmin,
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _demote(member);
@@ -539,7 +548,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
               if (myRole == 'owner')
                 _ActionRow(
                   icon: Icons.workspace_premium_outlined,
-                  label: 'Transfer ownership',
+                  label: context.l10n.groupMembersTransferOwnership,
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _confirmTransfer(member);
@@ -547,7 +556,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                 ),
               _ActionRow(
                 icon: Icons.person_remove_outlined,
-                label: 'Remove from group',
+                label: context.l10n.groupMembersRemoveFromGroup,
                 danger: true,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -584,11 +593,12 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
   Future<void> _confirmTransfer(GroupMemberRole member) async {
     final me = _myUid;
     if (me == null) return;
+    final l10n = context.l10n;
     final ok = await _confirm(
-      title: 'Transfer ownership?',
-      body: '${member.name ?? 'This member'} will become the owner and you’ll '
-          'become an admin. This can’t be undone by you alone.',
-      confirmLabel: 'Transfer',
+      title: l10n.groupMembersTransferTitle,
+      body: l10n
+          .groupMembersTransferBody(member.name ?? l10n.groupMembersThisMember),
+      confirmLabel: l10n.groupMembersTransferConfirm,
     );
     if (ok != true) return;
     await _run(
@@ -601,10 +611,12 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
   }
 
   Future<void> _confirmRemove(GroupMemberRole member) async {
+    final l10n = context.l10n;
     final ok = await _confirm(
-      title: 'Remove member?',
-      body: '${member.name ?? 'This member'} will be removed from the group.',
-      confirmLabel: 'Remove',
+      title: l10n.groupMembersRemoveTitle,
+      body: l10n
+          .groupMembersRemoveBody(member.name ?? l10n.groupMembersThisMember),
+      confirmLabel: l10n.groupMembersRemoveConfirm,
       danger: true,
     );
     if (ok != true) return;
@@ -631,7 +643,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.groupMembersCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -646,23 +658,24 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
 
   Future<void> _run(Future<void> Function() action) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await action();
     } catch (e, st) {
       ErrorLogger.log(e, st);
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Something went wrong. Please try again.'),
+        SnackBar(
+          content: Text(l10n.groupMembersGenericError),
         ),
       );
     }
   }
 
-  String _roleLabel(String role) => switch (role) {
-        'owner' => 'Owner',
-        'admin' => 'Admin',
-        _ => 'Member',
+  String _roleLabel(BuildContext context, String role) => switch (role) {
+        'owner' => context.l10n.groupMembersRoleOwner,
+        'admin' => context.l10n.groupMembersRoleAdmin,
+        _ => context.l10n.groupMembersMemberFallback,
       };
 
   /// Opens the group's link and code so any member can invite people.
@@ -702,14 +715,14 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Invite people',
+                    context.l10n.groupMembersInvitePeople,
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: colorScheme.primary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.gap2),
                   Text(
-                    'Share a link or code',
+                    context.l10n.groupMembersShareLinkOrCode,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -749,12 +762,12 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Group settings',
+                      context.l10n.groupMembersGroupSettings,
                       style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: AppSpacing.gap2),
                     Text(
-                      'Name, visibility, reschedule',
+                      context.l10n.groupMembersGroupSettingsDetail,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -817,7 +830,9 @@ class RoleBadge extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.gap4),
           Text(
-            isOwner ? 'OWNER' : 'ADMIN',
+            isOwner
+                ? context.l10n.groupMembersBadgeOwner
+                : context.l10n.groupMembersBadgeAdmin,
             style:
                 Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
           ),
@@ -842,7 +857,7 @@ class _NudgeChip extends StatelessWidget {
         size: AppSpacing.iconSm,
         color: colorScheme.primary,
       ),
-      label: const Text('Nudge'),
+      label: Text(context.l10n.groupMembersNudge),
       labelStyle: Theme.of(context)
           .textTheme
           .labelMedium

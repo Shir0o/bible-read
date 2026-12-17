@@ -8,6 +8,8 @@
 // plan. A trivial save with no real change skips this dialog outright.
 import 'package:flutter/material.dart';
 
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../models/group_plan_config.dart';
 import '../models/group_schedule.dart';
 import '../services/progress_remap.dart';
@@ -59,35 +61,35 @@ class _RebuildConfirmDialog extends StatelessWidget {
     final newPlan = ScheduleGenerator.planFromDraft(newDraft);
     final totalDroppedRefs = _totalDroppedRefs();
     final droppedByBook = _aggregateDroppedByBook();
+    final l10n = context.l10n;
 
     return AlertDialog(
       key: GroupPlanKeys.rebuildConfirmDialog,
-      title: const Text('Rebuild the schedule?'),
+      title: Text(l10n.rebuildConfirmTitle),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _leadIn(newPlan),
+              _leadIn(context, newPlan),
               style: textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSpacing.gap12),
             Text(
-              'Everything the group has already read stays marked — '
-              'Jeremiah 3 will still be ticked wherever it lands.',
+              l10n.rebuildConfirmProgressKept,
               style: textTheme.bodyMedium,
             ),
             if (droppedByBook.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.gap16),
               Text(
-                _booksLeavingLine(droppedByBook),
+                _booksLeavingLine(context, droppedByBook),
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.error,
                 ),
               ),
               const SizedBox(height: AppSpacing.gap4),
               Text(
-                _chaptersLeavingLine(totalDroppedRefs),
+                _chaptersLeavingLine(l10n, totalDroppedRefs),
                 style: textTheme.bodySmall,
               ),
             ],
@@ -97,26 +99,32 @@ class _RebuildConfirmDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(l10n.rebuildConfirmCancel),
         ),
         FilledButton(
           key: GroupPlanKeys.rebuildConfirmAccept,
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('Rebuild'),
+          child: Text(l10n.rebuildConfirmAccept),
         ),
       ],
     );
   }
 
-  String _leadIn(GeneratedPlan newPlan) {
-    final start = newDraft.startRef.isEmpty ? 'chapter 1' : newDraft.startRef;
+  String _leadIn(BuildContext context, GeneratedPlan newPlan) {
+    final l10n = context.l10n;
+    final start = newDraft.startRef.isEmpty
+        ? l10n.rebuildConfirmChapterOne
+        : context.bibleRef(newDraft.startRef);
     final dayCount = newPlan.days.length;
     final finish = newPlan.finishesOn;
     if (finish == null) {
-      return 'The plan will start at $start and run $dayCount days.';
+      return l10n.rebuildConfirmLeadIn(start, dayCount);
     }
-    return 'The plan will start at $start and run $dayCount days, '
-        'finishing ${formatPlanDateShort(finish)}.';
+    return l10n.rebuildConfirmLeadInFinishing(
+      start,
+      dayCount,
+      formatPlanDateShort(finish, planDateLocale(context)),
+    );
   }
 
   /// Books dropped across the whole group, sorted by chapter count.
@@ -142,22 +150,27 @@ class _RebuildConfirmDialog extends StatelessWidget {
     return total;
   }
 
-  String _booksLeavingLine(List<MapEntry<String, int>> entries) {
+  String _booksLeavingLine(
+    BuildContext context,
+    List<MapEntry<String, int>> entries,
+  ) {
+    final l10n = context.l10n;
     if (entries.isEmpty) return '';
     if (entries.length == 1) {
       final e = entries.first;
-      return '${e.value} chapters of ${e.key} leave the plan.';
+      return l10n.rebuildConfirmOneBookLeaving(
+          e.value, context.bibleRef(e.key));
     }
-    final formatted = entries.map((e) => '${e.value} of ${e.key}').toList();
+    final formatted = entries
+        .map((e) =>
+            l10n.rebuildConfirmBookChapters(e.value, context.bibleRef(e.key)))
+        .toList();
     final last = formatted.removeLast();
-    return '${formatted.join(', ')} and $last leave the plan.';
+    return l10n.rebuildConfirmBooksLeaving(formatted.join(', '), last);
   }
 
-  String _chaptersLeavingLine(int total) {
+  String _chaptersLeavingLine(AppLocalizations l10n, int total) {
     if (total == 0) return '';
-    if (total == 1) {
-      return '1 chapter the group had already read will no longer count.';
-    }
-    return '$total chapters the group had already read will no longer count.';
+    return l10n.rebuildConfirmChaptersLeaving(total);
   }
 }

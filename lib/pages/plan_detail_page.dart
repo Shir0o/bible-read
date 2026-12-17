@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../models/group.dart';
 import '../models/group_member_progress.dart';
 import '../models/group_schedule.dart';
@@ -22,6 +24,7 @@ import '../widgets/common_styles.dart';
 import '../widgets/sub_header.dart';
 import 'adjust_pace_page.dart';
 import '../widgets/member_presence_stack.dart';
+import '../widgets/plan_day_list.dart';
 import '../widgets/schedule_preview.dart';
 import '../widgets/schedule_screen_view.dart';
 import '../widgets/skeleton_loader.dart';
@@ -164,13 +167,13 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'When would you like to start?',
+                context.l10n.planDetailWhenStart,
                 style: AppTextStyles.subtitle(context),
               ),
               const SizedBox(height: AppSpacing.gap24),
               ListTile(
                 leading: const Icon(Icons.today),
-                title: const Text('Start Today'),
+                title: Text(context.l10n.planDetailStartToday),
                 subtitle: Text(_formatDate(now)),
                 onTap: () => Navigator.pop(context, now),
                 shape: RoundedRectangleBorder(
@@ -181,8 +184,8 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
                 const SizedBox(height: AppSpacing.gap8),
                 ListTile(
                   leading: const Icon(Icons.calendar_today),
-                  title: const Text('Start on January 1st'),
-                  subtitle: const Text('Catch up or join late'),
+                  title: Text(context.l10n.planDetailStartJan1),
+                  subtitle: Text(context.l10n.planDetailStartJan1Subtitle),
                   onTap: () => Navigator.pop(context, jan1),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppSpacing.rChip),
@@ -192,8 +195,8 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
               const SizedBox(height: AppSpacing.gap8),
               ListTile(
                 leading: const Icon(Icons.edit_calendar),
-                title: const Text('Pick a Date'),
-                subtitle: const Text('Choose a custom start date'),
+                title: Text(context.l10n.planDetailPickDate),
+                subtitle: Text(context.l10n.planDetailPickDateSubtitle),
                 onTap: () async {
                   final customDate = await showDatePicker(
                     context: context,
@@ -223,28 +226,13 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}';
-  }
+  /// `Jan 5` in English; the locale's own short date otherwise.
+  String _formatDate(DateTime date) =>
+      formatPlanDateShort(date, planDateLocale(context));
 
-  String _formatDayOfWeek(DateTime date) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return days[date.weekday - 1];
-  }
+  /// `Mon` in English; the locale's own short weekday otherwise.
+  String _formatDayOfWeek(DateTime date) =>
+      formatPlanWeekday(date, planDateLocale(context));
 
   String _dateId(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');
@@ -255,14 +243,17 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
 
   /// Infers cadence from the median gap between consecutive schedule dates.
   String _cadenceLabel(List<GroupSchedule> schedule) {
-    if (schedule.length < 2) return 'Today';
+    final l10n = context.l10n;
+    if (schedule.length < 2) return l10n.planDetailCadenceToday;
     final gaps = <int>[];
     for (var i = 1; i < schedule.length; i++) {
       gaps.add(schedule[i].date.difference(schedule[i - 1].date).inDays.abs());
     }
     gaps.sort();
     final median = gaps[gaps.length ~/ 2];
-    return median >= 4 ? 'This week' : 'Today';
+    return median >= 4
+        ? l10n.planDetailCadenceThisWeek
+        : l10n.planDetailCadenceToday;
   }
 
   Widget _buildSharedPlanBadge(BuildContext context) {
@@ -283,7 +274,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
             ),
             alignment: Alignment.center,
             child: Text(
-              'Shared plan',
+              context.l10n.planDetailSharedPlan,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: colorScheme.primary,
                 letterSpacing: 0.2,
@@ -292,7 +283,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
           ),
           const SizedBox(width: AppSpacing.gap8),
           Text(
-            '$count ${count == 1 ? 'reader' : 'readers'} on this schedule',
+            context.l10n.planDetailReadersOnSchedule(count),
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -397,7 +388,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
                   if (!canAdjust) return const SizedBox.shrink();
                   return IconButton(
                     icon: const Icon(Icons.tune),
-                    tooltip: 'Adjust pace',
+                    tooltip: context.l10n.planDetailAdjustPace,
                     onPressed: _isGroupMode
                         ? _handleAdjustSharedPace
                         : _handleAdjustPersonalPace,
@@ -422,14 +413,18 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
       initialData: widget.initialSchedule,
       builder: (context, scheduleSnapshot) {
         if (scheduleSnapshot.hasError) {
-          return Center(child: Text('Error: ${scheduleSnapshot.error}'));
+          return Center(
+            child: Text(
+              context.l10n.planDetailError('${scheduleSnapshot.error}'),
+            ),
+          );
         }
         return SnapshotSkeleton<List<GroupSchedule>>(
           snapshot: scheduleSnapshot,
           skeleton: const PlanDetailSkeleton(),
           builder: (context, fullSchedule) {
             if (fullSchedule.isEmpty) {
-              return const Center(child: Text('No schedule available'));
+              return Center(child: Text(context.l10n.planDetailNoSchedule));
             }
 
             fullSchedule.sort((a, b) => a.date.compareTo(b.date));
@@ -595,7 +590,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to update read status')),
+        SnackBar(content: Text(context.l10n.planDetailReadStatusFailed)),
       );
       return;
     }
@@ -718,8 +713,8 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
           _optimisticCompletedDays = previousOptimistic;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update progress. Please try again.'),
+          SnackBar(
+            content: Text(context.l10n.planDetailProgressFailed),
           ),
         );
       }
@@ -893,7 +888,7 @@ class _PlanDetailContentState extends State<_PlanDetailContent> {
                   child: FilledButton.icon(
                     onPressed: widget.onStartPlan,
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('Start This Plan'),
+                    label: Text(context.l10n.planDetailStartThisPlan),
                   ),
                 ),
               ],
@@ -919,7 +914,7 @@ class _PlanDetailContentState extends State<_PlanDetailContent> {
           ),
           if (_showFullSchedule) ...[
             const SizedBox(height: AppSpacing.gap16),
-            _buildSectionHeader(context, 'Full Schedule'),
+            _buildSectionHeader(context, context.l10n.planDetailFullSchedule),
             ...widget.plan.schedule.map(
               (day) => _buildScheduleItem(
                 context,
@@ -1017,14 +1012,14 @@ class _PlanDetailContentState extends State<_PlanDetailContent> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Day ${day.day}',
+                        context.l10n.planDetailDayNumber(day.day),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colorScheme.primary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.gap2),
                       Text(
-                        day.readings.join(', '),
+                        day.readings.map(context.bibleRef).join(', '),
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w500,
                           color: colorScheme.onSurface.withValues(alpha: 0.8),
@@ -1104,7 +1099,7 @@ class _TodayAnchorCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '$cadenceLabel · with your group',
+                context.l10n.planDetailWithYourGroup(cadenceLabel),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: colorScheme.primary,
                   letterSpacing: 0.3,
@@ -1120,7 +1115,7 @@ class _TodayAnchorCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.gap8),
           Text(
-            schedule.chapters.join(', '),
+            schedule.chapters.map(context.bibleRef).join(', '),
             style: theme.textTheme.headlineSmall,
           ),
           const SizedBox(height: AppSpacing.gap12),
@@ -1143,14 +1138,19 @@ class _TodayAnchorCard extends StatelessWidget {
             .where((m) => m.completion >= 1.0 && m.uid != currentUid)
             .toList();
 
-        final names = readers.take(2).map((r) => r.name.split(' ').first);
+        final l10n = context.l10n;
+        final names =
+            readers.take(2).map((r) => r.name.split(' ').first).toList();
         final more = readers.length - names.length;
         final String label;
         if (readers.isEmpty) {
-          label = 'Be the first to read this';
+          label = l10n.planDetailBeFirst;
+        } else if (names.length == 1) {
+          label = l10n.planDetailPresenceOne(names[0]);
+        } else if (more <= 0) {
+          label = l10n.planDetailPresenceTwo(names[0], names[1]);
         } else {
-          final more1 = more > 0 ? ' & $more other${more > 1 ? 's' : ''}' : '';
-          label = '${names.join(', ')}$more1 have read';
+          label = l10n.planDetailPresenceMore(names[0], names[1], more);
         }
 
         return Row(
@@ -1189,9 +1189,9 @@ class _TodayAnchorCard extends StatelessWidget {
         child: FilledButton.icon(
           onPressed: onToggle,
           icon: const Icon(Icons.check, size: 18),
-          label: const Text(
-            'I read this with the group',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          label: Text(
+            context.l10n.planDetailReadWithGroup,
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -1225,7 +1225,7 @@ class _TodayAnchorCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.gap12),
             Expanded(
               child: Text(
-                'You read with your group today.',
+                context.l10n.planDetailReadWithGroupToday,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -1238,7 +1238,7 @@ class _TodayAnchorCard extends StatelessWidget {
                     size: AppSpacing.iconSm, color: colorScheme.primary),
                 const SizedBox(width: AppSpacing.gap4),
                 Text(
-                  'Undo',
+                  context.l10n.planDetailUndo,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colorScheme.primary,
                   ),

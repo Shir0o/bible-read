@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../services/catch_up_engine.dart';
 import '../theme/app_theme.dart';
+import 'plan_day_list.dart';
 
 /// Faithful port of the design prototype's `ScheduleScreen` body
 /// (`schedule.jsx`), used by `PlanDetailPage` for both group and personal plans.
@@ -93,22 +96,6 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
   int? _recentlyToggled;
   Timer? _feedbackTimer;
 
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
   @override
   void initState() {
     super.initState();
@@ -196,9 +183,10 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
 
   // ---- formatting helpers (ported from schedule.jsx) ----
 
-  String _monShort(DateTime d) => _months[d.month - 1].substring(0, 3);
-  String _weekday(DateTime d) => _weekdays[d.weekday - 1];
-  String _fmtDate(DateTime d) => '${_monShort(d)} ${d.day}, ${d.year}';
+  String? get _locale => planDateLocale(context);
+  String _monthDay(DateTime d) => formatPlanDateShort(d, _locale);
+  String _weekday(DateTime d) => formatPlanWeekday(d, _locale);
+  String _fmtDate(DateTime d) => formatPlanDateShortWithYear(d, _locale);
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -229,24 +217,32 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
         break;
       }
     }
-    final unit = per == 1 ? '1 reading' : '$per readings';
-    return _isWeekly() ? '$unit each week' : '$unit a day';
+    final l10n = context.l10n;
+    return _isWeekly()
+        ? l10n.scheduleViewPaceWeekly(per)
+        : l10n.scheduleViewPaceDaily(per);
   }
 
   DateTime get _effectiveToday => widget.today ?? DateTime.now();
 
+  /// Whether the current reading falls on today.
+  bool _currentIsToday() {
+    final cur = widget.status.currentEntry;
+    return cur != null && _sameDay(cur.date, _effectiveToday);
+  }
+
   /// Cadence-aware label for the current reading row.
   String _currentLabel() {
-    final cur = widget.status.currentEntry;
-    if (cur != null && _sameDay(cur.date, _effectiveToday)) return 'Today';
-    return _isWeekly() ? 'This week' : 'Current';
+    final l10n = context.l10n;
+    if (_currentIsToday()) return l10n.scheduleViewToday;
+    return _isWeekly() ? l10n.scheduleViewThisWeek : l10n.scheduleViewCurrent;
   }
 
   /// Label for the summary card's jump button.
   String _jumpLabel() {
-    final curLabel = _currentLabel();
-    if (curLabel == 'Today') return 'Jump to today';
-    return 'Jump to current';
+    final l10n = context.l10n;
+    if (_currentIsToday()) return l10n.scheduleViewJumpToToday;
+    return l10n.scheduleViewJumpToCurrent;
   }
 
   Future<void> _scrollToCurrent() async {
@@ -356,7 +352,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
                 key: const Key('schedule_scroll_to_top_fab'),
                 heroTag: 'schedule_scroll_to_top_fab',
                 onPressed: _showScrollToTop ? _scrollToTop : null,
-                tooltip: 'Scroll to top',
+                tooltip: context.l10n.scheduleViewScrollToTop,
                 child: const Icon(Icons.arrow_upward),
               ),
             ),
@@ -418,7 +414,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
               ),
               const SizedBox(width: AppSpacing.gap8),
               Text(
-                '${status.doneCount} of $total read',
+                context.l10n.scheduleViewProgress(status.doneCount, total),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -488,15 +484,14 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Catch up at your own pace',
+                      context.l10n.scheduleViewCatchUpTitle,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.gap2),
                     Text(
-                      "These are still here whenever you're ready — in any "
-                      'order, no rush.',
+                      context.l10n.scheduleViewCatchUpBody,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -549,13 +544,13 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  entry.readings.join(', '),
+                  entry.readings.map(context.bibleRef).join(', '),
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
-                  '${_monShort(entry.date)} ${entry.date.day}',
+                  _monthDay(entry.date),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colorScheme.outline,
                   ),
@@ -600,14 +595,14 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$missed reading${missed > 1 ? 's' : ''} to revisit',
+                  context.l10n.scheduleViewToRevisit(missed),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.gap2),
                 Text(
-                  'Tap any day below to mark it read — in any order.',
+                  context.l10n.scheduleViewCatchUpHint,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -616,7 +611,10 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
             ),
           ),
           const SizedBox(width: AppSpacing.gap8),
-          _Chip(label: 'Jump', onTap: () => unawaited(_scrollToResume())),
+          _Chip(
+            label: context.l10n.scheduleViewJump,
+            onTap: () => unawaited(_scrollToResume()),
+          ),
         ],
       ),
     );
@@ -640,7 +638,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
           const SizedBox(width: AppSpacing.gap12),
           Expanded(
             child: Text(
-              "You're in step with your group.",
+              context.l10n.scheduleViewInStep,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -662,12 +660,12 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Full schedule',
+            context.l10n.scheduleViewFullSchedule,
             style: theme.textTheme.titleMedium,
           ),
           if (!widget.readOnly)
             Text(
-              'Tap a day to mark it',
+              context.l10n.scheduleViewTapToMark,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: colorScheme.outline,
               ),
@@ -682,7 +680,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
       padding: const EdgeInsets.symmetric(vertical: 60),
       child: Center(
         child: Text(
-          'Choose books to generate a schedule.',
+          context.l10n.scheduleViewEmpty,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -734,7 +732,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
       child: Row(
         children: [
           Text(
-            '${_months[date.month - 1]} ${date.year}'.toUpperCase(),
+            formatPlanMonthYear(date, _locale).toUpperCase(),
             style: theme.textTheme.labelSmall?.copyWith(
               color: colorScheme.outline,
               letterSpacing: 0.6,
@@ -751,7 +749,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.gap8, vertical: AppSpacing.gap4),
                 child: Text(
-                  'Mark month',
+                  context.l10n.scheduleViewMarkMonth,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colorScheme.primary,
                     fontWeight: FontWeight.w600,
@@ -793,14 +791,15 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
     Color captionColor = colorScheme.onSurfaceVariant;
     if (isCurrent) {
       caption = widget.isGroup
-          ? '${currentLabel.toUpperCase()} · WITH GROUP'
+          ? context.l10n
+              .scheduleViewWithGroupCaption(currentLabel.toUpperCase())
           : currentLabel.toUpperCase();
       captionColor = colorScheme.primary;
     } else if (isMissed) {
-      caption = 'TO REVISIT';
+      caption = context.l10n.scheduleViewToRevisitCaption;
       captionColor = colorScheme.tertiary;
     } else if (isDone) {
-      caption = 'Read';
+      caption = context.l10n.scheduleViewReadCaption;
       captionColor = colorScheme.outline;
     }
 
@@ -839,7 +838,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  entry.readings.join(', '),
+                  entry.readings.map(context.bibleRef).join(', '),
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.w500,
                     color: isDone ? colorScheme.outline : colorScheme.onSurface,

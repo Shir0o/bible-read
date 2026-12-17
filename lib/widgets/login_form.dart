@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import '../services/error_logger.dart';
 import 'animated_action_button.dart';
@@ -55,8 +56,8 @@ class _LoginFormState extends State<LoginForm> {
       ErrorLogger.log(e, st);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to sign in. Please check credentials.'),
+          SnackBar(
+            content: Text(context.l10n.loginFormFailed),
           ),
         );
       }
@@ -81,7 +82,8 @@ class _LoginFormState extends State<LoginForm> {
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
-            decoration: const InputDecoration(labelText: 'Email'),
+            decoration:
+                InputDecoration(labelText: context.l10n.accountEmailLabel),
           ),
           const SizedBox(height: AppSpacing.gap16),
           TextField(
@@ -91,9 +93,11 @@ class _LoginFormState extends State<LoginForm> {
             autofillHints: const [AutofillHints.password],
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: context.l10n.accountPasswordLabel,
               suffixIcon: IconButton(
-                tooltip: _isPasswordVisible ? 'Hide password' : 'Show password',
+                tooltip: _isPasswordVisible
+                    ? context.l10n.accountHidePassword
+                    : context.l10n.accountShowPassword,
                 icon: Icon(
                   _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
                 ),
@@ -110,7 +114,7 @@ class _LoginFormState extends State<LoginForm> {
           AnimatedActionButton(
             onPressed: _submit,
             isLoading: _loading,
-            child: const Text('Sign In'),
+            child: Text(context.l10n.loginFormSignIn),
           ),
         ],
       ),

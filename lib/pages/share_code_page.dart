@@ -14,6 +14,7 @@ import '../services/vibration_service.dart';
 import '../widgets/common_styles.dart';
 import '../widgets/sub_header.dart';
 import '../widgets/join_code_keys.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// Shows the group's join code so any member can share it, and offers
@@ -73,7 +74,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
       unawaited(ErrorLogger.log(e, st));
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load the code. Check your connection.';
+        _error = context.l10n.shareCodeLoadError;
         _loading = false;
       });
     }
@@ -86,7 +87,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Code copied')),
+      SnackBar(content: Text(context.l10n.shareCodeCopied)),
     );
   }
 
@@ -96,8 +97,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
     unawaited(widget.vibrationService.lightImpact());
     final link = JoinCodeService.shareLink(code);
     await SharePlus.instance.share(ShareParams(
-      text:
-          'Join my group "${widget.group.name}" on Bible Reading Challenge: $link',
+      text: context.l10n.shareCodeShareText(widget.group.name, link),
     ));
   }
 
@@ -106,19 +106,16 @@ class _ShareCodePageState extends State<ShareCodePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Regenerate code?'),
-        content: const Text(
-          'The current code will stop working. Anyone who has it will no '
-          'longer be able to use it to join.',
-        ),
+        title: Text(context.l10n.shareCodeRegenerateTitle),
+        content: Text(context.l10n.shareCodeRegenerateBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.shareCodeCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Regenerate'),
+            child: Text(context.l10n.shareCodeRegenerateConfirm),
           ),
         ],
       ),
@@ -135,8 +132,8 @@ class _ShareCodePageState extends State<ShareCodePage> {
         _regenerating = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('New code generated — the old one no longer works'),
+        SnackBar(
+          content: Text(context.l10n.shareCodeRegenerated),
         ),
       );
     } catch (e, st) {
@@ -144,8 +141,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
       if (!mounted) return;
       setState(() => _regenerating = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Could not generate a new code. Try again.')),
+        SnackBar(content: Text(context.l10n.shareCodeRegenerateFailed)),
       );
     }
   }
@@ -161,7 +157,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
         child: Column(
           children: [
             SubHeader(
-              title: 'Share code',
+              title: context.l10n.shareCodeTitle,
               onBack: () {
                 if (widget.onDone != null) {
                   widget.onDone!();
@@ -211,7 +207,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
             const SizedBox(height: AppSpacing.gap12),
             TextButton(
               onPressed: _loadCode,
-              child: const Text('Try again'),
+              child: Text(context.l10n.shareCodeTryAgain),
             ),
           ],
         ),
@@ -230,7 +226,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
             child: Column(
               children: [
                 Text(
-                  'GROUP JOIN CODE',
+                  context.l10n.shareCodeLabel,
                   style: theme.textTheme.labelSmall?.copyWith(
                     letterSpacing: 1.2,
                     color: colorScheme.primary,
@@ -248,7 +244,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
                 ),
                 const SizedBox(height: AppSpacing.gap16),
                 Text(
-                  'People can enter this code to join ${widget.group.name}.',
+                  context.l10n.shareCodeHint(widget.group.name),
                   style: AppTextStyles.bodySmall(context).copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -262,14 +258,14 @@ class _ShareCodePageState extends State<ShareCodePage> {
                       key: JoinCodeKeys.shareButton,
                       onPressed: _shareCode,
                       icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      label: const Text('Share invite link'),
+                      label: Text(context.l10n.shareCodeShareLink),
                     ),
                     const SizedBox(height: AppSpacing.gap8),
                     OutlinedButton.icon(
                       key: JoinCodeKeys.copyButton,
                       onPressed: _copyCode,
                       icon: const Icon(Icons.copy, size: 18),
-                      label: const Text('Copy code'),
+                      label: Text(context.l10n.shareCodeCopy),
                     ),
                   ],
                 ),
@@ -291,11 +287,11 @@ class _ShareCodePageState extends State<ShareCodePage> {
                   ),
                 )
               : const Icon(Icons.refresh, size: 18),
-          label: const Text('Regenerate code'),
+          label: Text(context.l10n.shareCodeRegenerate),
         ),
         const SizedBox(height: AppSpacing.gap8),
         Text(
-          'The old code stops working.',
+          context.l10n.shareCodeOldStops,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -308,7 +304,7 @@ class _ShareCodePageState extends State<ShareCodePage> {
             height: 48,
             child: FilledButton(
               onPressed: widget.onDone,
-              child: const Text('Done'),
+              child: Text(context.l10n.shareCodeDone),
             ),
           ),
         ],

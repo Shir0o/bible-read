@@ -1,5 +1,6 @@
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import 'app_bottom_sheet.dart';
 import 'common_styles.dart';
@@ -56,12 +57,12 @@ class SyncSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "You finished today's reading",
+                      context.l10n.syncSheetTitle,
                       style: AppTextStyles.subtitle(context),
                     ),
                     const SizedBox(height: AppSpacing.gap2),
                     Text(
-                      'One question, just this once',
+                      context.l10n.syncSheetSubtitle,
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall
@@ -74,10 +75,7 @@ class SyncSheet extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.gap16),
           Text(
-            'When you finish a reading from a plan, should it also count as '
-            'showing up for the day? Your daily habit can stand on its own — '
-            'this just saves you the second tap. (Marking “I read today” '
-            'on its own never moves a plan.)',
+            context.l10n.syncSheetBody,
             style: AppTextStyles.body(
               context,
             ).copyWith(color: colorScheme.onSurfaceVariant, height: 1.5),
@@ -102,8 +100,7 @@ class SyncSheet extends StatelessWidget {
                 const SizedBox(width: AppSpacing.gap8),
                 Expanded(
                   child: Text(
-                    'You can change this anytime in Settings › Reading '
-                    'counts as showing up.',
+                    context.l10n.syncSheetSettingsHint,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                           height: 1.45,
@@ -117,12 +114,12 @@ class SyncSheet extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.check, size: 18),
-            label: const Text('Yes, count it as showing up'),
+            label: Text(context.l10n.syncSheetConfirm),
           ),
           const SizedBox(height: AppSpacing.gap8),
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep them separate'),
+            child: Text(context.l10n.syncSheetKeepSeparate),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../theme/app_theme.dart';
 
 import '../../models/group_member_progress.dart';
@@ -209,7 +210,7 @@ class PlansHubState extends State<PlansHub> {
       if (mounted) {
         setState(() => _pinnedReadingId = previous);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't update your pin")),
+          SnackBar(content: Text(context.l10n.plansHubPinFailed)),
         );
       }
     }
@@ -275,20 +276,17 @@ class PlansHubState extends State<PlansHub> {
       context: context,
       barrierColor: AppColors.of(context).scrim,
       builder: (context) => AlertDialog(
-        title: Text('Delete “${row.plan.title}”?'),
-        content: const Text(
-          'This removes the plan from your reading list. Chapters you '
-          'already read stay in your history.',
-        ),
+        title: Text(context.l10n.plansHubDeletePlanTitle(row.plan.title)),
+        content: Text(context.l10n.plansHubDeletePlanBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.plansHubCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: AppButtonStyles.destructiveText(context),
-            child: const Text('Delete'),
+            child: Text(context.l10n.plansHubDelete),
           ),
         ],
       ),
@@ -303,7 +301,7 @@ class PlansHubState extends State<PlansHub> {
     } catch (e, st) {
       ErrorLogger.log(e, st);
       if (mounted) {
-        _showSnack('Failed to delete "${row.plan.title}". Please try again.');
+        _showSnack(context.l10n.plansHubDeletePlanFailed(row.plan.title));
       }
     }
   }
@@ -316,23 +314,24 @@ class PlansHubState extends State<PlansHub> {
       barrierColor: AppColors.of(context).scrim,
       builder: (context) => AlertDialog(
         title: Text(owner
-            ? 'Delete “${row.group.name}”?'
-            : 'Leave “${row.group.name}”?'),
+            ? context.l10n.plansHubDeleteGroupTitle(row.group.name)
+            : context.l10n.plansHubLeaveGroupTitle(row.group.name)),
         content: Text(
           owner
-              ? 'The plan ends for everyone and is removed from their reading list. '
-                  'Chapters already read stay in everyone’s reading history.'
-              : 'The plan carries on for everyone else.',
+              ? context.l10n.plansHubDeleteGroupBody
+              : context.l10n.plansHubLeaveGroupBody,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.plansHubCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: AppButtonStyles.destructiveText(context),
-            child: Text(owner ? 'Delete' : 'Leave'),
+            child: Text(owner
+                ? context.l10n.plansHubDelete
+                : context.l10n.plansHubLeave),
           ),
         ],
       ),
@@ -357,8 +356,9 @@ class PlansHubState extends State<PlansHub> {
     } catch (e, st) {
       ErrorLogger.log(e, st);
       if (mounted) {
-        _showSnack(
-            'Failed to ${owner ? 'delete' : 'leave'} "${row.group.name}". Please try again.');
+        _showSnack(owner
+            ? context.l10n.plansHubDeleteGroupFailed(row.group.name)
+            : context.l10n.plansHubLeaveGroupFailed(row.group.name));
       }
     }
   }
@@ -470,13 +470,15 @@ class PlansHubState extends State<PlansHub> {
               children: [
                 const SizedBox(height: AppSpacing.gap16),
                 if (personalActive.isNotEmpty) ...[
-                  _sectionHeading(context, title: 'On your own'),
+                  _sectionHeading(context,
+                      title: context.l10n.plansHubOnYourOwn),
                   for (final row in personalActive) _personalCard(context, row),
                 ],
                 if (groupActive.isNotEmpty) ...[
                   SizedBox(
                       height: personalActive.isNotEmpty ? AppSpacing.gap16 : 0),
-                  _sectionHeading(context, title: 'Together'),
+                  _sectionHeading(context,
+                      title: context.l10n.plansHubTogether),
                   for (final row in groupActive) _groupCard(context, row),
                 ],
               ],
@@ -527,7 +529,7 @@ class PlansHubState extends State<PlansHub> {
           const SizedBox(height: AppSpacing.gap12),
           CatchUpStatusRow(
             status: row.status,
-            onTrackLabel: "You're on track",
+            onTrackLabel: context.l10n.plansHubOnTrack,
             onTap: () => _continuePlan(row),
           ),
           const SizedBox(height: AppSpacing.gap12),
@@ -537,7 +539,7 @@ class PlansHubState extends State<PlansHub> {
                 child: _primaryAction(
                   context,
                   icon: Icons.chevron_right,
-                  label: 'Continue',
+                  label: context.l10n.plansHubContinue,
                   onTap: () => _continuePlan(row),
                 ),
               ),
@@ -555,14 +557,18 @@ class PlansHubState extends State<PlansHub> {
                 items: [
                   (
                     Icons.speed_outlined,
-                    'Adjust pace',
+                    context.l10n.plansHubAdjustPace,
                     () => _adjustPersonalPace(row),
                   ),
-                  (Icons.edit_outlined, 'Edit plan', () => _editPlan(row)),
+                  (
+                    Icons.edit_outlined,
+                    context.l10n.plansHubEditPlan,
+                    () => _editPlan(row),
+                  ),
                 ],
                 destructive: (
                   Icons.delete_outline,
-                  'Delete plan',
+                  context.l10n.plansHubDeletePlan,
                   () => _confirmDeletePersonalPlan(row),
                 ),
               ),
@@ -585,8 +591,7 @@ class PlansHubState extends State<PlansHub> {
           _cardTitleRow(
             context,
             title: row.group.name,
-            subtitle:
-                'Reading together · $members member${members == 1 ? '' : 's'}',
+            subtitle: context.l10n.plansHubReadingTogether(members),
             state: row.state,
           ),
           if (pinned) _primaryOnHomeTag(context),
@@ -598,7 +603,7 @@ class PlansHubState extends State<PlansHub> {
                 const SizedBox(width: AppSpacing.gap12),
                 Expanded(
                   child: Text(
-                    _groupPresenceText(row.readers),
+                    _groupPresenceText(context.l10n, row.readers),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -613,7 +618,7 @@ class PlansHubState extends State<PlansHub> {
           const SizedBox(height: AppSpacing.gap12),
           CatchUpStatusRow(
             status: row.status,
-            onTrackLabel: 'In step with your group',
+            onTrackLabel: context.l10n.plansHubInStepWithGroup,
             onTap: () => _reviewGroup(row),
           ),
           const SizedBox(height: AppSpacing.gap12),
@@ -623,7 +628,7 @@ class PlansHubState extends State<PlansHub> {
                 child: _primaryAction(
                   context,
                   icon: Icons.chevron_right,
-                  label: 'Continue',
+                  label: context.l10n.plansHubContinue,
                   onTap: () => _reviewGroup(row),
                 ),
               ),
@@ -642,18 +647,20 @@ class PlansHubState extends State<PlansHub> {
                   if (_isOwner(row))
                     (
                       Icons.speed_outlined,
-                      'Adjust pace',
+                      context.l10n.plansHubAdjustPace,
                       () => _adjustSharedPace(row),
                     ),
                   (
                     Icons.settings_outlined,
-                    'Members and invites',
+                    context.l10n.plansHubMembersAndInvites,
                     () => _manageGroup(row),
                   ),
                 ],
                 destructive: (
                   Icons.delete_outline,
-                  _isOwner(row) ? 'Delete plan' : 'Leave plan',
+                  _isOwner(row)
+                      ? context.l10n.plansHubDeletePlan
+                      : context.l10n.plansHubLeavePlan,
                   () => _confirmRemoveGroup(row),
                 ),
               ),
@@ -721,7 +728,7 @@ class PlansHubState extends State<PlansHub> {
               size: AppSpacing.iconSm, color: colorScheme.primary),
           const SizedBox(width: AppSpacing.gap4),
           Text(
-            'Primary on Home',
+            context.l10n.plansHubPrimaryOnHome,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: colorScheme.primary,
                 ),
@@ -744,14 +751,14 @@ class PlansHubState extends State<PlansHub> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '${(pct * 100).round()}% complete',
+              context.l10n.plansHubPercentComplete((pct * 100).round()),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: colorScheme.primary,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              '$done of $total read',
+              context.l10n.plansHubDoneOfTotal(done, total),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -779,7 +786,7 @@ class PlansHubState extends State<PlansHub> {
       child: FilledButton.icon(
         onPressed: _enroll,
         icon: const Icon(Icons.add, size: 20),
-        label: const Text('Enroll in a new plan'),
+        label: Text(context.l10n.plansHubEnroll),
       ),
     );
   }
@@ -800,7 +807,7 @@ class PlansHubState extends State<PlansHub> {
           ),
           const SizedBox(height: AppSpacing.gap16),
           Text(
-            'No active plans yet',
+            context.l10n.plansHubEmptyTitle,
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w500,
@@ -808,7 +815,7 @@ class PlansHubState extends State<PlansHub> {
           ),
           const SizedBox(height: AppSpacing.gap6),
           Text(
-            'Start a plan to give your reading a gentle rhythm.',
+            context.l10n.plansHubEmptyBody,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
@@ -847,7 +854,7 @@ class PlansHubState extends State<PlansHub> {
     final colorScheme = Theme.of(context).colorScheme;
     return _squareButton(
       onTap: onTap,
-      tooltip: pinned ? 'Unpin from Home' : 'Pin as Home primary',
+      tooltip: pinned ? context.l10n.plansHubUnpin : context.l10n.plansHubPin,
       background: pinned
           ? AppColors.of(context).primarySoft
           : colorScheme.surfaceContainerHighest,
@@ -871,7 +878,7 @@ class PlansHubState extends State<PlansHub> {
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     return PopupMenuButton<VoidCallback>(
-      tooltip: 'More actions',
+      tooltip: context.l10n.plansHubMoreActions,
       onSelected: (action) => action(),
       itemBuilder: (context) => [
         for (final (icon, label, action) in items)
@@ -957,11 +964,11 @@ class PlansHubState extends State<PlansHub> {
     late final Color color;
     switch (state) {
       case PlanLifecycle.due:
-        label = 'Due today';
+        label = context.l10n.plansHubDueToday;
         color = colorScheme.primary;
         break;
       case PlanLifecycle.wrapup:
-        label = 'Ended';
+        label = context.l10n.plansHubEnded;
         color = colorScheme.tertiary;
         break;
       case PlanLifecycle.behind:
@@ -987,12 +994,16 @@ class PlansHubState extends State<PlansHub> {
     );
   }
 
-  String _groupPresenceText(List<GroupMemberProgressData> readers) {
-    if (readers.isEmpty) return 'No one has read yet';
+  String _groupPresenceText(
+    AppLocalizations l10n,
+    List<GroupMemberProgressData> readers,
+  ) {
+    if (readers.isEmpty) return l10n.plansHubNoOneRead;
     final names = readers.take(2).map((r) => r.name.split(' ').first).toList();
     final more = readers.length - names.length;
-    final suffix = more > 0 ? ' & $more other${more > 1 ? 's' : ''}' : '';
-    return '${names.join(', ')}$suffix read';
+    if (names.length == 1) return l10n.plansHubPresenceOne(names[0]);
+    if (more <= 0) return l10n.plansHubPresenceTwo(names[0], names[1]);
+    return l10n.plansHubPresenceMore(names[0], names[1], more);
   }
 }
 

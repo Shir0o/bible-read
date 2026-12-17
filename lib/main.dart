@@ -330,13 +330,13 @@ Future<void> _setupMessaging() async {
             id: notification.hashCode,
             title: notification.title,
             body: notification.body,
-            notificationDetails: const NotificationDetails(
+            notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails(
                 'default_channel',
-                'Notifications',
+                deviceL10n().mainNotificationChannelName,
                 importance: Importance.defaultImportance,
               ),
-              iOS: DarwinNotificationDetails(),
+              iOS: const DarwinNotificationDetails(),
             ),
             payload: payload,
           );

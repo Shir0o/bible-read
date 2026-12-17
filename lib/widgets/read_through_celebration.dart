@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../models/read_through.dart';
 import '../services/vibration_service.dart';
@@ -102,12 +103,15 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
     const ink = Color(0xFFECE7F3);
     const dim = Color(0xFFA39CB3);
     const gold = Color(0xFFE1B488);
+    final l10n = context.l10n;
 
     return Material(
       color: ground,
       child: Semantics(
-        label: 'You finished the ${testament.scope.label} for the '
-            '${testament.ordinalLabel}',
+        label: l10n.readThroughSemanticsLabel(
+          _scopeLabel(l10n, testament.scope),
+          _ordinal(l10n, testament.lapNumber),
+        ),
         child: Stack(
           children: [
             Positioned(
@@ -148,8 +152,11 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
                             Column(
                               children: [
                                 Text(
-                                  '${testament.scope.label.toUpperCase()} · '
-                                  'LAP ${testament.lapNumber}',
+                                  l10n.readThroughLapEyebrow(
+                                    _scopeLabel(l10n, testament.scope)
+                                        .toUpperCase(),
+                                    testament.lapNumber,
+                                  ),
                                   style: const TextStyle(
                                     fontFamily: AppTheme.fontUi,
                                     fontSize: 11,
@@ -160,7 +167,7 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  _headline(testament),
+                                  _headline(l10n, testament),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontFamily: AppTheme.fontSerif,
@@ -182,7 +189,7 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
                             _step(
                               2,
                               Text(
-                                _soloFooter(widget.counts, testament),
+                                _soloFooter(l10n, widget.counts, testament),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontFamily: AppTheme.fontUi,
@@ -214,7 +221,7 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
                                   ),
                                 ),
                               ),
-                              child: const Text('Keep it'),
+                              child: Text(l10n.readThroughKeepIt),
                             ),
                           ),
                         ],
@@ -230,42 +237,65 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
     );
   }
 
-  static String _headline(ReadThrough testament) {
+  static String _headline(AppLocalizations l10n, ReadThrough testament) {
     final what = testament.scope == ReadThroughScope.oldTestament
-        ? 'The Old Testament'
-        : 'The New Testament';
-    return switch (testament.lapNumber) {
-      1 => '$what,\nall the way through.',
-      2 => '$what,\na second time.',
-      3 => '$what,\na third time.',
-      _ => '$what,\nfor the ${_ordinalWord(testament.lapNumber)} time.',
-    };
+        ? l10n.readThroughTheOldTestament
+        : l10n.readThroughTheNewTestament;
+    const lapKeys = [
+      'first',
+      'second',
+      'third',
+      'fourth',
+      'fifth',
+      'sixth',
+      'seventh',
+      'eighth',
+      'ninth',
+      'tenth',
+    ];
+    final lap = testament.lapNumber;
+    final lapKey = lap >= 1 && lap <= 10 ? lapKeys[lap - 1] : 'other';
+    return l10n.readThroughHeadline(what, lapKey, lap);
   }
 
-  static String _soloFooter(ReadThroughCounts counts, ReadThrough testament) {
+  static String _soloFooter(
+    AppLocalizations l10n,
+    ReadThroughCounts counts,
+    ReadThrough testament,
+  ) {
     final other = testament.scope == ReadThroughScope.oldTestament
         ? ReadThroughScope.newTestament
         : ReadThroughScope.oldTestament;
     final behind = counts.forScope(testament.scope) - counts.forScope(other);
-    if (behind <= 0) return 'That is one more time through.';
-    final label = other == ReadThroughScope.oldTestament
-        ? 'Old Testament'
-        : 'New Testament';
-    return behind == 1
-        ? 'One more $label and it makes a whole Bible.'
-        : '$behind more times through the $label and they make whole Bibles.';
+    if (behind <= 0) return l10n.readThroughOneMoreTime;
+    return l10n.readThroughSoloFooter(behind, _scopeLabel(l10n, other));
   }
+}
 
-  static String _ordinalWord(int n) => switch (n) {
-        4 => 'fourth',
-        5 => 'fifth',
-        6 => 'sixth',
-        7 => 'seventh',
-        8 => 'eighth',
-        9 => 'ninth',
-        10 => 'tenth',
-        _ => '${n}th',
-      };
+/// Display name for a read-through [scope].
+String _scopeLabel(AppLocalizations l10n, ReadThroughScope scope) =>
+    switch (scope) {
+      ReadThroughScope.oldTestament => l10n.readThroughScopeOldTestament,
+      ReadThroughScope.newTestament => l10n.readThroughScopeNewTestament,
+      ReadThroughScope.wholeBible => l10n.readThroughScopeWholeBible,
+    };
+
+/// A localized ordinal ("1st", "2nd" in English; "1.ª" in Spanish).
+String _ordinal(AppLocalizations l10n, int n) {
+  final String suffix;
+  if (n <= 0) {
+    suffix = 'none';
+  } else if (n % 100 >= 11 && n % 100 <= 13) {
+    suffix = 'th';
+  } else {
+    suffix = switch (n % 10) {
+      1 => 'st',
+      2 => 'nd',
+      3 => 'rd',
+      _ => 'th',
+    };
+  }
+  return l10n.readThroughOrdinal(n, suffix);
 }
 
 /// The gold sun disc with a check — the app's own mark, at celebration scale.
@@ -318,7 +348,9 @@ class _WholeBibleBand extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'AND YOUR ${_ordinal(counts.wholeBible).toUpperCase()} WHOLE BIBLE',
+            context.l10n.readThroughWholeBibleEyebrow(
+              _ordinal(context.l10n, counts.wholeBible).toUpperCase(),
+            ),
             style: const TextStyle(
               fontFamily: AppTheme.fontUi,
               fontSize: 11,
@@ -328,9 +360,9 @@ class _WholeBibleBand extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'The two testaments have paired off.',
-            style: TextStyle(
+          Text(
+            context.l10n.readThroughPairedOff,
+            style: const TextStyle(
               fontFamily: AppTheme.fontSerif,
               fontSize: 19,
               fontWeight: FontWeight.w500,
@@ -341,7 +373,11 @@ class _WholeBibleBand extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            _tally(counts),
+            context.l10n.readThroughTally(
+              counts.newTestament,
+              counts.oldTestament,
+              counts.wholeBible,
+            ),
             style: const TextStyle(
               fontFamily: AppTheme.fontUi,
               fontSize: 14,
@@ -352,24 +388,5 @@ class _WholeBibleBand extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static String _tally(ReadThroughCounts counts) {
-    final ot = counts.oldTestament;
-    final nt = counts.newTestament;
-    final bible = counts.wholeBible;
-    final testaments = '$nt New Testament${nt == 1 ? "" : "s"}, $ot Old';
-    final times = bible == 1 ? 'one complete time' : '$bible complete times';
-    return '$testaments — that makes $times through.';
-  }
-
-  static String _ordinal(int n) {
-    if (n % 100 >= 11 && n % 100 <= 13) return '${n}th';
-    return switch (n % 10) {
-      1 => '${n}st',
-      2 => '${n}nd',
-      3 => '${n}rd',
-      _ => '${n}th',
-    };
   }
 }
