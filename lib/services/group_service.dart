@@ -633,11 +633,15 @@ class GroupService {
     return '$y-$m-$d';
   }
 
-  /// Stream of all groups in the database.
+  /// Stream of all public groups in the database for discovery. The query
+  /// filters on `isPublic` so Firestore can prove the list rule.
   Stream<List<Group>> allGroups() {
     return Stream<List<Group>>.multi((controller) {
-      final sub =
-          firestore.collection(GroupCollections.groups).snapshots().listen(
+      final sub = firestore
+          .collection(GroupCollections.groups)
+          .where('isPublic', isEqualTo: true)
+          .snapshots()
+          .listen(
         (snap) async {
           if (controller.isClosed) return;
           try {

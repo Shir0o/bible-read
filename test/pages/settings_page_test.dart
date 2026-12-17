@@ -14,8 +14,21 @@ import '../helpers/fake_google_sign_in_platform.dart';
 import 'package:bible_read/pages/main_page.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:bible_read/pages/settings_page.dart';
+import 'package:bible_read/services/account_deletion_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class TrackingAccountDeletionService extends AccountDeletionService {
+  TrackingAccountDeletionService(FakeFirebaseFirestore firestore)
+      : super(firestore: firestore);
+
+  bool offlineCacheCleared = false;
+
+  @override
+  Future<void> clearOfflineCache() async {
+    offlineCacheCleared = true;
+  }
+}
 
 class TrackingAuth extends MockFirebaseAuth {
   TrackingAuth() : super(mockUser: MockUser(photoURL: ''));
@@ -236,6 +249,8 @@ void main() {
       );
       GoogleSignInPlatform.instance = googlePlatform;
       final auth = TrackingAuth();
+      final firestore = FakeFirebaseFirestore();
+      final deletion = TrackingAccountDeletionService(firestore);
 
       final account = await GoogleSignIn.instance.authenticate();
 
@@ -244,7 +259,8 @@ void main() {
           home: SettingsPage(
             user: account,
             auth: auth,
-            firestore: FakeFirebaseFirestore(),
+            firestore: firestore,
+            accountDeletionService: deletion,
             mainPageBuilder: (_) => MainPage(
               auth: auth,
               firestore: FakeFirebaseFirestore(),
@@ -260,6 +276,7 @@ void main() {
 
       expect(googlePlatform.signOutCalled, isTrue);
       expect(auth.signOutCalled, isTrue);
+      expect(deletion.offlineCacheCleared, isTrue);
     });
   });
 

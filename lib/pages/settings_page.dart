@@ -401,6 +401,12 @@ class SettingsPageState extends State<SettingsPage> {
       ErrorLogger.log(error, st);
     }
 
+    try {
+      await widget.accountDeletionService.clearOfflineCache();
+    } catch (error, st) {
+      ErrorLogger.log(error, st);
+    }
+
     if (mounted) {
       setState(() {
         _isSigningOut = false;

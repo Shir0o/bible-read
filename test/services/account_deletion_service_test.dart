@@ -83,6 +83,12 @@ void main() {
     await firestore
         .doc('groups/g1/read_log/2026-01-01/entries/$uid/likes/u2')
         .set({'liked': true});
+    await firestore
+        .doc('groups/g1/read_log/2026-01-01/entries/other/likes/$uid')
+        .set({'uid': uid, 'name': 'Reader'});
+    await firestore
+        .doc('groups/g1/read_log/2026-01-01/entries/other/likes/u2')
+        .set({'uid': 'u2', 'name': 'Other'});
     await firestore.doc('groups/g1/progress/2026-01-01/entries/$uid').set({
       'uid': uid,
     });
@@ -137,6 +143,21 @@ void main() {
     );
     final group = await _get(firestore, 'groups/g1');
     expect(group.data()?['memberCount'], 1);
+
+    // Likes the reader left on someone else's entry are removed too, while
+    // another reader's likes stay put.
+    expect(
+      (await _get(firestore,
+              'groups/g1/read_log/2026-01-01/entries/other/likes/$uid'))
+          .exists,
+      isFalse,
+    );
+    expect(
+      (await _get(firestore,
+              'groups/g1/read_log/2026-01-01/entries/other/likes/u2'))
+          .exists,
+      isTrue,
+    );
   });
 
   test('deleteUserData transfers ownership of an owned group to a member',
@@ -187,6 +208,21 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), isEmpty);
+    expect(
+      prefs.getBool(AccountDeletionService.pendingFirestoreCacheClearKey) ??
+          false,
+      isFalse,
+    );
+  });
+
+  test('clearOfflineCache clears or schedules only the Firestore cache',
+      () async {
+    SharedPreferences.setMockInitialValues({'keep_me': true});
+
+    await service.clearOfflineCache();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('keep_me'), isTrue);
     expect(
       prefs.getBool(AccountDeletionService.pendingFirestoreCacheClearKey) ??
           false,

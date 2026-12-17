@@ -36,6 +36,9 @@ void main() {
     return groupId;
   }
 
+  Future<String> codeFor(String groupId) =>
+      groupService.joinCodeService.ensureGroupCode(groupId);
+
   Future<void> pumpPage(WidgetTester tester, String code) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -62,11 +65,7 @@ void main() {
       'a found group is previewed with its name and size before joining',
       (tester) async {
     final groupId = await seedCodedGroup();
-    final code = await firestore
-        .collection('groups')
-        .doc(groupId)
-        .get()
-        .then((doc) => doc.data()!['joinCode'] as String);
+    final code = await codeFor(groupId);
 
     await pumpPage(tester, code);
 
@@ -79,11 +78,7 @@ void main() {
   testWidgets('a lowercase code with spaces and dashes still resolves',
       (tester) async {
     final groupId = await seedCodedGroup();
-    final code = await firestore
-        .collection('groups')
-        .doc(groupId)
-        .get()
-        .then((doc) => doc.data()!['joinCode'] as String);
+    final code = await codeFor(groupId);
     final messy =
         ' ${code.substring(0, 3).toLowerCase()}-${code.substring(3)} ';
 
@@ -94,11 +89,7 @@ void main() {
 
   testWidgets('a group joins directly on confirm', (tester) async {
     final groupId = await seedCodedGroup();
-    final code = await firestore
-        .collection('groups')
-        .doc(groupId)
-        .get()
-        .then((doc) => doc.data()!['joinCode'] as String);
+    final code = await codeFor(groupId);
 
     await pumpPage(tester, code);
     await tester.tap(find.byKey(JoinCodeKeys.confirmButton));
@@ -123,11 +114,7 @@ void main() {
       uid: 'joiner',
       name: 'Joiner',
     );
-    final code = await firestore
-        .collection('groups')
-        .doc(groupId)
-        .get()
-        .then((doc) => doc.data()!['joinCode'] as String);
+    final code = await codeFor(groupId);
 
     await pumpPage(tester, code);
 

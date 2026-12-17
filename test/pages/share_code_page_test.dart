@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bible_read/pages/share_code_page.dart';
 import 'package:bible_read/services/group_service.dart';
+import 'package:bible_read/services/join_code_service.dart';
 import 'package:bible_read/widgets/join_code_keys.dart';
 import '../helpers/stub_vibration_service.dart';
 
@@ -93,9 +94,13 @@ void main() {
     final codeText = tester.widget<Text>(find.byKey(JoinCodeKeys.codeText));
     expect(codeText.data, isNot(seeded['code']));
 
-    final groupDoc =
-        await firestore.collection('groups').doc(seeded['groupId']).get();
-    expect(groupDoc.data()?['joinCode'], codeText.data);
+    final codeDoc = await firestore
+        .collection('groups')
+        .doc(seeded['groupId'])
+        .collection(JoinCodeService.privateCollection)
+        .doc(JoinCodeService.codeDocId)
+        .get();
+    expect(codeDoc.data()?['code'], codeText.data);
 
     final oldLookup =
         await firestore.collection('joinCodes').doc(seeded['code']).get();

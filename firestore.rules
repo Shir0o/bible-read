@@ -33,8 +33,9 @@
 //   - updatedAt: timestamp | null (optional)
 //
 // Subcollection: users/{userId}/notifications/{noteId}
+// Server-authored only (Admin SDK bypasses rules); no client may create one.
 // Fields:
-//   - senderUid: string (required on create, <= 128 chars, must equal request.auth.uid; immutable on update)
+//   - senderUid: string (required, <= 128 chars; immutable on update)
 //   - fromUid: string | null (optional, <= 128 chars)
 //   - type: string | null (optional, <= 64 chars)
 //   - body: string | null (optional, <= 1000 chars)
@@ -53,6 +54,8 @@
 //
 // Collection: groups/{groupId}
 //   - ownerUid: string (required on create, must equal request.auth.uid; immutable to non-owners)
+//   - joinCode: legacy field only — cannot be added or changed; owners may remove
+//     it during migration. The active code lives in groups/{groupId}/private/code.
 //   - subcollection members/{uid}: role in ['owner', 'admin', 'member'] (self-join limited to 'member')
 //   - subcollection progressSummary/{docId}/entries/{uid}: member-owned cached total
 //     - uid: string (optional, must equal uid)
@@ -352,16 +355,31 @@ service cloud.firestore {
     allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid);
   }
 
+  // Collection-group reads/deletes for a reader's own likes (deletion cleanup).
+  // Likes authored before the `uid` field was stored are reached through their
+  // parent entry's delete.
+  match /{path=**}/likes/{likerId} {
+    allow read, delete: if isAuthenticated() &&
+      resource.data.uid == request.auth.uid;
+    allow create, update: if false;
+  }
+
     // 🔐 App Check error logs — append-only for authenticated clients; no reads or tampering
     match /app_check_errors/{docId} {
       allow create: if isAuthenticated() && isValidAppCheckError(request.resource.data);
       allow read, update, delete: if false; // no public reads or client tampering
     }
 
-    // 🔓 User profiles (signed-in readable for group/friend display; owner-writable without role/admin fields)
+    // 🔓 User profiles (public profile readable for group/friend display; owner-writable without role/admin fields)
     match /users/{userId} {
-      // Any signed-in user can read user profiles.
-      allow read: if isAuthenticated();
+      // Profiles are point-readable for co-member display, but profiles still
+      // carrying legacy email/fcmToken values are visible only to the owner or
+      // an admin until migrated. Lists are denied so nobody can enumerate users.
+      allow get: if isOwner(userId) || isAdmin() || (isAuthenticated() &&
+        resource != null &&
+        !('email' in resource.data) &&
+        !('fcmToken' in resource.data));
+      allow list: if false;
 
       // Only the user (with validated non-privileged profile fields) or a claim-verified admin can write.
       allow create: if (isOwner(userId) && isValidUserCreate(userId)) ||
@@ -469,11 +487,8 @@ service cloud.firestore {
 
       match /notifications/{noteId} {
         allow read: if isOwner(userId);
-        allow create: if isAuthenticated() &&
-          'senderUid' in request.resource.data &&
-          request.resource.data.senderUid is string &&
-          request.resource.data.senderUid == request.auth.uid &&
-          isValidNotification(request.resource.data);
+        // Notifications are written only by trusted server code (Admin SDK).
+        allow create: if false;
         allow update: if isOwner(userId) &&
           areImmutableFieldsUnchanged(['senderUid']) &&
           isValidNotification(request.resource.data);
@@ -560,35 +575,61 @@ service cloud.firestore {
           (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
       }
 
-      allow read: if isAuthenticated();
+      // Legacy root joinCode values may be removed during migration but never
+      // added or changed; the live code is member-readable at private/code.
+      function isLegacyJoinCodeUnchangedOrRemoved() {
+        return !('joinCode' in request.resource.data) ||
+          ('joinCode' in resource.data &&
+            request.resource.data.joinCode == resource.data.joinCode);
+      }
+
+      // Any signed-in reader may preview a group by id (needed to redeem a
+      // join code), but listing is limited to public Groups and Groups the
+      // caller owns. Members' rosters and schedules are member-only.
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() &&
+        (resource.data.isPublic == true ||
+          resource.data.ownerUid == request.auth.uid);
       // Allow any signed-in user to create a new group document naming themselves as ownerUid.
       allow create: if isAuthenticated() &&
         'ownerUid' in request.resource.data &&
         request.resource.data.ownerUid is string &&
         request.resource.data.ownerUid == request.auth.uid;
-      // Owner may modify anything (including transferring ownership).
-      // Group admins may modify anything except ownerUid.
-      // A plain member may change only the group's join code — regenerating it
-      // from the Share code screen — and the new code must be a non-empty
-      // string whose lookup document exists (staged in the same transaction
-      // by ensure/regenerate, or committed earlier).
-      allow update: if isGroupOwner() ||
-        (
-          isGroupOwnerOrAdmin() &&
-          areImmutableFieldsUnchanged(['ownerUid'])
-        ) ||
-        (
-          isMember() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joinCode']) &&
-          request.resource.data.joinCode is string &&
-          request.resource.data.joinCode.size() > 0 &&
-          request.resource.data.joinCode.size() <= 64 &&
-          existsAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.joinCode))
+      // Owner may modify anything except writing a legacy joinCode.
+      // Group admins may modify anything except ownerUid and joinCode.
+      // A plain member may only remove the legacy joinCode during migration;
+      // active codes are written to private/code instead.
+      allow update: if (
+          (
+            isGroupOwner() ||
+            (isGroupOwnerOrAdmin() && areImmutableFieldsUnchanged(['ownerUid'])) ||
+            (isMember() &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joinCode']) &&
+              'joinCode' in resource.data &&
+              !('joinCode' in request.resource.data))
+          ) &&
+          isLegacyJoinCodeUnchangedOrRemoved()
         );
       allow delete: if isGroupOwnerOrAdmin();
 
+      // Active invite code. Member-readable and member-writable (any member
+      // may regenerate their Group's code); the lookup document must exist.
+      match /private/code {
+        allow read: if isMember() || isGroupOwnerOrAdmin();
+        allow create, update: if (isMember() || isGroupOwnerOrAdmin()) &&
+          request.resource.data.keys().hasOnly(['code']) &&
+          request.resource.data.code is string &&
+          request.resource.data.code.size() > 0 &&
+          request.resource.data.code.size() <= 64 &&
+          existsAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)) &&
+          getAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.groupId == groupId;
+        allow delete: if isMember() || isGroupOwnerOrAdmin();
+      }
+
       match /members/{uid} {
-        allow read: if isAuthenticated();
+        // Roster entries are visible to Group members and the member
+        // themselves (for join-code membership checks), never to outsiders.
+        allow read: if isMember() || isGroupOwnerOrAdmin() || isOwner(uid);
         // Owner can create their own member record at group creation.
         // Admin/owner can create a member when approving a join request.
         // User can create their own member record (member role only) if the
@@ -634,7 +675,7 @@ service cloud.firestore {
       }
 
       match /schedule/{date} {
-        allow read: if isAuthenticated();
+        allow read: if isMember() || isGroupOwnerOrAdmin();
         allow write: if isGroupOwnerOrAdmin();
       }
 

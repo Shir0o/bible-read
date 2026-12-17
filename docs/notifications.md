@@ -60,8 +60,9 @@ respect user settings before sending a message.
 
 `cleanupDeletedUser` is an Auth `onDelete` trigger that recursively deletes the
 reader's Firestore tree (including private metadata), owned Groups (or
-transfers ownership), custom plans, feedback, and collection-group entries and
-memberships.
+transfers ownership), custom plans, feedback, collection-group entries,
+memberships, and likes the departing reader authored, and clears the server-side
+FCM cache entry.
 
 `redeemFriendCode` writes a `friend` notification and pushes
 **New friend** ("… added you as a friend") to the code's owner when someone

@@ -1,5 +1,7 @@
 'use strict';
 
+const assert = require('node:assert');
+
 const {
   asUnauthenticated,
   asUser,
@@ -22,6 +24,23 @@ describe('users/{userId} profile', () => {
   it('denies profile reads to unauthenticated clients', async () => {
     const anon = await asUnauthenticated();
     await assertFails(anon.doc('users/alice').get());
+  });
+
+  it('denies listing profiles so accounts cannot be enumerated', async () => {
+    const bob = await asUser('bob');
+    await assertFails(bob.collection('users').get());
+  });
+
+  it('hides legacy sensitive fields from other readers until migrated', async () => {
+    await seed('users/legacy-user', {
+      displayName: 'Legacy',
+      email: 'legacy@example.com',
+      fcmToken: 'legacy-token',
+    });
+    const bob = await asUser('bob');
+    const owner = await asUser('legacy-user');
+    await assertFails(bob.doc('users/legacy-user').get());
+    await assertSucceeds(owner.doc('users/legacy-user').get());
   });
 
   it('lets the owner write their profile', async () => {
@@ -289,15 +308,11 @@ describe('users/{userId}/notifications', () => {
     await assertFails(bob.doc('users/alice/notifications/note-1').get());
   });
 
-  it('lets a client create a notification that names itself as sender', async () => {
+  it('denies client creation of a notification', async () => {
     const bob = await asUser('bob');
-    await assertSucceeds(
+    await assertFails(
       bob.doc('users/alice/notifications/note-2').set({ senderUid: 'bob', body: 'hi' }),
     );
-  });
-
-  it('denies creating a notification that claims another sender', async () => {
-    const bob = await asUser('bob');
     await assertFails(
       bob
         .doc('users/alice/notifications/note-3')
@@ -315,5 +330,40 @@ describe('users/{userId}/notifications', () => {
       bob.doc('users/alice/notifications/note-1').update({ read: true }),
     );
     await assertSucceeds(alice.doc('users/alice/notifications/note-1').delete());
+  });
+});
+
+describe('collection-group likes cleanup', () => {
+  before(async () => {
+    await seed('groups/g1/read_log/2026-01-01/entries/bob/likes/alice', {
+      uid: 'alice',
+      name: 'Alice',
+    });
+    await seed('groups/g1/read_log/2026-01-01/entries/bob/likes/carol', {
+      uid: 'carol',
+      name: 'Carol',
+    });
+  });
+
+  it('lets a reader query and delete only their own likes', async () => {
+    const alice = await asUser('alice');
+    const bob = await asUser('bob');
+    const aliceLikes = await assertSucceeds(
+      alice.collectionGroup('likes').where('uid', '==', 'alice').get(),
+    );
+    assert.equal(aliceLikes.docs.length, 1);
+    await assertFails(
+      bob.collectionGroup('likes').where('uid', '==', 'alice').get(),
+    );
+    await assertFails(
+      bob
+        .doc('groups/g1/read_log/2026-01-01/entries/bob/likes/alice')
+        .delete(),
+    );
+    await assertSucceeds(
+      alice
+        .doc('groups/g1/read_log/2026-01-01/entries/bob/likes/alice')
+        .delete(),
+    );
   });
 });

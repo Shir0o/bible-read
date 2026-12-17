@@ -74,7 +74,14 @@ void main() {
       expect(groupData['ownerUid'], 'u1');
       expect(groupData['memberCount'], 1);
       expect(groupData['isPublic'], false);
-      final joinCode = groupData['joinCode'] as String?;
+      expect(groupData.containsKey('joinCode'), isFalse);
+      final codeDoc = await firestore
+          .collection(GroupCollections.groups)
+          .doc(id)
+          .collection(JoinCodeService.privateCollection)
+          .doc(JoinCodeService.codeDocId)
+          .get();
+      final joinCode = codeDoc.data()?['code'] as String?;
       expect(joinCode, hasLength(JoinCodeService.codeLength));
       expect(
         joinCode!.split('').every(JoinCodeService.alphabet.contains),
@@ -345,22 +352,22 @@ void main() {
       expect(chapters, ['John 1']);
     });
 
-    test('allGroups streams every group', () async {
+    test('allGroups streams public groups only', () async {
       final g1 = firestore.collection(GroupCollections.groups).doc('g1');
-      await g1.set({'name': 'One', 'ownerUid': 'u1'});
+      await g1.set({'name': 'One', 'ownerUid': 'u1', 'isPublic': true});
       final g2 = firestore.collection(GroupCollections.groups).doc('g2');
-      await g2.set({'name': 'Two', 'ownerUid': 'u2'});
+      await g2.set({'name': 'Two', 'ownerUid': 'u2', 'isPublic': true});
       final g3 = firestore.collection(GroupCollections.groups).doc('g3');
-      await g3.set({'name': 'Three', 'ownerUid': 'u3'});
+      await g3.set({'name': 'Three', 'ownerUid': 'u3', 'isPublic': false});
 
       // Use emits to verify immediate state, removing brittle firstWhere
       await expectLater(
         service.allGroups(),
         emits(
-          isA<List<Group>>().having((l) => l.length, 'length', 3).having(
+          isA<List<Group>>().having((l) => l.length, 'length', 2).having(
             (l) => l.map((g) => g.id).toSet(),
             'ids',
-            {'g1', 'g2', 'g3'},
+            {'g1', 'g2'},
           ),
         ),
       );
@@ -1202,12 +1209,16 @@ void main() {
       test('allGroups logs and returns empty list on stream error', () async {
         final mockFs = MockFirebaseFirestore();
         final groups = MockCollectionReference<Map<String, dynamic>>();
+        final query = MockQuery<Map<String, dynamic>>();
         final err = Exception('fail');
 
         when(
           () => mockFs.collection(GroupCollections.groups),
         ).thenReturn(groups);
-        when(() => groups.snapshots()).thenAnswer(
+        when(
+          () => groups.where('isPublic', isEqualTo: true),
+        ).thenReturn(query);
+        when(() => query.snapshots()).thenAnswer(
           (_) => Stream<QuerySnapshot<Map<String, dynamic>>>.error(err),
         );
 

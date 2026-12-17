@@ -806,7 +806,10 @@ class _HomePageState extends State<HomePage>
           .doc(dateKey)
           .collection('likes')
           .doc(user.uid)
-          .set({'timestamp': Timestamp.now()}); // Record like with timestamp.
+          .set({
+        'timestamp': Timestamp.now(),
+        'uid': user.uid,
+      }); // Record like with timestamp and author id.
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('Failed to like reading: $e');
