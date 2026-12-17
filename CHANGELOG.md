@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.0](https://github.com/Shir0o/bible-read/compare/v1.43.11...v1.44.0) (2026-12-17)
+
+
+### Features
+
+* **l10n:** add Spanish translation ([#1131](https://github.com/Shir0o/bible-read/issues/1131)) ([18af618](https://github.com/Shir0o/bible-read/commit/18af61831eee24627df109c77c670149f671eb89))
+
 ## [1.43.11](https://github.com/Shir0o/bible-read/compare/v1.43.10...v1.43.11) (2026-12-16)
 
 
