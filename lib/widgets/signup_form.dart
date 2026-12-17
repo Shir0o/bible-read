@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import 'dart:async';
 import '../services/error_logger.dart';
 import 'animated_action_button.dart';
@@ -37,10 +38,6 @@ class SignupForm extends StatefulWidget {
 }
 
 class _SignupFormState extends State<SignupForm> {
-  static const _failureSnackBar = SnackBar(
-    content: Text('Failed to sign up. Please try again.'),
-  );
-
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
@@ -52,7 +49,9 @@ class _SignupFormState extends State<SignupForm> {
   Future<void> _handleSignupError(Object error, StackTrace stackTrace) async {
     await ErrorLogger.log(error, stackTrace);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(_failureSnackBar);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.signupFormFailed)),
+    );
   }
 
   @override
@@ -72,7 +71,9 @@ class _SignupFormState extends State<SignupForm> {
     if (password != confirm) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Passwords do not match')));
+      ).showSnackBar(
+        SnackBar(content: Text(context.l10n.signupFormPasswordsMismatch)),
+      );
       return;
     }
     setState(() {
@@ -132,7 +133,8 @@ class _SignupFormState extends State<SignupForm> {
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Email'),
+            decoration:
+                InputDecoration(labelText: context.l10n.accountEmailLabel),
           ),
           const SizedBox(height: AppSpacing.gap16),
           TextField(
@@ -141,9 +143,11 @@ class _SignupFormState extends State<SignupForm> {
             autofillHints: const [AutofillHints.newPassword],
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: context.l10n.accountPasswordLabel,
               suffixIcon: IconButton(
-                tooltip: _isPasswordVisible ? 'Hide password' : 'Show password',
+                tooltip: _isPasswordVisible
+                    ? context.l10n.accountHidePassword
+                    : context.l10n.accountShowPassword,
                 icon: Icon(
                   _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
                 ),
@@ -164,11 +168,11 @@ class _SignupFormState extends State<SignupForm> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
-              labelText: 'Confirm Password',
+              labelText: context.l10n.signupFormConfirmPassword,
               suffixIcon: IconButton(
                 tooltip: _isConfirmPasswordVisible
-                    ? 'Hide password'
-                    : 'Show password',
+                    ? context.l10n.accountHidePassword
+                    : context.l10n.accountShowPassword,
                 icon: Icon(
                   _isConfirmPasswordVisible
                       ? Icons.visibility_off
@@ -188,7 +192,7 @@ class _SignupFormState extends State<SignupForm> {
             onPressed: _submit,
             isLoading: _loading,
             vibrationService: widget.vibrationService,
-            child: const Text('Sign Up'),
+            child: Text(context.l10n.signupFormSignUp),
           ),
         ],
       ),

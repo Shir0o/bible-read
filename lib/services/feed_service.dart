@@ -339,6 +339,9 @@ class FeedDay {
 
 /// Builds the Feed from [source], narrowed to [groupIds] and to people the
 /// reader shares one of those Groups with.
+///
+/// [youName] names the reader on their own updates and [someoneName] stands in
+/// for a co-member with no known name; pass translated text from the page.
 List<FeedDay> assembleFeed({
   required FeedSource source,
   required String myUid,
@@ -347,6 +350,8 @@ List<FeedDay> assembleFeed({
   required List<CircleMember> circle,
   required Set<String> groupIds,
   required DateTime today,
+  String youName = 'You',
+  String someoneName = 'Someone',
 }) {
   final circleByUid = {for (final m in circle) m.uid: m};
   final coMembers = {
@@ -363,7 +368,7 @@ List<FeedDay> assembleFeed({
     if (uid == myUid) {
       return FeedPerson(
         uid: uid,
-        name: 'You',
+        name: youName,
         photoUrl: myPhotoUrl,
         isMe: true,
         avatarName: myName,
@@ -374,7 +379,7 @@ List<FeedDay> assembleFeed({
     final first = full.trim().split(' ').first;
     return FeedPerson(
       uid: uid,
-      name: first.isEmpty ? 'Someone' : first,
+      name: first.isEmpty ? someoneName : first,
       photoUrl: member?.photoUrl,
     );
   }

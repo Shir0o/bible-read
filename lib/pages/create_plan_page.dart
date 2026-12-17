@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 import '../models/group.dart';
@@ -331,8 +333,8 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_audience == PlanAudience.group
-              ? 'Please name your group.'
-              : 'Please enter a plan title.'),
+              ? context.l10n.createPlanNameGroupPrompt
+              : context.l10n.createPlanEnterTitlePrompt),
         ),
       );
       return;
@@ -387,8 +389,9 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Error ${_isEditing ? 'saving' : 'creating'} '
-              'plan: $e',
+              _isEditing
+                  ? context.l10n.createPlanErrorSaving('$e')
+                  : context.l10n.createPlanErrorCreating('$e'),
             ),
           ),
         );
@@ -488,7 +491,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'Full Schedule',
+                      context.l10n.createPlanFullScheduleTitle,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
@@ -517,7 +520,8 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                             SizedBox(
                               width: 64,
                               child: Text(
-                                '${_months[date.month - 1]} ${date.day}',
+                                formatPlanDateShort(
+                                    date, planDateLocale(context)),
                                 key: Key('create_plan_schedule_date_$index'),
                                 style: Theme.of(context)
                                     .textTheme
@@ -530,7 +534,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                             const SizedBox(width: AppSpacing.gap8),
                             Expanded(
                               child: Text(
-                                day.readings.join(', '),
+                                day.readings.map(context.bibleRef).join(', '),
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium
@@ -557,7 +561,9 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
     final title = _titleController.text.trim();
     final plan = PlanGenerator.generatePlan(
       id: id,
-      title: title.isEmpty ? 'Preview' : _capitalizeWords(title),
+      title: title.isEmpty
+          ? context.l10n.createPlanPreviewTitle
+          : _capitalizeWords(title),
       description: _generateDescription(),
       type: _selectedType,
       years: _years > 0 ? _years : 1, // Default to 1 if not set
@@ -608,25 +614,12 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
     }
   }
 
-  final _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
   /// `Wed, Oct 21`, with the year when it is not this one.
   String _formatDate(DateTime date) {
-    final label = formatPlanDate(date);
-    return date.year == DateTime.now().year ? label : '$label, ${date.year}';
+    final locale = planDateLocale(context);
+    return date.year == DateTime.now().year
+        ? formatPlanDate(date, locale)
+        : formatPlanDateWithYear(date, locale);
   }
 
   String get _startDateLabel {
@@ -635,7 +628,8 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
         _startDate.month == now.month &&
         _startDate.day == now.day;
     return isToday
-        ? 'Today, ${formatPlanDateShort(_startDate)}'
+        ? context.l10n.createPlanStartToday(
+            formatPlanDateShort(_startDate, planDateLocale(context)))
         : _formatDate(_startDate);
   }
 
@@ -719,6 +713,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final appColors = AppColors.of(context);
+    final l10n = context.l10n;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -727,7 +722,9 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
         child: Column(
           children: [
             SubHeader(
-              title: _isEditing ? 'Edit plan' : 'New plan',
+              title: _isEditing
+                  ? l10n.createPlanEditTitle
+                  : l10n.createPlanNewTitle,
               onBack: () => Navigator.pop(context),
             ),
             Expanded(
@@ -744,7 +741,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                   if (!_isEditing)
                     _section(
                       context,
-                      "Who's reading",
+                      l10n.createPlanSectionAudience,
                       _buildAudienceSection(context),
                       first: true,
                     ),
@@ -752,13 +749,16 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                   // title of its own, so for a group this names the Group.
                   _section(
                     context,
-                    'Name',
+                    l10n.createPlanSectionName,
                     _buildNameField(context),
                     first: _isEditing,
                   ),
-                  _section(context, 'What to read', _buildReadingCard(context)),
-                  _section(context, 'Pace', _buildPaceCard(context)),
-                  _section(context, 'Day one', _buildDayOneCard(context)),
+                  _section(context, l10n.createPlanSectionWhatToRead,
+                      _buildReadingCard(context)),
+                  _section(context, l10n.createPlanSectionPace,
+                      _buildPaceCard(context)),
+                  _section(context, l10n.createPlanSectionDayOne,
+                      _buildDayOneCard(context)),
                   const SizedBox(height: AppSpacing.gap8),
                   _buildPreviewLine(context),
                 ],
@@ -788,10 +788,10 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
               isLoading: _isCreating,
               enableHapticFeedback: false,
               child: Text(_isEditing
-                  ? 'Save changes'
+                  ? l10n.createPlanSaveChanges
                   : _audience == PlanAudience.group
-                      ? 'Start group plan'
-                      : 'Start plan'),
+                      ? l10n.createPlanStartGroupPlan
+                      : l10n.createPlanStartPlan),
             ),
           ),
         ),
@@ -840,20 +840,21 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isGroup = _audience == PlanAudience.group;
+    final l10n = context.l10n;
 
     return _card(context, [
       _readingRow(
         context,
-        title: 'Just you',
-        subtitle: 'Your own pace and progress',
+        title: l10n.createPlanJustYou,
+        subtitle: l10n.createPlanJustYouSubtitle,
         selected: !isGroup,
         onTap: () => _selectAudience(PlanAudience.solo),
       ),
       const Divider(height: 1),
       _readingRow(
         context,
-        title: 'With a group',
-        subtitle: 'One shared schedule for everyone',
+        title: l10n.createPlanWithGroup,
+        subtitle: l10n.createPlanWithGroupSubtitle,
         selected: isGroup,
         onTap: () => _selectAudience(PlanAudience.group),
       ),
@@ -883,8 +884,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
               const SizedBox(width: AppSpacing.gap8),
               Expanded(
                 child: Text(
-                  "After you start, you'll get a link and code to invite "
-                  'people.',
+                  l10n.createPlanInviteNote,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSecondaryContainer,
                   ),
@@ -910,8 +910,10 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
       controller: _titleController,
       textCapitalization: TextCapitalization.words,
       decoration: InputDecoration(
-        hintText: isGroup ? 'e.g., Thursday morning group' : 'e.g., Daily Walk',
-        helperText: isGroup ? "Members see this as the group's name." : null,
+        hintText: isGroup
+            ? context.l10n.createPlanGroupNameHint
+            : context.l10n.createPlanTitleHint,
+        helperText: isGroup ? context.l10n.createPlanGroupNameHelper : null,
       ),
     );
   }
@@ -920,52 +922,53 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   Widget _buildReadingCard(BuildContext context) {
     bool isType(PlanType type) =>
         !_isCustomPlanExpanded && _selectedType == type;
+    final l10n = context.l10n;
 
     return _card(context, [
       _readingRow(
         context,
-        title: 'In order',
-        subtitle: 'Genesis to Revelation',
+        title: l10n.createPlanInOrder,
+        subtitle: l10n.createPlanInOrderSubtitle,
         selected: isType(PlanType.sequential),
         onTap: () => _selectReading(PlanType.sequential),
       ),
       const Divider(height: 1),
       _readingRow(
         context,
-        title: 'Balanced',
-        subtitle: 'Old and New Testament each day',
+        title: l10n.createPlanBalanced,
+        subtitle: l10n.createPlanBalancedSubtitle,
         selected: isType(PlanType.portions),
         onTap: () => _selectReading(PlanType.portions),
       ),
       const Divider(height: 1),
       _readingRow(
         context,
-        title: '3 in Old, 1 in New',
-        subtitle: 'A fixed daily distribution',
+        title: l10n.createPlanThreeOneNew,
+        subtitle: l10n.createPlanThreeOneNewSubtitle,
         selected: isType(PlanType.threeOldOneNew),
         onTap: () => _selectReading(PlanType.threeOldOneNew),
       ),
       const Divider(height: 1),
       _readingRow(
         context,
-        title: 'Old Testament',
-        subtitle: 'Genesis to Malachi',
+        title: l10n.createPlanOldTestament,
+        subtitle: l10n.createPlanOldTestamentSubtitle,
         selected: isType(PlanType.otOnly),
         onTap: () => _selectReading(PlanType.otOnly),
       ),
       const Divider(height: 1),
       _readingRow(
         context,
-        title: 'New Testament',
-        subtitle: 'Matthew to Revelation',
+        title: l10n.createPlanNewTestament,
+        subtitle: l10n.createPlanNewTestamentSubtitle,
         selected: isType(PlanType.ntOnly),
         onTap: () => _selectReading(PlanType.ntOnly),
       ),
       const Divider(height: 1),
       _readingRow(
         context,
-        title: 'Choose books',
-        subtitle: 'Pick exactly what to read',
+        title: l10n.createPlanChooseBooks,
+        subtitle: l10n.createPlanChooseBooksSubtitle,
         selected: _isCustomPlanExpanded,
         onTap: _selectChooseBooks,
       ),
@@ -1060,8 +1063,10 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${books.length} ${books.length == 1 ? 'book' : 'books'} · '
-            '$scheduled ${scheduled == 1 ? 'chapter' : 'chapters'} scheduled',
+            context.l10n.createPlanBooksSummary(
+              context.l10n.createPlanBookCount(books.length),
+              context.l10n.createPlanChaptersScheduled(scheduled),
+            ),
             key: const Key('create_plan_books_summary'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
@@ -1087,7 +1092,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                     ),
                   ),
                   child: Text(
-                    book,
+                    context.bibleRef(book),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: appColors.primaryPress,
                     ),
@@ -1100,9 +1105,9 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
             key: const Key('create_plan_change_books'),
             onPressed: _changeBooks,
             style: AppButtonStyles.compactText(context),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.gap8),
-              child: Text('Change books'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.gap8),
+              child: Text(context.l10n.createPlanChangeBooks),
             ),
           ),
         ],
@@ -1114,6 +1119,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   Widget _buildPaceBy(BuildContext context) {
     final theme = Theme.of(context);
     final perDay = _customChaptersPerDay ?? 1;
+    final l10n = context.l10n;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -1125,16 +1131,16 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Pace by', style: theme.textTheme.titleSmall),
+          Text(l10n.createPlanPaceBy, style: theme.textTheme.titleSmall),
           const SizedBox(height: AppSpacing.gap4),
-          _buildGoalOption(_PlanGoalMethod.endDate, 'Length'),
+          _buildGoalOption(_PlanGoalMethod.endDate, l10n.createPlanLength),
           _buildGoalOption(
             _PlanGoalMethod.chaptersPerDay,
-            'Chapters a day',
+            l10n.createPlanChaptersADay,
             stepper: _RoundStepper(
               value: '$perDay',
-              decrementLabel: 'One chapter fewer',
-              incrementLabel: 'One chapter more',
+              decrementLabel: l10n.createPlanOneChapterFewer,
+              incrementLabel: l10n.createPlanOneChapterMore,
               decrementKey: const Key('create_plan_chapters_dec'),
               incrementKey: const Key('create_plan_chapters_inc'),
               onDecrement: perDay > 1
@@ -1225,6 +1231,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
     final colorScheme = theme.colorScheme;
     final fixed = _selectedType == PlanType.threeOldOneNew;
     final length = _lengthDays;
+    final l10n = context.l10n;
     final shorter = _lengthSteps.lastWhere(
       (days) => days < length,
       orElse: () => 0,
@@ -1250,11 +1257,12 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
           child: Row(
             children: [
               Expanded(
-                  child: Text('Length', style: theme.textTheme.titleMedium)),
+                  child: Text(l10n.createPlanLength,
+                      style: theme.textTheme.titleMedium)),
               _RoundStepper(
-                value: '$length days',
-                decrementLabel: 'Shorter',
-                incrementLabel: 'Longer',
+                value: l10n.createPlanLengthDays(length),
+                decrementLabel: l10n.createPlanShorter,
+                incrementLabel: l10n.createPlanLonger,
                 decrementKey: const Key('create_plan_length_dec'),
                 incrementKey: const Key('create_plan_length_inc'),
                 valueKey: const Key('create_plan_length'),
@@ -1293,7 +1301,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                   const SizedBox(width: AppSpacing.gap8),
                   Expanded(
                     child: Text(
-                      'To complete this schedule in one year, you must read three OT chapters on six days and one NT chapter on five days. Choose another schedule type to specify days.',
+                      l10n.createPlanFixedScheduleNote,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurface,
                       ),
@@ -1304,17 +1312,18 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Reading days', style: theme.textTheme.titleMedium),
+                  Text(l10n.createPlanReadingDays,
+                      style: theme.textTheme.titleMedium),
                   const SizedBox(height: AppSpacing.gap12),
                   Row(
                     children: [
-                      _dayChip(7, 'S'), // Sun
-                      _dayChip(1, 'M'), // Mon
-                      _dayChip(2, 'T'), // Tue
-                      _dayChip(3, 'W'), // Wed
-                      _dayChip(4, 'T'), // Thu
-                      _dayChip(5, 'F'), // Fri
-                      _dayChip(6, 'S'), // Sat
+                      _dayChip(7, l10n.createPlanDayLetterSun),
+                      _dayChip(1, l10n.createPlanDayLetterMon),
+                      _dayChip(2, l10n.createPlanDayLetterTue),
+                      _dayChip(3, l10n.createPlanDayLetterWed),
+                      _dayChip(4, l10n.createPlanDayLetterThu),
+                      _dayChip(5, l10n.createPlanDayLetterFri),
+                      _dayChip(6, l10n.createPlanDayLetterSat),
                     ],
                   ),
                 ],
@@ -1324,16 +1333,17 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   }
 
   String _fullDayName(int day) {
-    const days = {
-      7: 'Sunday',
-      1: 'Monday',
-      2: 'Tuesday',
-      3: 'Wednesday',
-      4: 'Thursday',
-      5: 'Friday',
-      6: 'Saturday',
+    final l10n = context.l10n;
+    return switch (day) {
+      7 => l10n.createPlanDaySunday,
+      1 => l10n.createPlanDayMonday,
+      2 => l10n.createPlanDayTuesday,
+      3 => l10n.createPlanDayWednesday,
+      4 => l10n.createPlanDayThursday,
+      5 => l10n.createPlanDayFriday,
+      6 => l10n.createPlanDaySaturday,
+      _ => '',
     };
-    return days[day] ?? '';
   }
 
   Widget _dayChip(int day, String label) {
@@ -1403,7 +1413,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
       _valueRow(
         context,
         key: const Key('create_plan_start_date'),
-        label: 'Start date',
+        label: context.l10n.createPlanStartDate,
         value: _startDateLabel,
         onTap: _isEditing ? null : () => _selectDate(context, true),
       ),
@@ -1447,12 +1457,14 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: 'DAY ${days[i].day}',
+                          text: context.l10n.createPlanDayLabel(days[i].day),
                           style: AppTextStyles.eyebrow(context).copyWith(
                             color: colorScheme.outline,
                           ),
                         ),
-                        TextSpan(text: ' · ${formatPlanDate(dates[i])}'),
+                        TextSpan(
+                            text: ' · '
+                                '${formatPlanDate(dates[i], planDateLocale(context))}'),
                       ],
                     ),
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -1461,7 +1473,8 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                   ),
                   const SizedBox(height: AppSpacing.gap2),
                   Text(
-                    formatChapterRun(days[i].readings),
+                    formatChapterRun(days[i].readings,
+                        bookName: context.bibleRef),
                     style: theme.textTheme.titleLarge,
                   ),
                 ],
@@ -1546,7 +1559,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
 
     return Semantics(
       button: true,
-      hint: 'View full schedule',
+      hint: context.l10n.createPlanViewFullSchedule,
       child: InkWell(
         key: const Key('create_plan_preview'),
         borderRadius: BorderRadius.circular(AppSpacing.rChip),
@@ -1560,8 +1573,8 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
             children: [
               Expanded(
                 child: Text(
-                  '$days reading ${days == 1 ? 'day' : 'days'} · '
-                  'ends ${_formatDate(dates.last)}',
+                  context.l10n
+                      .createPlanPreviewLine(days, _formatDate(dates.last)),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

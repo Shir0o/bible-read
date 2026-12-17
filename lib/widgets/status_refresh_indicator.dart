@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 enum _RefreshStatus { idle, loading, success, error }
 
@@ -56,7 +57,7 @@ class _StatusRefreshIndicatorState extends State<StatusRefreshIndicator>
     if (mounted) {
       setState(() {
         _status = _RefreshStatus.loading;
-        _message = 'Refreshing...';
+        _message = context.l10n.statusRefreshRefreshing;
       });
     }
 
@@ -73,7 +74,7 @@ class _StatusRefreshIndicatorState extends State<StatusRefreshIndicator>
       if (mounted) {
         setState(() {
           _status = _RefreshStatus.success;
-          _message = 'Refreshed successfully';
+          _message = context.l10n.statusRefreshSuccess;
         });
         // Fast finish
         await _progressController.animateTo(
@@ -87,7 +88,7 @@ class _StatusRefreshIndicatorState extends State<StatusRefreshIndicator>
       if (mounted) {
         setState(() {
           _status = _RefreshStatus.error;
-          _message = 'Refresh failed';
+          _message = context.l10n.statusRefreshFailed;
         });
         _progressController.value = 1.0;
         // Keep error state visible
@@ -120,10 +121,10 @@ class _StatusRefreshIndicatorState extends State<StatusRefreshIndicator>
       return _message;
     }
     if (controller.isArmed) {
-      return 'Release to refresh';
+      return context.l10n.statusRefreshRelease;
     }
     if (controller.isDragging) {
-      return 'Pull to refresh';
+      return context.l10n.statusRefreshPull;
     }
     return '';
   }

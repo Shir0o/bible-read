@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../services/group_service.dart';
 import '../services/reading_plan_service.dart';
 import '../services/user_preferences_service.dart';
@@ -208,10 +209,10 @@ class _JourneyPageState extends State<JourneyPage>
               firestore: widget.firestore,
               vibrationService: widget.vibrationService,
               dateProvider: widget.dateProvider,
-              eyebrow: 'Keep going',
-              title: 'Path',
+              eyebrow: context.l10n.journeyEyebrow,
+              title: context.l10n.journeyTitle,
               action: AppHeaderAction(
-                label: 'New plan',
+                label: context.l10n.journeyNewPlan,
                 onPressed: _openNewPlan,
               ),
             ),
@@ -256,7 +257,10 @@ class _JourneyPageState extends State<JourneyPage>
                         key: const Key('path-consistency'),
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _sectionTitle(context, 'Consistency'),
+                          _sectionTitle(
+                            context,
+                            context.l10n.journeyConsistencySection,
+                          ),
                           ConsistencyCard(
                             firestore: widget.firestore,
                             auth: widget.auth,
@@ -272,7 +276,10 @@ class _JourneyPageState extends State<JourneyPage>
                         key: const Key('path-read-throughs'),
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _sectionTitle(context, 'Read-throughs'),
+                          _sectionTitle(
+                            context,
+                            context.l10n.journeyReadThroughsSection,
+                          ),
                           ReadThroughCard(
                             firestore: widget.firestore,
                             auth: widget.auth,

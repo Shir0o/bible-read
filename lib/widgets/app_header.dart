@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
@@ -198,9 +199,9 @@ class _Avatar extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: 'Open menu',
+      label: context.l10n.appHeaderOpenMenu,
       child: Tooltip(
-        message: 'Open menu',
+        message: context.l10n.appHeaderOpenMenu,
         excludeFromSemantics: true,
         child: SizedBox(
           width: _size,

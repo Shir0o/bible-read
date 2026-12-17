@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../skeleton_loader.dart';
 import '../skeletons/list_rows_skeleton.dart';
+import '../../l10n/bible_books.dart';
+import '../../l10n/l10n.dart';
 import '../../models/group.dart';
 import '../../pages/create_plan_page.dart';
 import '../../pages/join_by_code_page.dart';
@@ -162,7 +164,7 @@ class EmptyGroupState extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.gap20),
           Text(
-            'No one here yet',
+            context.l10n.emptyGroupTitle,
             style: Theme.of(context).textTheme.headlineSmall,
             textAlign: TextAlign.center,
           ),
@@ -170,7 +172,7 @@ class EmptyGroupState extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 250),
             child: Text(
-              'Your Circle is everyone you share a group with.',
+              context.l10n.emptyGroupBody,
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
@@ -181,7 +183,7 @@ class EmptyGroupState extends StatelessWidget {
             height: AppSpacing.buttonHeight,
             child: FilledButton(
               onPressed: () => _onHaveCode(context),
-              child: const Text('Have a code?'),
+              child: Text(context.l10n.communityHaveCode),
             ),
           ),
           const SizedBox(height: AppSpacing.gap8),
@@ -190,7 +192,7 @@ class EmptyGroupState extends StatelessWidget {
             height: AppSpacing.buttonHeight,
             child: OutlinedButton(
               onPressed: () => _onFindGroup(context),
-              child: const Text('Find a group'),
+              child: Text(context.l10n.communityFindGroup),
             ),
           ),
           const SizedBox(height: AppSpacing.gap8),
@@ -202,7 +204,7 @@ class EmptyGroupState extends StatelessWidget {
             child: TextButton(
               onPressed: () => _onCreateGroup(context),
               style: AppButtonStyles.mutedText(context),
-              child: const Text('Create a group'),
+              child: Text(context.l10n.communityCreateGroup),
             ),
           ),
         ],
@@ -233,12 +235,12 @@ class _FindGroupSheetContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Find a group',
+            context.l10n.communityFindGroup,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: AppSpacing.gap4),
           Text(
-            'Join an open group to read together.',
+            context.l10n.emptyGroupFindSubtitle,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -265,11 +267,13 @@ class _FindGroupSheetContent extends StatelessWidget {
     );
   }
 
-  String _readingSummary(Group group) {
+  String _readingSummary(BuildContext context, Group group) {
+    final l10n = context.l10n;
     final books = group.planConfig?.books ?? const <String>[];
-    if (books.isEmpty) return 'Bible reading plan';
-    if (books.length == 1) return 'Reading ${books.first}';
-    return 'Reading ${books.first} +${books.length - 1} more';
+    if (books.isEmpty) return l10n.communityReadingPlanDefault;
+    final first = context.bibleRef(books.first);
+    if (books.length == 1) return l10n.communityReadingBook(first);
+    return l10n.communityReadingBookMore(first, books.length - 1);
   }
 
   Widget _buildGroups(BuildContext context, List<Group> allGroups) {
@@ -279,7 +283,7 @@ class _FindGroupSheetContent extends StatelessWidget {
     if (groups.isEmpty) {
       return Center(
         child: Text(
-          'No public groups available at this time.',
+          context.l10n.emptyGroupNoPublic,
           style: TextStyle(color: colorScheme.onSurfaceVariant),
         ),
       );
@@ -291,7 +295,7 @@ class _FindGroupSheetContent extends StatelessWidget {
         final group = groups[index];
         return FindGroupCard(
           group: group,
-          readingSummary: _readingSummary(group),
+          readingSummary: _readingSummary(context, group),
           onTap: () async {
             vibrationService.lightImpact();
             final user = auth.currentUser;
@@ -306,7 +310,9 @@ class _FindGroupSheetContent extends StatelessWidget {
               if (context.mounted) {
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('You joined ${group.name}')),
+                  SnackBar(
+                    content: Text(context.l10n.joinByCodeJoined(group.name)),
+                  ),
                 );
               }
             }

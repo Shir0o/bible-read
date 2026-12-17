@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'common_styles.dart';
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 import '../models/group.dart';
@@ -42,17 +44,22 @@ class GroupCard extends StatelessWidget {
         return FutureBuilder<List<String>>(
           future: groupService.fetchTodaysChapters(group.id),
           builder: (context, chapterSnap) {
+            final l10n = context.l10n;
             final chapters = chapterSnap.data ?? [];
             final String readingText = chapters.isEmpty
-                ? 'No reading today'
-                : 'Reading: ${chapters.join(", ")}';
+                ? l10n.groupCardNoReading
+                : l10n.groupCardReading(
+                    chapters.map(context.bibleRef).join(', '));
             final String dailyGoalText = chapters.isEmpty
-                ? 'No Daily Goal'
-                : 'Daily Goal: Read ${chapters.length} ${chapters.length == 1 ? "Chapter" : "Chapters"}';
+                ? l10n.groupCardNoDailyGoal
+                : l10n.groupCardDailyGoal(chapters.length);
 
             return Semantics(
-              label:
-                  'Group ${group.name}, $readingText, ${(groupCompletion * 100).toInt()}% complete',
+              label: l10n.groupCardSemantics(
+                group.name,
+                readingText,
+                (groupCompletion * 100).toInt(),
+              ),
               button: true,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.gap16),
@@ -110,7 +117,7 @@ class GroupCard extends StatelessWidget {
                                         ?.copyWith(color: colorScheme.primary),
                                   ),
                                   Text(
-                                    'Group Goal',
+                                    l10n.groupCardGroupGoal,
                                     style: theme.textTheme.labelSmall,
                                   ),
                                 ],
@@ -157,7 +164,7 @@ class GroupCard extends StatelessWidget {
                                   color: colorScheme.primary,
                                 ),
                                 label: Text(
-                                  'View schedule',
+                                  l10n.groupCardViewSchedule,
                                   style: theme.textTheme.labelLarge?.copyWith(
                                     color: colorScheme.primary,
                                   ),

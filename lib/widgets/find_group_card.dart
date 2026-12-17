@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/group.dart';
 import '../theme/app_theme.dart';
 import 'common_styles.dart';
@@ -32,7 +33,7 @@ class FindGroupCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final count = group.memberCount;
-    final countLabel = count == 1 ? '1 member' : '$count members';
+    final countLabel = context.l10n.communityMemberCount(count);
 
     return CommonStyles.buildTappableCard(
       context: context,

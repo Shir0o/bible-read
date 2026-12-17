@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../l10n/l10n.dart';
 
 import '../../theme/app_theme.dart';
 import '../skeleton_loader.dart';
@@ -27,26 +30,13 @@ class ConsistencyCard extends StatelessWidget {
     required this.now,
   });
 
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
-  static String _days(int n) => '$n ${n == 1 ? 'day' : 'days'}';
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final month = DateFormat.MMMM(
+      Localizations.maybeLocaleOf(context)?.toString(),
+    ).format(now);
 
     return SkeletonLoader(
       loading: loading,
@@ -69,15 +59,15 @@ class ConsistencyCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _Figure(
-                      value: _days(streak),
-                      label: 'Current streak',
+                      value: l10n.consistencyCardDays(streak),
+                      label: l10n.consistencyCardCurrentStreak,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.gap12),
                   Expanded(
                     child: _Figure(
-                      value: _days(readDates?.length ?? 0),
-                      label: 'Shown up in ${_months[now.month - 1]}',
+                      value: l10n.consistencyCardDays(readDates?.length ?? 0),
+                      label: l10n.consistencyCardShownUpIn(month),
                     ),
                   ),
                 ],

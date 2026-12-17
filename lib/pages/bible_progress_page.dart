@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 import '../models/lap_coverage.dart';
@@ -125,6 +127,26 @@ class BibleProgressPageState extends State<BibleProgressPage> {
     MapEntry('Prophecy', ['Revelation']),
   ];
 
+  /// Display name for a category key in [_categories].
+  static String _categoryLabel(AppLocalizations l10n, String key) {
+    switch (key) {
+      case 'Pentateuch':
+        return l10n.bibleProgressCategoryPentateuch;
+      case 'History':
+        return l10n.bibleProgressCategoryHistory;
+      case 'Poetry':
+        return l10n.bibleProgressCategoryPoetry;
+      case 'Prophecy':
+        return l10n.bibleProgressCategoryProphecy;
+      case 'Gospels & Acts':
+        return l10n.bibleProgressCategoryGospelsActs;
+      case 'Epistles':
+        return l10n.bibleProgressCategoryEpistles;
+      default:
+        return key;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -237,7 +259,7 @@ class BibleProgressPageState extends State<BibleProgressPage> {
         child: Column(
           children: [
             SubHeader(
-              title: 'Bible Library',
+              title: context.l10n.bibleProgressTitle,
               onBack: () => Navigator.of(context).pop(),
             ),
             Expanded(
@@ -273,7 +295,8 @@ class BibleProgressPageState extends State<BibleProgressPage> {
                                 horizontal: AppSpacing.gap8,
                               ),
                               child: Text(
-                                entry.key.toUpperCase(),
+                                _categoryLabel(context.l10n, entry.key)
+                                    .toUpperCase(),
                                 style: textTheme.labelSmall?.copyWith(
                                   letterSpacing: 1.0,
                                   color: colorScheme.onSurfaceVariant,
@@ -328,7 +351,7 @@ class BibleProgressPageState extends State<BibleProgressPage> {
                       padding: const EdgeInsets.fromLTRB(AppSpacing.gap16,
                           AppSpacing.gap20, AppSpacing.gap16, 0),
                       child: Text(
-                        '$completedBooks of 66 books this lap.',
+                        context.l10n.bibleProgressBooksThisLap(completedBooks),
                         textAlign: TextAlign.center,
                         style: textTheme.bodySmall?.copyWith(
                           color: colorScheme.outline,
@@ -381,11 +404,13 @@ class _BookGridItem extends StatelessWidget {
             alpha: readInEarlierLap ? 0.75 : 1.0,
           );
 
+    final l10n = context.l10n;
     final String status = isUnlocked
-        ? 'Read this lap'
+        ? l10n.bibleProgressReadThisLap
         : readInEarlierLap
-            ? 'Read in an earlier lap'
-            : 'Not read yet';
+            ? l10n.bibleProgressReadEarlierLap
+            : l10n.bibleProgressNotReadYet;
+    final String bookName = context.bibleRef(book);
 
     Widget tile = Container(
       padding: const EdgeInsets.symmetric(
@@ -414,7 +439,7 @@ class _BookGridItem extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.gap8),
           Text(
-            book,
+            bookName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -438,9 +463,9 @@ class _BookGridItem extends StatelessWidget {
 
     return RepaintBoundary(
       child: Tooltip(
-        message: '$book ($status)',
+        message: '$bookName ($status)',
         child: Semantics(
-          label: '$book, $status',
+          label: '$bookName, $status',
           excludeSemantics: true,
           child: tile,
         ),
@@ -488,19 +513,15 @@ class _LapBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'OLD TESTAMENT LAP '
-                        '${counts.currentLap(ReadThroughScope.oldTestament)}'
-                        '  ·  NEW TESTAMENT LAP '
-                        '${counts.currentLap(ReadThroughScope.newTestament)}',
+                        context.l10n.bibleProgressLapHeader(
+                          counts.currentLap(ReadThroughScope.oldTestament),
+                          counts.currentLap(ReadThroughScope.newTestament),
+                        ),
                         style: textTheme.labelSmall,
                       ),
                       const SizedBox(height: AppSpacing.gap6),
                       Text(
-                        bibles == 0
-                            ? 'Working through it'
-                            : bibles == 1
-                                ? 'Been all the way through once'
-                                : 'Been all the way through $bibles times',
+                        context.l10n.bibleProgressWholeBibleCount(bibles),
                         style: textTheme.headlineSmall,
                       ),
                     ],
@@ -518,7 +539,8 @@ class _LapBanner extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.gap4),
-                    Text('of 66 books', style: textTheme.bodySmall),
+                    Text(context.l10n.bibleProgressOf66Books,
+                        style: textTheme.bodySmall),
                   ],
                 ),
               ],
@@ -576,7 +598,7 @@ class _LapLegend extends StatelessWidget {
                 border: Border.all(color: appColors.primaryLine),
               ),
             ),
-            'Read this lap',
+            context.l10n.bibleProgressReadThisLap,
           ),
           const SizedBox(width: AppSpacing.gap16),
           key(
@@ -597,7 +619,7 @@ class _LapLegend extends StatelessWidget {
                 ),
               ),
             ),
-            'Read in an earlier lap',
+            context.l10n.bibleProgressReadEarlierLap,
           ),
         ],
       ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/vibration_service.dart';
 import '../theme/check_in_sky.dart';
@@ -264,8 +265,8 @@ class _CheckInPageState extends State<CheckInPage>
           final minTitleTop = dismissBottom + chevronTitleGap;
 
           final titlePainter = TextPainter(
-            text: const TextSpan(
-              text: 'Did you read today?',
+            text: TextSpan(
+              text: context.l10n.checkInTitle,
               style: _titleStyle,
             ),
             textAlign: TextAlign.center,
@@ -358,7 +359,7 @@ class _CheckInPageState extends State<CheckInPage>
                   duration: const Duration(milliseconds: 300),
                   opacity: _done ? 0.0 : 1.0,
                   child: Text(
-                    'Did you read today?',
+                    context.l10n.checkInTitle,
                     textAlign: TextAlign.center,
                     style: _titleStyle.copyWith(color: _textColor),
                   ),
@@ -423,9 +424,9 @@ class _CheckInPageState extends State<CheckInPage>
                                   color: CheckInSky.ink,
                                 ),
                                 const SizedBox(height: 2),
-                                const Text(
-                                  'I READ',
-                                  style: TextStyle(
+                                Text(
+                                  context.l10n.checkInIRead,
+                                  style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 1.2,
@@ -483,9 +484,11 @@ class _CheckInPageState extends State<CheckInPage>
                                             ),
                                           ),
                                           const SizedBox(height: 6),
-                                          const Text(
-                                            'days shown up',
-                                            style: TextStyle(
+                                          Text(
+                                            context.l10n.checkInDaysShownUp(
+                                              widget.seasonDays,
+                                            ),
+                                            style: const TextStyle(
                                               fontSize: 17,
                                               fontWeight: FontWeight.w800,
                                               color: CheckInSky.ink,
@@ -493,7 +496,7 @@ class _CheckInPageState extends State<CheckInPage>
                                           ),
                                           const SizedBox(height: 16),
                                           Text(
-                                            'Thank you for being here',
+                                            context.l10n.checkInThankYou,
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontFamily: 'Spectral',
@@ -536,9 +539,9 @@ class _CheckInPageState extends State<CheckInPage>
                                       ),
                                       elevation: 0,
                                     ),
-                                    child: const Text(
-                                      'Done',
-                                      style: TextStyle(
+                                    child: Text(
+                                      context.l10n.checkInDone,
+                                      style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: 0.2,
@@ -564,7 +567,7 @@ class _CheckInPageState extends State<CheckInPage>
                       padding: const EdgeInsets.only(top: 12.0),
                       child: Semantics(
                         button: true,
-                        label: 'Dismiss check-in',
+                        label: context.l10n.checkInDismiss,
                         child: IconButton(
                           onPressed: widget.onClose,
                           icon: Icon(

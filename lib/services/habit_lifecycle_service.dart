@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/user_preferences.dart';
 import '../widgets/burst_undo_controller.dart';
 import '../widgets/sync_sheet.dart';
@@ -125,6 +126,7 @@ class HabitLifecycleService {
     required User user,
     void Function(String message)? onMessage,
   }) async {
+    final l10n = context.l10n;
     UserPreferences prefs;
     try {
       prefs = await preferencesService.fetchPreferences(user.uid);
@@ -144,20 +146,19 @@ class HabitLifecycleService {
         );
       } catch (e, st) {
         ErrorLogger.log(e, st);
-        onMessage?.call(
-          "Couldn't save your choice. We'll ask again next time.",
-        );
+        onMessage?.call(l10n.habitLifecycleSaveChoiceFailed);
       }
-      if (linked) return _recordHabitForToday(user, onMessage);
+      if (linked) return _recordHabitForToday(user, l10n, onMessage);
       return false;
     } else if (prefs.autoMarkPlanRead) {
-      return _recordHabitForToday(user, onMessage);
+      return _recordHabitForToday(user, l10n, onMessage);
     }
     return false;
   }
 
   Future<bool> _recordHabitForToday(
     User user,
+    AppLocalizations l10n,
     void Function(String message)? onMessage,
   ) async {
     try {
@@ -165,9 +166,7 @@ class HabitLifecycleService {
       return true;
     } catch (e, st) {
       ErrorLogger.log(e, st);
-      onMessage?.call(
-        "Saved your reading, but couldn't mark you as showing up today.",
-      );
+      onMessage?.call(l10n.habitLifecycleShowUpFailed);
       return false;
     }
   }

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/skeleton.dart';
@@ -205,7 +206,7 @@ class SettingsPageState extends State<SettingsPage> {
           _prefs = oldPrefs;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to update preference')),
+          SnackBar(content: Text(context.l10n.settingsUpdatePreferenceFailed)),
         );
       }
     }
@@ -232,7 +233,7 @@ class SettingsPageState extends State<SettingsPage> {
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to update preferences')),
+          SnackBar(content: Text(context.l10n.settingsUpdatePreferencesFailed)),
         );
       }
     }
@@ -293,7 +294,8 @@ class SettingsPageState extends State<SettingsPage> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Sign in cancelled')));
+          ).showSnackBar(
+              SnackBar(content: Text(context.l10n.authSelectionCancelled)));
         }
       } else {
         if (kDebugMode) {
@@ -303,7 +305,8 @@ class SettingsPageState extends State<SettingsPage> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+          ).showSnackBar(
+              SnackBar(content: Text(context.l10n.accountSomethingWentWrong)));
         }
       }
     } finally {
@@ -346,7 +349,8 @@ class SettingsPageState extends State<SettingsPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+        ).showSnackBar(
+            SnackBar(content: Text(context.l10n.accountSomethingWentWrong)));
       }
     } finally {
       if (mounted) {
@@ -410,20 +414,17 @@ class SettingsPageState extends State<SettingsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete account?'),
-        content: const Text(
-          'This action is permanent. It will permanently delete all your reading data, '
-          'reflections, streaks, and remove you from any reading groups. This cannot be undone.',
-        ),
+        title: Text(context.l10n.settingsDeleteDialogTitle),
+        content: Text(context.l10n.settingsDeleteDialogBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.accountCancel),
           ),
           FilledButton(
             style: AppButtonStyles.destructiveFilled(context),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.settingsDelete),
           ),
         ],
       ),
@@ -467,7 +468,7 @@ class SettingsPageState extends State<SettingsPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account deleted successfully')),
+          SnackBar(content: Text(context.l10n.settingsAccountDeleted)),
         );
         final page = widget.mainPageBuilder?.call(context) ?? MainPage();
         Navigator.of(context).pushReplacement(animatedPageRoute(page));
@@ -477,15 +478,15 @@ class SettingsPageState extends State<SettingsPage> {
       if (mounted) {
         if (e.code == 'requires-recent-login') {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Please sign out and sign in again before deleting your account for security.',
-              ),
+            SnackBar(
+              content: Text(context.l10n.settingsDeleteRequiresRecentLogin),
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.message ?? 'Failed to delete account')),
+            SnackBar(
+              content: Text(e.message ?? context.l10n.settingsDeleteFailed),
+            ),
           );
         }
       }
@@ -493,7 +494,7 @@ class SettingsPageState extends State<SettingsPage> {
       ErrorLogger.log(e, st);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to delete account')),
+          SnackBar(content: Text(context.l10n.settingsDeleteFailed)),
         );
       }
     }
@@ -534,7 +535,7 @@ class SettingsPageState extends State<SettingsPage> {
             AnimatedActionButton(
               onPressed: _handleSignIn,
               isLoading: _isSigningIn,
-              child: const Text('Sign in with Google'),
+              child: Text(context.l10n.signupSignInWithGoogle),
             ),
             const SizedBox(height: AppSpacing.gap8),
             VibrationButton(
@@ -544,7 +545,7 @@ class SettingsPageState extends State<SettingsPage> {
                   context,
                 ).push(animatedPageRoute(LoginPage(auth: widget.auth)));
               },
-              child: const Text('Email Sign In'),
+              child: Text(context.l10n.settingsEmailSignIn),
             ),
             const SizedBox(height: AppSpacing.gap8),
             VibrationButton(
@@ -556,7 +557,7 @@ class SettingsPageState extends State<SettingsPage> {
                   ),
                 );
               },
-              child: const Text('Email Sign Up'),
+              child: Text(context.l10n.settingsEmailSignUp),
             ),
           ],
         ),
@@ -565,8 +566,8 @@ class SettingsPageState extends State<SettingsPage> {
       final isAnonymous = firebaseUser?.isAnonymous == true;
       final displayName = googleUser?.displayName ??
           (isAnonymous
-              ? 'Guest Reader'
-              : (firebaseUser?.displayName ?? 'No Name'));
+              ? context.l10n.settingsGuestReader
+              : (firebaseUser?.displayName ?? context.l10n.settingsNoName));
       final email = googleUser?.email ?? firebaseUser?.email ?? '';
       final photoUrl = googleUser?.photoUrl;
 
@@ -616,7 +617,7 @@ class SettingsPageState extends State<SettingsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Back up your reading',
+                                  context.l10n.settingsBackUpTitle,
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleLarge
@@ -627,7 +628,7 @@ class SettingsPageState extends State<SettingsPage> {
                                 ),
                                 const SizedBox(height: AppSpacing.gap2),
                                 Text(
-                                  'Guest session',
+                                  context.l10n.settingsGuestSession,
                                   style: Theme.of(context)
                                       .textTheme
                                       .labelSmall
@@ -643,7 +644,7 @@ class SettingsPageState extends State<SettingsPage> {
                       ),
                       const SizedBox(height: AppSpacing.gap12),
                       Text(
-                        'Connect an account to preserve your reading streak across devices and read alongside friends.',
+                        context.l10n.settingsBackUpBody,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                               height: 1.45,
@@ -667,7 +668,7 @@ class SettingsPageState extends State<SettingsPage> {
                               vibrationService: widget.vibrationService,
                             );
                           },
-                          child: const Text('Sign in / Link account'),
+                          child: Text(context.l10n.settingsLinkAccount),
                         ),
                       ),
                     ],
@@ -751,7 +752,7 @@ class SettingsPageState extends State<SettingsPage> {
                               ),
                             )
                           : const Icon(Icons.logout, size: 18),
-                      label: const Text('Sign out'),
+                      label: Text(context.l10n.settingsSignOut),
                     ),
                   ],
                 ),
@@ -760,7 +761,7 @@ class SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: AppSpacing.gap24),
 
             // App settings
-            _sectionTitle(context, 'App settings'),
+            _sectionTitle(context, context.l10n.settingsAppSection),
             const SizedBox(height: AppSpacing.gap12),
             CommonStyles.buildBorderedCard(
               context: context,
@@ -773,10 +774,8 @@ class SettingsPageState extends State<SettingsPage> {
                       showAvatar: false,
                     ),
                     child: SwitchListTile(
-                      title: const Text('Reading counts as showing up'),
-                      subtitle: const Text(
-                        'When you finish a reading from a plan, it also counts as showing up for the day. Marking "I read today" on its own never moves a plan.',
-                      ),
+                      title: Text(context.l10n.settingsAutoMarkTitle),
+                      subtitle: Text(context.l10n.settingsAutoMarkBody),
                       value: _prefs.autoMarkPlanRead,
                       onChanged: _updatePreference,
                       activeThumbColor: colorScheme.primary,
@@ -792,7 +791,7 @@ class SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: AppSpacing.gap24),
 
             // Notifications
-            _sectionTitle(context, 'Notifications'),
+            _sectionTitle(context, context.l10n.settingsNotificationsSection),
             const SizedBox(height: AppSpacing.gap12),
             CommonStyles.buildBorderedCard(
               context: context,
@@ -802,11 +801,13 @@ class SettingsPageState extends State<SettingsPage> {
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.hPadding,
                     ),
-                    title: const Text('Daily reminder'),
+                    title: Text(context.l10n.settingsDailyReminder),
                     subtitle: Text(
                       _reminderEnabled
-                          ? 'A gentle nudge at ${_reminderTime.format(context)}'
-                          : 'Get a gentle nudge to read each day',
+                          ? context.l10n.settingsReminderAt(
+                              _reminderTime.format(context),
+                            )
+                          : context.l10n.settingsReminderOff,
                     ),
                     value: _reminderEnabled,
                     onChanged: _toggleReminder,
@@ -822,7 +823,7 @@ class SettingsPageState extends State<SettingsPage> {
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.hPadding,
                       ),
-                      title: const Text('Time'),
+                      title: Text(context.l10n.settingsTime),
                       trailing: Text(
                         _reminderTime.format(context),
                         style: Theme.of(context).textTheme.bodyMedium,
@@ -840,7 +841,7 @@ class SettingsPageState extends State<SettingsPage> {
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.hPadding,
                     ),
-                    title: const Text('Amens'),
+                    title: Text(context.l10n.settingsAmens),
                     value: _notifPrefs[NotificationType.amen],
                     onChanged: (v) =>
                         _toggleNotifPref(NotificationType.amen, v),
@@ -855,7 +856,7 @@ class SettingsPageState extends State<SettingsPage> {
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.hPadding,
                     ),
-                    title: const Text('Nudges'),
+                    title: Text(context.l10n.settingsNudges),
                     value: _notifPrefs[NotificationType.nudge],
                     onChanged: (v) =>
                         _toggleNotifPref(NotificationType.nudge, v),
@@ -866,7 +867,7 @@ class SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: AppSpacing.gap24),
 
             // Privacy, terms and support
-            _sectionTitle(context, 'Privacy & support'),
+            _sectionTitle(context, context.l10n.settingsPrivacySection),
             const SizedBox(height: AppSpacing.gap12),
             CommonStyles.buildBorderedCard(
               context: context,
@@ -874,10 +875,8 @@ class SettingsPageState extends State<SettingsPage> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.privacy_tip_outlined),
-                    title: const Text('Privacy Policy'),
-                    subtitle: const Text(
-                      'How we collect, use, and protect your data',
-                    ),
+                    title: Text(context.l10n.signupPrivacyPolicy),
+                    subtitle: Text(context.l10n.settingsPrivacySubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.hPadding,
@@ -892,8 +891,8 @@ class SettingsPageState extends State<SettingsPage> {
                   ),
                   ListTile(
                     leading: const Icon(Icons.description_outlined),
-                    title: const Text('Terms of Service'),
-                    subtitle: const Text('Rules for using Bible Read'),
+                    title: Text(context.l10n.signupTermsOfService),
+                    subtitle: Text(context.l10n.settingsTermsSubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.hPadding,
@@ -908,10 +907,8 @@ class SettingsPageState extends State<SettingsPage> {
                   ),
                   ListTile(
                     leading: const Icon(Icons.rule_folder_outlined),
-                    title: const Text('Your privacy choices'),
-                    subtitle: const Text(
-                      'Access, correct, or delete your personal data',
-                    ),
+                    title: Text(context.l10n.settingsPrivacyChoices),
+                    subtitle: Text(context.l10n.settingsPrivacyChoicesSubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.hPadding,
@@ -926,8 +923,8 @@ class SettingsPageState extends State<SettingsPage> {
                   ),
                   ListTile(
                     leading: const Icon(Icons.help_outline),
-                    title: const Text('Support'),
-                    subtitle: const Text('FAQs and contact'),
+                    title: Text(context.l10n.settingsSupport),
+                    subtitle: Text(context.l10n.settingsSupportSubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.hPadding,
@@ -940,7 +937,7 @@ class SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: AppSpacing.gap24),
 
             // Account / Danger zone
-            _sectionTitle(context, 'Account'),
+            _sectionTitle(context, context.l10n.settingsAccountSection),
             const SizedBox(height: AppSpacing.gap12),
             CommonStyles.buildBorderedCard(
               context: context,
@@ -950,12 +947,10 @@ class SettingsPageState extends State<SettingsPage> {
                   color: colorScheme.error,
                 ),
                 title: Text(
-                  'Delete account',
+                  context.l10n.settingsDeleteAccount,
                   style: TextStyle(color: colorScheme.error),
                 ),
-                subtitle: const Text(
-                  'Permanently remove your account and all reading data',
-                ),
+                subtitle: Text(context.l10n.settingsDeleteAccountSubtitle),
                 trailing: const Icon(Icons.chevron_right),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.hPadding,
@@ -987,7 +982,7 @@ class SettingsPageState extends State<SettingsPage> {
           child: Column(
             children: [
               SubHeader(
-                title: 'Settings',
+                title: context.l10n.appMenuSettings,
                 onBack: () => Navigator.of(context).maybePop(),
               ),
               Expanded(

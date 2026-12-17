@@ -5,9 +5,14 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 
 import '../models/circle_member.dart';
 import '../models/group.dart';
+import '../models/read_through.dart';
 import '../services/circle_service.dart';
 import '../services/error_logger.dart';
 import '../services/feed_service.dart';
@@ -27,11 +32,13 @@ import '../widgets/skeleton_loader.dart';
 import 'group_members_page.dart';
 import 'share_code_page.dart';
 
-String _readingLabel(Group group) {
+String _readingLabel(BuildContext context, Group group) {
+  final l10n = context.l10n;
   final books = group.planConfig?.books ?? const <String>[];
-  if (books.isEmpty) return 'Bible reading plan';
-  if (books.length == 1) return 'Reading ${books.first}';
-  return 'Reading ${books.first} +${books.length - 1} more';
+  if (books.isEmpty) return l10n.communityReadingPlanDefault;
+  final first = context.bibleRef(books.first);
+  if (books.length == 1) return l10n.communityReadingBook(first);
+  return l10n.communityReadingBookMore(first, books.length - 1);
 }
 
 /// The Circle tab is the Feed: a status row of everyone the
@@ -171,10 +178,11 @@ class _CommunityPageState extends State<CommunityPage>
                           firestore: widget.firestore,
                           vibrationService: widget.vibrationService,
                           dateProvider: widget.dateProvider,
-                          eyebrow: selected?.name ?? 'Together',
-                          title: 'Circle',
+                          eyebrow:
+                              selected?.name ?? context.l10n.communityEyebrow,
+                          title: context.l10n.communityTitle,
                           action: AppHeaderAction(
-                            label: 'Invite',
+                            label: context.l10n.communityInviteAction,
                             onPressed: () =>
                                 _openInvite(groups ?? const <Group>[]),
                           ),
@@ -283,7 +291,7 @@ class _GroupFilterChips extends StatelessWidget {
         padding: AppSpacing.horizontal,
         children: [
           buildChip(
-            label: 'Everyone',
+            label: context.l10n.communityFilterEveryone,
             selected: selectedId == null,
             onTap: () => onSelected(null),
           ),
@@ -381,8 +389,8 @@ class _CircleFeedState extends State<_CircleFeed> {
       setState(() => _amenOverrides.remove(update.key));
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(was
-            ? 'Couldn\'t remove your Amen. Please try again.'
-            : 'Couldn\'t send your Amen. Please try again.'),
+            ? context.l10n.communityAmenRemoveError
+            : context.l10n.communityAmenSendError),
       ));
       return;
     }
@@ -451,6 +459,8 @@ class _CircleFeedState extends State<_CircleFeed> {
             circle: circle,
             groupIds: selectedGroupIds,
             today: today,
+            youName: context.l10n.communityYou,
+            someoneName: context.l10n.feedServiceSomeone,
           );
           // Optimistic overrides retire once the source agrees.
           for (final day in days) {
@@ -538,7 +548,10 @@ class _CircleFeedState extends State<_CircleFeed> {
         if (m.groupIds.any(selectedGroupIds.contains))
           _StatusPerson(
             uid: m.uid,
-            name: (m.name ?? 'Reader').trim().split(' ').first,
+            name: (m.name ?? context.l10n.communityReaderFallback)
+                .trim()
+                .split(' ')
+                .first,
             photoUrl: m.photoUrl,
             shownUp: marks.containsKey(m.uid),
           ),
@@ -550,7 +563,7 @@ class _CircleFeedState extends State<_CircleFeed> {
     return [
       _StatusPerson(
         uid: user.uid,
-        name: 'You',
+        name: context.l10n.communityYou,
         photoUrl: user.photoURL,
         shownUp: selfShownUp,
         isMe: true,
@@ -610,11 +623,11 @@ class _StatusRow extends StatelessWidget {
               padding: const EdgeInsets.only(right: AppSpacing.gap12),
               child: Semantics(
                 button: !p.isMe,
-                label: p.isMe
-                    ? '${p.name}, ${p.shownUp ? 'shown up today' : 'not yet today'}'
-                    : p.shownUp
-                        ? '${p.name}, shown up today'
-                        : '${p.name}, not yet today. Nudge',
+                label: p.shownUp
+                    ? context.l10n.communityStatusShownUp(p.name)
+                    : p.isMe
+                        ? context.l10n.communityStatusNotYet(p.name)
+                        : context.l10n.communityStatusNotYetNudge(p.name),
                 excludeSemantics: true,
                 child: InkWell(
                   onTap: p.isMe || p.shownUp ? null : () => onNudge(p),
@@ -767,36 +780,13 @@ class _FeedList extends StatelessWidget {
     required this.onAmen,
   });
 
-  static const _weekdays = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  String _heading(FeedDay day) {
+  String _heading(BuildContext context, FeedDay day) {
+    final l10n = context.l10n;
     final keys = FeedService.dateKeysFor(today);
-    if (day.dateKey == keys[0]) return 'TODAY';
-    if (day.dateKey == keys[1]) return 'YESTERDAY';
-    final d = day.date;
-    return '${_weekdays[d.weekday - 1]}, ${_months[d.month - 1]} ${d.day}'
+    if (day.dateKey == keys[0]) return l10n.communityFeedToday;
+    if (day.dateKey == keys[1]) return l10n.communityFeedYesterday;
+    return DateFormat(l10n.communityFeedDayFormat, _localeName(context))
+        .format(day.date)
         .toUpperCase();
   }
 
@@ -817,13 +807,13 @@ class _FeedList extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  'No updates yet today',
+                  context.l10n.communityFeedEmptyTitle,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: AppSpacing.gap4),
                 Text(
-                  'When someone in your Circle reads, it shows up here.',
+                  context.l10n.communityFeedEmptyBody,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
@@ -837,7 +827,7 @@ class _FeedList extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(AppSpacing.hPadding,
                 AppSpacing.gap16, AppSpacing.hPadding, AppSpacing.gap8),
             child: Text(
-              _heading(day),
+              _heading(context, day),
               style: AppTextStyles.caption(context).copyWith(
                 color: colorScheme.outline,
               ),
@@ -858,7 +848,7 @@ class _FeedList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.gap24),
             child: Text(
-              'That\'s the week',
+              context.l10n.communityFeedEnd,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.outline,
@@ -888,41 +878,63 @@ class _UpdateTile extends StatelessWidget {
     required this.onAmen,
   });
 
-  static String _time(DateTime t) {
-    final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    final minute = t.minute.toString().padLeft(2, '0');
-    return '$hour:$minute ${t.hour < 12 ? 'AM' : 'PM'}';
-  }
+  /// "9:05 AM" in English; the locale's own clock elsewhere.
+  static String _time(DateTime t, String locale) =>
+      DateFormat.jm(locale).format(t).replaceAll('\u202f', ' ');
 
-  String get _headline {
+  String _headline(BuildContext context) {
+    final l10n = context.l10n;
     final name = update.people.first.name;
+    // The reader's own lines have their own keys so the verb agrees with
+    // "you" (Spanish "Leíste", not "Tú leyó").
+    final isMe = update.people.first.isMe;
     switch (update.kind) {
       case FeedUpdateKind.milestone:
-        return '$name finished the ${update.milestone!.scope.label}';
+        return switch (update.milestone!.scope) {
+          ReadThroughScope.oldTestament => isMe
+              ? l10n.communityFeedFinishedOldTestamentMe
+              : l10n.communityFeedFinishedOldTestament(name),
+          ReadThroughScope.newTestament => isMe
+              ? l10n.communityFeedFinishedNewTestamentMe
+              : l10n.communityFeedFinishedNewTestament(name),
+          ReadThroughScope.wholeBible => isMe
+              ? l10n.communityFeedFinishedWholeBibleMe
+              : l10n.communityFeedFinishedWholeBible(name),
+        };
       case FeedUpdateKind.day:
-        return update.reading != null
-            ? '$name read ${update.reading}'
-            : '$name showed up';
+        final reading = update.reading;
+        if (reading != null) {
+          final ref = context.bibleRef(reading);
+          return isMe
+              ? l10n.communityFeedReadMe(ref)
+              : l10n.communityFeedRead(name, ref);
+        }
+        return isMe
+            ? l10n.communityFeedShowedUpMe
+            : l10n.communityFeedShowedUp(name);
       case FeedUpdateKind.grouped:
         final names = [
-          for (final p in update.people) p.isMe ? 'you' : p.name,
+          for (final p in update.people)
+            p.isMe ? l10n.communityFeedYouLower : p.name,
         ];
         final who = names.length > 3
-            ? '${names[0]}, ${names[1]} and ${names.length - 2} others'
+            ? l10n.communityFeedNamesMany(names[0], names[1], names.length - 2)
             : names.length == 2
-                ? '${names[0]} and ${names[1]}'
-                : '${names[0]}, ${names[1]} and ${names[2]}';
-        return '$who read${isToday ? ' today' : ''}';
+                ? l10n.communityFeedNamesTwo(names[0], names[1])
+                : l10n.communityFeedNamesThree(names[0], names[1], names[2]);
+        return isToday
+            ? l10n.communityFeedGroupedReadToday(who)
+            : l10n.communityFeedGroupedRead(who);
     }
   }
 
-  String get _meta {
+  String _meta(BuildContext context) {
     final groups = [
       for (final id in update.groupIds)
         if (groupNames[id] != null) groupNames[id]!,
     ]..sort();
     return [
-      if (update.time != null) _time(update.time!),
+      if (update.time != null) _time(update.time!, _localeName(context)),
       if (groups.isNotEmpty) groups.join(', '),
     ].join(' · ');
   }
@@ -932,6 +944,7 @@ class _UpdateTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isMilestone = update.kind == FeedUpdateKind.milestone;
+    final meta = _meta(context);
 
     final Widget leading = switch (update.kind) {
       FeedUpdateKind.grouped => _StackedAvatars(people: update.people),
@@ -953,7 +966,7 @@ class _UpdateTile extends StatelessWidget {
             children: [
               if (isMilestone) ...[
                 Text(
-                  'MILESTONE',
+                  context.l10n.communityMilestoneLabel,
                   style: AppTextStyles.caption(context).copyWith(
                     color: colorScheme.onTertiaryContainer,
                   ),
@@ -961,7 +974,7 @@ class _UpdateTile extends StatelessWidget {
                 const SizedBox(height: AppSpacing.gap2),
               ],
               Text(
-                _headline,
+                _headline(context),
                 style: theme.textTheme.bodyLarge?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: isMilestone
@@ -969,10 +982,10 @@ class _UpdateTile extends StatelessWidget {
                       : colorScheme.onSurface,
                 ),
               ),
-              if (_meta.isNotEmpty) ...[
+              if (meta.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.gap2),
                 Text(
-                  _meta,
+                  meta,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: isMilestone
                         ? colorScheme.onTertiaryContainer
@@ -1071,7 +1084,9 @@ class _AmenPill extends StatelessWidget {
     return Semantics(
       button: true,
       selected: amened,
-      label: count > 0 ? 'Amen, $count' : 'Amen',
+      label: count > 0
+          ? context.l10n.communityAmenWithCount(count)
+          : context.l10n.communityAmen,
       excludeSemantics: true,
       child: Material(
         color: amened ? colors.primarySoft : Colors.transparent,
@@ -1097,7 +1112,7 @@ class _AmenPill extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.gap6),
                   Text(
-                    'Amen',
+                    context.l10n.communityAmen,
                     style: theme.textTheme.labelMedium?.copyWith(color: color),
                   ),
                   if (count > 0) ...[
@@ -1233,7 +1248,7 @@ class _InviteSheet extends StatelessWidget {
     showAppSheet<void>(
       context: context,
       builder: (sheetContext) => _SheetBody(
-        title: 'Share which group\'s code?',
+        title: context.l10n.communityShareWhichCode,
         children: [
           for (final group in groups)
             _SheetRow(
@@ -1253,17 +1268,17 @@ class _InviteSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return _SheetBody(
-      title: 'Bring people in',
+      title: context.l10n.communityBringPeopleIn,
       children: [
         if (groups.isNotEmpty)
           _SheetRow(
             icon: Icons.ios_share_rounded,
-            label: 'Share a code',
+            label: context.l10n.communityShareCode,
             onTap: () => onSelected(_shareCode),
           ),
         _SheetRow(
           icon: Icons.vpn_key_outlined,
-          label: 'Have a code?',
+          label: context.l10n.communityHaveCode,
           onTap: () => onSelected((c) => EmptyGroupState.openHaveCode(
                 c,
                 groupService: groupService,
@@ -1273,7 +1288,7 @@ class _InviteSheet extends StatelessWidget {
         ),
         _SheetRow(
           icon: Icons.search_rounded,
-          label: 'Find a group',
+          label: context.l10n.communityFindGroup,
           onTap: () => onSelected((c) => EmptyGroupState.openFindGroup(
                 c,
                 groupService: groupService,
@@ -1283,7 +1298,7 @@ class _InviteSheet extends StatelessWidget {
         ),
         _SheetRow(
           icon: Icons.add_rounded,
-          label: 'Create a group',
+          label: context.l10n.communityCreateGroup,
           onTap: () => onSelected((c) => EmptyGroupState.openCreateGroup(
                 c,
                 firestore: firestore,
@@ -1297,7 +1312,7 @@ class _InviteSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(
                 0, AppSpacing.gap16, 0, AppSpacing.gap4),
             child: Text(
-              'YOUR GROUPS',
+              context.l10n.communityYourGroups,
               style: AppTextStyles.caption(context).copyWith(
                 color: colorScheme.outline,
               ),
@@ -1307,9 +1322,9 @@ class _InviteSheet extends StatelessWidget {
             _SheetRow(
               icon: Icons.groups_outlined,
               label: group.name,
-              detail: '${group.memberCount} '
-                  'member${group.memberCount == 1 ? '' : 's'} · '
-                  '${_readingLabel(group)}',
+              detail:
+                  '${context.l10n.communityMemberCount(group.memberCount)} · '
+                  '${_readingLabel(context, group)}',
               trailing: true,
               onTap: () => onSelected((c) {
                 vibrationService.lightImpact();
@@ -1409,3 +1424,7 @@ class _SheetRow extends StatelessWidget {
     );
   }
 }
+
+/// The locale for intl date formats; English when none is in the tree.
+String _localeName(BuildContext context) =>
+    Localizations.maybeLocaleOf(context)?.toString() ?? 'en';

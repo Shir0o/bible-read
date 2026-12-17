@@ -16,6 +16,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firebase_options.dart';
+import 'l10n/l10n.dart';
 import 'services/account_deletion_service.dart';
 import 'services/error_logger.dart';
 import 'services/google_sign_in_factory.dart';
@@ -329,13 +330,13 @@ Future<void> _setupMessaging() async {
             id: notification.hashCode,
             title: notification.title,
             body: notification.body,
-            notificationDetails: const NotificationDetails(
+            notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails(
                 'default_channel',
-                'Notifications',
+                deviceL10n().mainNotificationChannelName,
                 importance: Importance.defaultImportance,
               ),
-              iOS: DarwinNotificationDetails(),
+              iOS: const DarwinNotificationDetails(),
             ),
             payload: payload,
           );
@@ -395,7 +396,9 @@ class MyApp extends StatelessWidget {
     const darkScheme = AppTheme.designDarkScheme;
 
     return MaterialApp(
-      title: 'Bible Reading Challenge',
+      onGenerateTitle: (context) => context.l10n.appTitle,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.appTheme(lightScheme),
       darkTheme: AppTheme.appTheme(darkScheme),
       themeMode: ThemeMode.system,

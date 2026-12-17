@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// Coalesces rapid mark-as-read actions into a single undoable burst (ADR-0005).
@@ -63,13 +64,13 @@ class BurstUndoController {
           duration: const Duration(minutes: 1),
           content: ValueListenableBuilder<int>(
             valueListenable: _count,
-            builder: (context, count, _) => Text(
-              count == 1
-                  ? 'Reading marked as read'
-                  : '$count readings marked as read',
-            ),
+            builder: (context, count, _) =>
+                Text(context.l10n.burstUndoReadingsMarked(count)),
           ),
-          action: SnackBarAction(label: 'Undo', onPressed: _undoAll),
+          action: SnackBarAction(
+            label: context.l10n.burstUndoUndo,
+            onPressed: _undoAll,
+          ),
         ),
       );
       _controller = controller;

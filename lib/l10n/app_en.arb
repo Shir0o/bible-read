@@ -1,0 +1,3372 @@
+{
+  "@@locale": "en",
+  "appTitle": "Bible Reading Challenge",
+  "@appTitle": {
+    "description": "App title shown by the OS task switcher."
+  },
+  "planDayListDayLabel": "DAY {day}",
+  "@planDayListDayLabel": {
+    "description": "Eyebrow above a plan day row.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planDayListSetTag": "SET",
+  "@planDayListSetTag": {
+    "description": "Tag on a day whose chapter count the reader set by hand."
+  },
+  "planDayListFewerOnDay": "One chapter fewer on day {day}",
+  "@planDayListFewerOnDay": {
+    "description": "Accessibility label for a day row decrement button.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planDayListMoreOnDay": "One chapter more on day {day}",
+  "@planDayListMoreOnDay": {
+    "description": "Accessibility label for a day row increment button.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleItemTileEdit": "Edit",
+  "@scheduleItemTileEdit": {
+    "description": "Tooltip for editing a schedule day."
+  },
+  "scheduleItemTileDelete": "Delete",
+  "@scheduleItemTileDelete": {
+    "description": "Tooltip for deleting a schedule day."
+  },
+  "rebuildConfirmTitle": "Rebuild the schedule?",
+  "@rebuildConfirmTitle": {
+    "description": "Title of the dialog confirming a group schedule rebuild."
+  },
+  "rebuildConfirmProgressKept": "Everything the group has already read stays marked — Jeremiah 3 will still be ticked wherever it lands.",
+  "@rebuildConfirmProgressKept": {
+    "description": "Reassurance in the rebuild dialog."
+  },
+  "rebuildConfirmCancel": "Cancel",
+  "@rebuildConfirmCancel": {
+    "description": "Cancel button."
+  },
+  "rebuildConfirmAccept": "Rebuild",
+  "@rebuildConfirmAccept": {
+    "description": "Confirm button that rebuilds the schedule."
+  },
+  "rebuildConfirmChapterOne": "chapter 1",
+  "@rebuildConfirmChapterOne": {
+    "description": "Where a plan starts when no start reference is set."
+  },
+  "rebuildConfirmLeadIn": "The plan will start at {start} and run {days} days.",
+  "@rebuildConfirmLeadIn": {
+    "description": "Rebuild dialog lead-in. start is a reading reference.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "rebuildConfirmLeadInFinishing": "The plan will start at {start} and run {days} days, finishing {finish}.",
+  "@rebuildConfirmLeadInFinishing": {
+    "description": "Rebuild dialog lead-in with the finish date (e.g. Sep 1).",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "finish": {
+        "type": "String"
+      }
+    }
+  },
+  "rebuildConfirmOneBookLeaving": "{count} chapters of {book} leave the plan.",
+  "@rebuildConfirmOneBookLeaving": {
+    "description": "One book losing chapters from the plan.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "rebuildConfirmBookChapters": "{count} of {book}",
+  "@rebuildConfirmBookChapters": {
+    "description": "List item: chapters of one book leaving the plan.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "rebuildConfirmBooksLeaving": "{items} and {last} leave the plan.",
+  "@rebuildConfirmBooksLeaving": {
+    "description": "Several books losing chapters; items is a comma-separated list.",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "rebuildConfirmChaptersLeaving": "{count, plural, =1{1 chapter the group had already read will no longer count.} other{{count} chapters the group had already read will no longer count.}}",
+  "@rebuildConfirmChaptersLeaving": {
+    "description": "Read chapters that no longer count after a rebuild.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "schedulePreviewOneReading": "1 reading",
+  "@schedulePreviewOneReading": {
+    "description": "Pace text when a plan has a single reading."
+  },
+  "schedulePreviewReadingCount": "{count} readings",
+  "@schedulePreviewReadingCount": {
+    "description": "Number of readings in a plan.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "schedulePreviewPerWeek": "{count, plural, =1{~1 reading/week} other{~{count} readings/week}}",
+  "@schedulePreviewPerWeek": {
+    "description": "Estimated pace.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "schedulePreviewEarlierHidden": "{count} earlier",
+  "@schedulePreviewEarlierHidden": {
+    "description": "Readings hidden above the preview window.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "schedulePreviewLaterHidden": "{count} more",
+  "@schedulePreviewLaterHidden": {
+    "description": "Readings hidden below the preview window.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "schedulePreviewViewFull": "View full schedule",
+  "@schedulePreviewViewFull": {
+    "description": "Button opening the full schedule."
+  },
+  "schedulePreviewOnTrack": "On track",
+  "@schedulePreviewOnTrack": {
+    "description": "Status when caught up."
+  },
+  "schedulePreviewToRevisit": "{count, plural, =1{1 reading to revisit} other{{count} readings to revisit}}",
+  "@schedulePreviewToRevisit": {
+    "description": "Missed readings, gently worded.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "schedulePreviewSummary": "{count} readings · {pace}",
+  "@schedulePreviewSummary": {
+    "description": "Preview header: reading count and pace.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "pace": {
+        "type": "String"
+      }
+    }
+  },
+  "schedulePreviewDateRange": "{start} – {end}, {year}",
+  "@schedulePreviewDateRange": {
+    "description": "Date range of the plan, e.g. Sep 1 – Dec 31, 2026.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleViewPaceWeekly": "{count, plural, =1{1 reading each week} other{{count} readings each week}}",
+  "@scheduleViewPaceWeekly": {
+    "description": "Pace for weekly plans.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleViewPaceDaily": "{count, plural, =1{1 reading a day} other{{count} readings a day}}",
+  "@scheduleViewPaceDaily": {
+    "description": "Pace for daily plans.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleViewToday": "Today",
+  "@scheduleViewToday": {
+    "description": "Label for the current reading when it is today."
+  },
+  "scheduleViewThisWeek": "This week",
+  "@scheduleViewThisWeek": {
+    "description": "Label for the current reading in weekly plans."
+  },
+  "scheduleViewCurrent": "Current",
+  "@scheduleViewCurrent": {
+    "description": "Label for the current reading."
+  },
+  "scheduleViewJumpToToday": "Jump to today",
+  "@scheduleViewJumpToToday": {
+    "description": "Button scrolling to today's reading."
+  },
+  "scheduleViewJumpToCurrent": "Jump to current",
+  "@scheduleViewJumpToCurrent": {
+    "description": "Button scrolling to the current reading."
+  },
+  "scheduleViewScrollToTop": "Scroll to top",
+  "@scheduleViewScrollToTop": {
+    "description": "Tooltip of the scroll-to-top button."
+  },
+  "scheduleViewProgress": "{done} of {total} read",
+  "@scheduleViewProgress": {
+    "description": "Readings done out of total.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleViewCatchUpTitle": "Catch up at your own pace",
+  "@scheduleViewCatchUpTitle": {
+    "description": "Catch-up tray title."
+  },
+  "scheduleViewCatchUpBody": "These are still here whenever you're ready — in any order, no rush.",
+  "@scheduleViewCatchUpBody": {
+    "description": "Catch-up tray body."
+  },
+  "scheduleViewToRevisit": "{count, plural, =1{1 reading to revisit} other{{count} readings to revisit}}",
+  "@scheduleViewToRevisit": {
+    "description": "Missed readings note.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleViewCatchUpHint": "Tap any day below to mark it read — in any order.",
+  "@scheduleViewCatchUpHint": {
+    "description": "Hint under the missed readings note."
+  },
+  "scheduleViewJump": "Jump",
+  "@scheduleViewJump": {
+    "description": "Chip scrolling to the first missed reading."
+  },
+  "scheduleViewInStep": "You're in step with your group.",
+  "@scheduleViewInStep": {
+    "description": "Shown when the reader is caught up with the group."
+  },
+  "scheduleViewFullSchedule": "Full schedule",
+  "@scheduleViewFullSchedule": {
+    "description": "Heading of the full schedule list."
+  },
+  "scheduleViewTapToMark": "Tap a day to mark it",
+  "@scheduleViewTapToMark": {
+    "description": "Hint beside the full schedule heading."
+  },
+  "scheduleViewEmpty": "Choose books to generate a schedule.",
+  "@scheduleViewEmpty": {
+    "description": "Empty schedule state."
+  },
+  "scheduleViewMarkMonth": "Mark month",
+  "@scheduleViewMarkMonth": {
+    "description": "Marks a month's readings as read."
+  },
+  "scheduleViewWithGroupCaption": "{label} · WITH GROUP",
+  "@scheduleViewWithGroupCaption": {
+    "description": "Caption on the current row in a group plan; label is already uppercase.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleViewToRevisitCaption": "TO REVISIT",
+  "@scheduleViewToRevisitCaption": {
+    "description": "Caption on a missed row."
+  },
+  "scheduleViewReadCaption": "Read",
+  "@scheduleViewReadCaption": {
+    "description": "Caption on a completed row."
+  },
+  "bookPickerTitle": "Choose books",
+  "@bookPickerTitle": {
+    "description": "Book picker title."
+  },
+  "bookPickerClear": "Clear",
+  "@bookPickerClear": {
+    "description": "Clears the picked books."
+  },
+  "bookPickerClose": "Close",
+  "@bookPickerClose": {
+    "description": "Tooltip closing the book picker."
+  },
+  "bookPickerSearchHint": "Find a book",
+  "@bookPickerSearchHint": {
+    "description": "Search field hint."
+  },
+  "bookPickerSectionLaw": "The Law",
+  "@bookPickerSectionLaw": {
+    "description": "Book category."
+  },
+  "bookPickerSectionHistory": "History",
+  "@bookPickerSectionHistory": {
+    "description": "Book category."
+  },
+  "bookPickerSectionPoetry": "Poetry",
+  "@bookPickerSectionPoetry": {
+    "description": "Book category."
+  },
+  "bookPickerSectionProphets": "Prophets",
+  "@bookPickerSectionProphets": {
+    "description": "Book category."
+  },
+  "bookPickerSectionGospelsActs": "Gospels and Acts",
+  "@bookPickerSectionGospelsActs": {
+    "description": "Book category."
+  },
+  "bookPickerSectionPaulsLetters": "Paul's letters",
+  "@bookPickerSectionPaulsLetters": {
+    "description": "Book category and quick set."
+  },
+  "bookPickerSectionOtherLetters": "Other letters and Revelation",
+  "@bookPickerSectionOtherLetters": {
+    "description": "Book category."
+  },
+  "bookPickerSetOldTestament": "Old Testament",
+  "@bookPickerSetOldTestament": {
+    "description": "Quick set of books."
+  },
+  "bookPickerSetNewTestament": "New Testament",
+  "@bookPickerSetNewTestament": {
+    "description": "Quick set of books."
+  },
+  "bookPickerSetGospels": "Gospels",
+  "@bookPickerSetGospels": {
+    "description": "Quick set of books."
+  },
+  "bookPickerBookCount": "{count, plural, =1{1 book} other{{count} books}}",
+  "@bookPickerBookCount": {
+    "description": "Number of books picked.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookPickerChapterCount": "{count, plural, =1{1 chapter} other{{count} chapters}}",
+  "@bookPickerChapterCount": {
+    "description": "Number of chapters.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookPickerSelectionSummary": "{books} · {chapters}",
+  "@bookPickerSelectionSummary": {
+    "description": "Picked books and chapters, e.g. 5 books · 139 chapters.",
+    "placeholders": {
+      "books": {
+        "type": "String"
+      },
+      "chapters": {
+        "type": "String"
+      }
+    }
+  },
+  "bookPickerBibleOrder": "Read in Bible order",
+  "@bookPickerBibleOrder": {
+    "description": "Note under the selection summary."
+  },
+  "bookPickerDone": "Done",
+  "@bookPickerDone": {
+    "description": "Confirms the picked books."
+  },
+  "bookPickerRemoveAll": "Remove all",
+  "@bookPickerRemoveAll": {
+    "description": "Removes a section's books."
+  },
+  "bookPickerAddAll": "Add all",
+  "@bookPickerAddAll": {
+    "description": "Adds a section's books."
+  },
+  "createPlanNameGroupPrompt": "Please name your group.",
+  "@createPlanNameGroupPrompt": {
+    "description": "Snackbar when the group name is empty."
+  },
+  "createPlanEnterTitlePrompt": "Please enter a plan title.",
+  "@createPlanEnterTitlePrompt": {
+    "description": "Snackbar when the plan title is empty."
+  },
+  "createPlanErrorSaving": "Error saving plan: {error}",
+  "@createPlanErrorSaving": {
+    "description": "Snackbar when saving fails.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "createPlanErrorCreating": "Error creating plan: {error}",
+  "@createPlanErrorCreating": {
+    "description": "Snackbar when creating fails.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "createPlanFullScheduleTitle": "Full Schedule",
+  "@createPlanFullScheduleTitle": {
+    "description": "Title of the full schedule sheet."
+  },
+  "createPlanPreviewTitle": "Preview",
+  "@createPlanPreviewTitle": {
+    "description": "Placeholder plan title in the live preview."
+  },
+  "createPlanStartToday": "Today, {date}",
+  "@createPlanStartToday": {
+    "description": "Start date when it is today; date like Sep 1.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "createPlanEditTitle": "Edit plan",
+  "@createPlanEditTitle": {
+    "description": "Header when editing a plan."
+  },
+  "createPlanNewTitle": "New plan",
+  "@createPlanNewTitle": {
+    "description": "Header when creating a plan."
+  },
+  "createPlanSectionAudience": "Who's reading",
+  "@createPlanSectionAudience": {
+    "description": "Form section title."
+  },
+  "createPlanSectionName": "Name",
+  "@createPlanSectionName": {
+    "description": "Form section title."
+  },
+  "createPlanSectionWhatToRead": "What to read",
+  "@createPlanSectionWhatToRead": {
+    "description": "Form section title."
+  },
+  "createPlanSectionPace": "Pace",
+  "@createPlanSectionPace": {
+    "description": "Form section title."
+  },
+  "createPlanSectionDayOne": "Day one",
+  "@createPlanSectionDayOne": {
+    "description": "Form section title."
+  },
+  "createPlanSaveChanges": "Save changes",
+  "@createPlanSaveChanges": {
+    "description": "Submit button when editing."
+  },
+  "createPlanStartGroupPlan": "Start group plan",
+  "@createPlanStartGroupPlan": {
+    "description": "Submit button for a group plan."
+  },
+  "createPlanStartPlan": "Start plan",
+  "@createPlanStartPlan": {
+    "description": "Submit button for a solo plan."
+  },
+  "createPlanJustYou": "Just you",
+  "@createPlanJustYou": {
+    "description": "Audience option."
+  },
+  "createPlanJustYouSubtitle": "Your own pace and progress",
+  "@createPlanJustYouSubtitle": {
+    "description": "Audience option subtitle."
+  },
+  "createPlanWithGroup": "With a group",
+  "@createPlanWithGroup": {
+    "description": "Audience option."
+  },
+  "createPlanWithGroupSubtitle": "One shared schedule for everyone",
+  "@createPlanWithGroupSubtitle": {
+    "description": "Audience option subtitle."
+  },
+  "createPlanInviteNote": "After you start, you'll get a link and code to invite people.",
+  "@createPlanInviteNote": {
+    "description": "Note under the group option."
+  },
+  "createPlanGroupNameHint": "e.g., Thursday morning group",
+  "@createPlanGroupNameHint": {
+    "description": "Name field hint for a group."
+  },
+  "createPlanTitleHint": "e.g., Daily Walk",
+  "@createPlanTitleHint": {
+    "description": "Name field hint for a plan."
+  },
+  "createPlanGroupNameHelper": "Members see this as the group's name.",
+  "@createPlanGroupNameHelper": {
+    "description": "Helper under the group name field."
+  },
+  "createPlanInOrder": "In order",
+  "@createPlanInOrder": {
+    "description": "Reading method."
+  },
+  "createPlanInOrderSubtitle": "Genesis to Revelation",
+  "@createPlanInOrderSubtitle": {
+    "description": "Reading method subtitle."
+  },
+  "createPlanBalanced": "Balanced",
+  "@createPlanBalanced": {
+    "description": "Reading method."
+  },
+  "createPlanBalancedSubtitle": "Old and New Testament each day",
+  "@createPlanBalancedSubtitle": {
+    "description": "Reading method subtitle."
+  },
+  "createPlanThreeOneNew": "3 in Old, 1 in New",
+  "@createPlanThreeOneNew": {
+    "description": "Reading method."
+  },
+  "createPlanThreeOneNewSubtitle": "A fixed daily distribution",
+  "@createPlanThreeOneNewSubtitle": {
+    "description": "Reading method subtitle."
+  },
+  "createPlanOldTestament": "Old Testament",
+  "@createPlanOldTestament": {
+    "description": "Reading method."
+  },
+  "createPlanOldTestamentSubtitle": "Genesis to Malachi",
+  "@createPlanOldTestamentSubtitle": {
+    "description": "Reading method subtitle."
+  },
+  "createPlanNewTestament": "New Testament",
+  "@createPlanNewTestament": {
+    "description": "Reading method."
+  },
+  "createPlanNewTestamentSubtitle": "Matthew to Revelation",
+  "@createPlanNewTestamentSubtitle": {
+    "description": "Reading method subtitle."
+  },
+  "createPlanChooseBooks": "Choose books",
+  "@createPlanChooseBooks": {
+    "description": "Reading method."
+  },
+  "createPlanChooseBooksSubtitle": "Pick exactly what to read",
+  "@createPlanChooseBooksSubtitle": {
+    "description": "Reading method subtitle."
+  },
+  "createPlanBookCount": "{count, plural, =1{1 book} other{{count} books}}",
+  "@createPlanBookCount": {
+    "description": "Number of chosen books.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "createPlanChaptersScheduled": "{count, plural, =1{1 chapter scheduled} other{{count} chapters scheduled}}",
+  "@createPlanChaptersScheduled": {
+    "description": "Number of chapters scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "createPlanBooksSummary": "{books} · {chapters}",
+  "@createPlanBooksSummary": {
+    "description": "Chosen books summary.",
+    "placeholders": {
+      "books": {
+        "type": "String"
+      },
+      "chapters": {
+        "type": "String"
+      }
+    }
+  },
+  "createPlanChangeBooks": "Change books",
+  "@createPlanChangeBooks": {
+    "description": "Reopens the book picker."
+  },
+  "createPlanPaceBy": "Pace by",
+  "@createPlanPaceBy": {
+    "description": "Label above the pace options."
+  },
+  "createPlanLength": "Length",
+  "@createPlanLength": {
+    "description": "Pace option and row label."
+  },
+  "createPlanChaptersADay": "Chapters a day",
+  "@createPlanChaptersADay": {
+    "description": "Pace option."
+  },
+  "createPlanOneChapterFewer": "One chapter fewer",
+  "@createPlanOneChapterFewer": {
+    "description": "Accessibility label."
+  },
+  "createPlanOneChapterMore": "One chapter more",
+  "@createPlanOneChapterMore": {
+    "description": "Accessibility label."
+  },
+  "createPlanLengthDays": "{count} days",
+  "@createPlanLengthDays": {
+    "description": "Plan length value.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "createPlanShorter": "Shorter",
+  "@createPlanShorter": {
+    "description": "Accessibility label."
+  },
+  "createPlanLonger": "Longer",
+  "@createPlanLonger": {
+    "description": "Accessibility label."
+  },
+  "createPlanFixedScheduleNote": "To complete this schedule in one year, you must read three OT chapters on six days and one NT chapter on five days. Choose another schedule type to specify days.",
+  "@createPlanFixedScheduleNote": {
+    "description": "Note for the 3+1 schedule."
+  },
+  "createPlanReadingDays": "Reading days",
+  "@createPlanReadingDays": {
+    "description": "Label above the weekday chips."
+  },
+  "createPlanDayLetterSun": "S",
+  "@createPlanDayLetterSun": {
+    "description": "One-letter weekday chip."
+  },
+  "createPlanDayLetterMon": "M",
+  "@createPlanDayLetterMon": {
+    "description": "One-letter weekday chip."
+  },
+  "createPlanDayLetterTue": "T",
+  "@createPlanDayLetterTue": {
+    "description": "One-letter weekday chip."
+  },
+  "createPlanDayLetterWed": "W",
+  "@createPlanDayLetterWed": {
+    "description": "One-letter weekday chip."
+  },
+  "createPlanDayLetterThu": "T",
+  "@createPlanDayLetterThu": {
+    "description": "One-letter weekday chip."
+  },
+  "createPlanDayLetterFri": "F",
+  "@createPlanDayLetterFri": {
+    "description": "One-letter weekday chip."
+  },
+  "createPlanDayLetterSat": "S",
+  "@createPlanDayLetterSat": {
+    "description": "One-letter weekday chip."
+  },
+  "createPlanDaySunday": "Sunday",
+  "@createPlanDaySunday": {
+    "description": "Weekday name for accessibility."
+  },
+  "createPlanDayMonday": "Monday",
+  "@createPlanDayMonday": {
+    "description": "Weekday name for accessibility."
+  },
+  "createPlanDayTuesday": "Tuesday",
+  "@createPlanDayTuesday": {
+    "description": "Weekday name for accessibility."
+  },
+  "createPlanDayWednesday": "Wednesday",
+  "@createPlanDayWednesday": {
+    "description": "Weekday name for accessibility."
+  },
+  "createPlanDayThursday": "Thursday",
+  "@createPlanDayThursday": {
+    "description": "Weekday name for accessibility."
+  },
+  "createPlanDayFriday": "Friday",
+  "@createPlanDayFriday": {
+    "description": "Weekday name for accessibility."
+  },
+  "createPlanDaySaturday": "Saturday",
+  "@createPlanDaySaturday": {
+    "description": "Weekday name for accessibility."
+  },
+  "createPlanStartDate": "Start date",
+  "@createPlanStartDate": {
+    "description": "Start date row."
+  },
+  "createPlanDayLabel": "DAY {day}",
+  "@createPlanDayLabel": {
+    "description": "Eyebrow over a preview day.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "createPlanViewFullSchedule": "View full schedule",
+  "@createPlanViewFullSchedule": {
+    "description": "Accessibility hint on the preview line."
+  },
+  "createPlanPreviewLine": "{days, plural, =1{1 reading day} other{{days} reading days}} · ends {date}",
+  "@createPlanPreviewLine": {
+    "description": "Where the plan lands.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "readStatusStreakFreezesLeft": "Streak freezes left: {count}",
+  "@readStatusStreakFreezesLeft": {
+    "description": "Count of streak freezes left.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readStatusAboutStreakFreezes": "About streak freezes",
+  "@readStatusAboutStreakFreezes": {
+    "description": "Tooltip of the info button."
+  },
+  "readStatusStreakFreezesInfo": "Each month includes two automatic grace credits to freeze a missed day. Every 15-day streak earns one extra credit.",
+  "@readStatusStreakFreezesInfo": {
+    "description": "Explains streak freezes."
+  },
+  "readStatusOk": "OK",
+  "@readStatusOk": {
+    "description": "Closes the streak freeze dialog."
+  },
+  "catchUpReadingsBehind": "{count, plural, =1{1 reading behind} other{{count} readings behind}}",
+  "@catchUpReadingsBehind": {
+    "description": "How many plan readings the user is behind.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catchUpOnTrack": "You're on track",
+  "@catchUpOnTrack": {
+    "description": "Default on-track label."
+  },
+  "catchUpViewSchedule": "View your schedule",
+  "@catchUpViewSchedule": {
+    "description": "On-track subtitle."
+  },
+  "catchUpBehindSubtitle": "Catch up in any order — no rush",
+  "@catchUpBehindSubtitle": {
+    "description": "Behind subtitle."
+  },
+  "readThroughSemanticsLabel": "You finished the {scope} for the {ordinal} time",
+  "@readThroughSemanticsLabel": {
+    "description": "Screen reader label; ordinal is e.g. \"2nd\".",
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "ordinal": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughLapEyebrow": "{scope} · LAP {lap}",
+  "@readThroughLapEyebrow": {
+    "description": "Uppercase eyebrow, scope already uppercased.",
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "lap": {
+        "type": "int"
+      }
+    }
+  },
+  "readThroughKeepIt": "Keep it",
+  "@readThroughKeepIt": {
+    "description": "Dismisses the celebration."
+  },
+  "readThroughTheOldTestament": "The Old Testament",
+  "@readThroughTheOldTestament": {
+    "description": "Subject of the headline."
+  },
+  "readThroughTheNewTestament": "The New Testament",
+  "@readThroughTheNewTestament": {
+    "description": "Subject of the headline."
+  },
+  "readThroughHeadline": "{lapKey, select, first{{what},\nall the way through.} second{{what},\na second time.} third{{what},\na third time.} fourth{{what},\nfor the fourth time.} fifth{{what},\nfor the fifth time.} sixth{{what},\nfor the sixth time.} seventh{{what},\nfor the seventh time.} eighth{{what},\nfor the eighth time.} ninth{{what},\nfor the ninth time.} tenth{{what},\nfor the tenth time.} other{{what},\nfor the {lap}th time.}}",
+  "@readThroughHeadline": {
+    "description": "Celebration headline for finishing a testament for the lap-th time. lapKey is first…tenth, or other.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "lapKey": {
+        "type": "String"
+      },
+      "lap": {
+        "type": "int"
+      }
+    }
+  },
+  "readThroughOneMoreTime": "That is one more time through.",
+  "@readThroughOneMoreTime": {
+    "description": "Footer when testaments are even."
+  },
+  "readThroughSoloFooter": "{count, plural, =1{One more {label} and it makes a whole Bible.} other{{count} more times through the {label} and they make whole Bibles.}}",
+  "@readThroughSoloFooter": {
+    "description": "How far the other testament is from pairing into whole Bibles.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughScopeOldTestament": "Old Testament",
+  "readThroughScopeNewTestament": "New Testament",
+  "readThroughScopeWholeBible": "Whole Bible",
+  "readThroughOrdinal": "{suffix, select, st{{n}st} nd{{n}nd} rd{{n}rd} th{{n}th} other{{n}}}",
+  "@readThroughOrdinal": {
+    "description": "Ordinal number; suffix is the English suffix chosen in code (st, nd, rd, th or none).",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughWholeBibleEyebrow": "AND YOUR {ordinal} WHOLE BIBLE",
+  "@readThroughWholeBibleEyebrow": {
+    "description": "Uppercase eyebrow; ordinal already uppercased.",
+    "placeholders": {
+      "ordinal": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughPairedOff": "The two testaments have paired off.",
+  "readThroughTally": "{nt, plural, =1{1 New Testament} other{{nt} New Testaments}}, {ot} Old — that makes {bible, plural, =1{one complete time} other{{bible} complete times}} through.",
+  "@readThroughTally": {
+    "description": "Tally of testaments and whole Bibles read.",
+    "placeholders": {
+      "nt": {
+        "type": "int"
+      },
+      "ot": {
+        "type": "int"
+      },
+      "bible": {
+        "type": "int"
+      }
+    }
+  },
+  "readThroughSkeletonTimesThrough": "Times through",
+  "@readThroughSkeletonTimesThrough": {
+    "description": "Title of the read-through card while loading."
+  },
+  "nudgePresetThinkingOfYou": "Thinking of you today — no pressure, just glad you’re in this with us.",
+  "nudgePresetSavedYouASeat": "We saved you a seat at the table. Read along whenever you’re ready.",
+  "nudgePresetGentleWave": "Just a gentle wave hello. The Word keeps — and so do we.",
+  "nudgeAlreadySent": "You’ve already nudged {name} today.",
+  "@nudgeAlreadySent": {
+    "description": "Error when a nudge was already sent today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nudgeSendFailed": "Couldn’t send your nudge. Please try again.",
+  "nudgeSentTo": "Nudge sent to {name}",
+  "@nudgeSentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nudgeSentBody": "A gentle note just landed. No pressure on them — or you.",
+  "nudgeDone": "Done",
+  "nudgeTitle": "Nudge {name}",
+  "@nudgeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nudgeSubtitle": "Send an encouraging hello",
+  "nudgeExplainer": "A nudge is a soft tap on the shoulder — never a reminder of what they missed.",
+  "nudgeSending": "Sending…",
+  "nudgeSend": "Send nudge",
+  "burstUndoReadingsMarked": "{count, plural, =1{Reading marked as read} other{{count} readings marked as read}}",
+  "@burstUndoReadingsMarked": {
+    "description": "Undo toast after marking readings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "burstUndoUndo": "Undo",
+  "statusRefreshRefreshing": "Refreshing...",
+  "statusRefreshSuccess": "Refreshed successfully",
+  "statusRefreshFailed": "Refresh failed",
+  "statusRefreshRelease": "Release to refresh",
+  "statusRefreshPull": "Pull to refresh",
+  "syncSheetTitle": "You finished today's reading",
+  "syncSheetSubtitle": "One question, just this once",
+  "syncSheetBody": "When you finish a reading from a plan, should it also count as showing up for the day? Your daily habit can stand on its own — this just saves you the second tap. (Marking “I read today” on its own never moves a plan.)",
+  "syncSheetSettingsHint": "You can change this anytime in Settings › Reading counts as showing up.",
+  "@syncSheetSettingsHint": {
+    "description": "Names the settings switch; keep in sync with its label."
+  },
+  "syncSheetConfirm": "Yes, count it as showing up",
+  "syncSheetKeepSeparate": "Keep them separate",
+  "ambientSyncSavedLocallySemantics": "Changes saved locally, offline",
+  "ambientSyncAllSyncedSemantics": "All changes synced",
+  "ambientSyncSavedLocally": "Saved locally",
+  "ambientSyncAllSynced": "All synced",
+  "syncingIndicatorSyncing": "Syncing...",
+  "checkInTitle": "Did you read today?",
+  "checkInIRead": "I READ",
+  "@checkInIRead": {
+    "description": "Label on the big sun button."
+  },
+  "checkInDaysShownUp": "{count, plural, other{days shown up}}",
+  "@checkInDaysShownUp": {
+    "description": "Shown under the big number of days the user has shown up.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkInThankYou": "Thank you for being here",
+  "checkInDone": "Done",
+  "checkInDismiss": "Dismiss check-in",
+  "@checkInDismiss": {
+    "description": "Screen reader label of the close chevron."
+  },
+  "homeUndoDailyReadingFailed": "Failed to undo daily reading. Please try again.",
+  "homeMarkReadingFailed": "Failed to mark reading. Please try again.",
+  "homeUpdateReadingFailed": "Failed to update reading. Please try again.",
+  "homeLikeReadingFailed": "Failed to like reading. Please try again.",
+  "homeUnlikeReadingFailed": "Failed to unlike reading. Please try again.",
+  "homeDateEyebrow": "{weekday} · {month} {day}",
+  "@homeDateEyebrow": {
+    "description": "Header date, e.g. MONDAY · JANUARY 5; weekday and month are uppercase.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingAfternoon": "Good afternoon",
+  "homeGreetingEvening": "Good evening",
+  "homeUserNotSignedIn": "User not signed in.",
+  "homeTodaysReading": "Today’s reading",
+  "homeSchedule": "Schedule",
+  "homeInStepWithGroup": "In step with your group",
+  "homeOnTrack": "You're on track",
+  "homeAlsoCountsAsShowingUp": "Also counts as showing up today",
+  "homeDoneOfTotalRead": "{done} of {total} read",
+  "@homeDoneOfTotalRead": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "homeReadConfirmation": "Read · {reference}",
+  "@homeReadConfirmation": {
+    "description": "Shown after marking a reading; reference is e.g. Genesis 1–2.",
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMarkAsRead": "Mark as read",
+  "homeTogether": "{name} · together",
+  "@homeTogether": {
+    "description": "Group name with a together tag.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRestDay": "Rest day",
+  "homeViewSchedule": "View schedule",
+  "homeReadWithYourGroupAction": "Read with your group",
+  "@homeReadWithYourGroupAction": {
+    "description": "Button that marks the group reading."
+  },
+  "homeReadWithYourGroupDone": "Read with your group",
+  "@homeReadWithYourGroupDone": {
+    "description": "Confirmation after marking the group reading."
+  },
+  "homePlanEndedFinishAtYourPace": "Plan ended · finish at your pace",
+  "homeEndedOn": "ended {date}",
+  "@homeEndedOn": {
+    "description": "Short date the plan ended.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeWrapUpBody": "{remaining, plural, =1{1 reading left of {total}. The window closed, but it stays here until you finish — no rush.} other{{remaining} readings left of {total}. The window closed, but it stays here until you finish — no rush.}}",
+  "@homeWrapUpBody": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "homeKeepReading": "Keep reading",
+  "homeAdjustPace": "Adjust pace",
+  "homeMiniStatusWithRef": "{lead} · {reference}",
+  "@homeMiniStatusWithRef": {
+    "placeholders": {
+      "lead": {
+        "type": "String"
+      },
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMiniStatusToday": "Today",
+  "homeMiniStatusBehind": "{count, plural, other{{count} behind}}",
+  "@homeMiniStatusBehind": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeMiniStatusEnded": "{count, plural, =1{Ended · 1 reading left} other{Ended · {count} readings left}}",
+  "@homeMiniStatusEnded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeMiniStatusOnTrack": "On track",
+  "homeStartReadingPlan": "Start a reading plan",
+  "homeStartReadingPlanSubtitle": "Optional — a gentle rhythm to read by, on your own or together.",
+  "homePresenceBeFirst": "Be the first to read this",
+  "homePresenceReadToday": "{count, plural, other{{names} read today}}",
+  "@homePresenceReadToday": {
+    "description": "names is up to two first names joined by a comma; count is how many names.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homePresenceReadTodayWithOthers": "{others, plural, =1{{names} & 1 other read today} other{{names} & {others} others read today}}",
+  "@homePresenceReadTodayWithOthers": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "others": {
+        "type": "int"
+      }
+    }
+  },
+  "bibleProgressTitle": "Bible Library",
+  "@bibleProgressTitle": {
+    "description": "Bible Library page title."
+  },
+  "bibleProgressCategoryPentateuch": "Pentateuch",
+  "@bibleProgressCategoryPentateuch": {
+    "description": "Book category heading."
+  },
+  "bibleProgressCategoryHistory": "History",
+  "@bibleProgressCategoryHistory": {
+    "description": "Book category heading."
+  },
+  "bibleProgressCategoryPoetry": "Poetry",
+  "@bibleProgressCategoryPoetry": {
+    "description": "Book category heading."
+  },
+  "bibleProgressCategoryProphecy": "Prophecy",
+  "@bibleProgressCategoryProphecy": {
+    "description": "Book category heading."
+  },
+  "bibleProgressCategoryGospelsActs": "Gospels & Acts",
+  "@bibleProgressCategoryGospelsActs": {
+    "description": "Book category heading."
+  },
+  "bibleProgressCategoryEpistles": "Epistles",
+  "@bibleProgressCategoryEpistles": {
+    "description": "Book category heading."
+  },
+  "bibleProgressBooksThisLap": "{count} of 66 books this lap.",
+  "@bibleProgressBooksThisLap": {
+    "description": "Footer under the book grid.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bibleProgressReadThisLap": "Read this lap",
+  "@bibleProgressReadThisLap": {
+    "description": "Book tile status and legend."
+  },
+  "bibleProgressReadEarlierLap": "Read in an earlier lap",
+  "@bibleProgressReadEarlierLap": {
+    "description": "Book tile status and legend."
+  },
+  "bibleProgressNotReadYet": "Not read yet",
+  "@bibleProgressNotReadYet": {
+    "description": "Book tile status."
+  },
+  "bibleProgressLapHeader": "OLD TESTAMENT LAP {oldLap}  ·  NEW TESTAMENT LAP {newLap}",
+  "@bibleProgressLapHeader": {
+    "description": "Lap banner eyebrow.",
+    "placeholders": {
+      "oldLap": {
+        "type": "int"
+      },
+      "newLap": {
+        "type": "int"
+      }
+    }
+  },
+  "bibleProgressWholeBibleCount": "{count, plural, =0{Working through it} =1{Been all the way through once} other{Been all the way through {count} times}}",
+  "@bibleProgressWholeBibleCount": {
+    "description": "Lap banner headline: how many times the whole Bible was read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bibleProgressOf66Books": "of 66 books",
+  "@bibleProgressOf66Books": {
+    "description": "Under the count of books read this lap."
+  },
+  "planDetailWhenStart": "When would you like to start?",
+  "@planDetailWhenStart": {
+    "description": "Start plan sheet title."
+  },
+  "planDetailStartToday": "Start Today",
+  "@planDetailStartToday": {
+    "description": "Start plan option."
+  },
+  "planDetailStartJan1": "Start on January 1st",
+  "@planDetailStartJan1": {
+    "description": "Start plan option."
+  },
+  "planDetailStartJan1Subtitle": "Catch up or join late",
+  "@planDetailStartJan1Subtitle": {
+    "description": "Start plan option subtitle."
+  },
+  "planDetailPickDate": "Pick a Date",
+  "@planDetailPickDate": {
+    "description": "Start plan option."
+  },
+  "planDetailPickDateSubtitle": "Choose a custom start date",
+  "@planDetailPickDateSubtitle": {
+    "description": "Start plan option subtitle."
+  },
+  "planDetailCadenceToday": "Today",
+  "@planDetailCadenceToday": {
+    "description": "Cadence label on the group reading card (daily schedule)."
+  },
+  "planDetailCadenceThisWeek": "This week",
+  "@planDetailCadenceThisWeek": {
+    "description": "Cadence label on the group reading card (weekly schedule)."
+  },
+  "planDetailSharedPlan": "Shared plan",
+  "@planDetailSharedPlan": {
+    "description": "Badge on a shared plan."
+  },
+  "planDetailReadersOnSchedule": "{count, plural, =1{1 reader on this schedule} other{{count} readers on this schedule}}",
+  "@planDetailReadersOnSchedule": {
+    "description": "Shared plan badge caption.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planDetailAdjustPace": "Adjust pace",
+  "@planDetailAdjustPace": {
+    "description": "Header button tooltip."
+  },
+  "planDetailError": "Error: {error}",
+  "@planDetailError": {
+    "description": "Error loading the schedule.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailNoSchedule": "No schedule available",
+  "@planDetailNoSchedule": {
+    "description": "Empty schedule."
+  },
+  "planDetailReadStatusFailed": "Failed to update read status",
+  "@planDetailReadStatusFailed": {
+    "description": "SnackBar."
+  },
+  "planDetailProgressFailed": "Failed to update progress. Please try again.",
+  "@planDetailProgressFailed": {
+    "description": "SnackBar."
+  },
+  "planDetailStartThisPlan": "Start This Plan",
+  "@planDetailStartThisPlan": {
+    "description": "Button."
+  },
+  "planDetailFullSchedule": "Full Schedule",
+  "@planDetailFullSchedule": {
+    "description": "Section header (shown uppercase)."
+  },
+  "planDetailDayNumber": "Day {day}",
+  "@planDetailDayNumber": {
+    "description": "Plan day label.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planDetailWithYourGroup": "{cadence} · with your group",
+  "@planDetailWithYourGroup": {
+    "description": "Group reading card eyebrow.",
+    "placeholders": {
+      "cadence": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailBeFirst": "Be the first to read this",
+  "@planDetailBeFirst": {
+    "description": "Group reading card when no one has read yet."
+  },
+  "planDetailPresenceOne": "{name} have read",
+  "@planDetailPresenceOne": {
+    "description": "Group reading card: one member has read.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailPresenceTwo": "{first}, {second} have read",
+  "@planDetailPresenceTwo": {
+    "description": "Group reading card: two members have read.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailPresenceMore": "{first}, {second} & {count, plural, =1{1 other} other{{count} others}} have read",
+  "@planDetailPresenceMore": {
+    "description": "Group reading card: more than two members have read.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planDetailReadWithGroup": "I read this with the group",
+  "@planDetailReadWithGroup": {
+    "description": "Group reading card button."
+  },
+  "planDetailReadWithGroupToday": "You read with your group today.",
+  "@planDetailReadWithGroupToday": {
+    "description": "Group reading card after marking read."
+  },
+  "planDetailUndo": "Undo",
+  "@planDetailUndo": {
+    "description": "Undo action."
+  },
+  "plansHubPinFailed": "Couldn't update your pin",
+  "@plansHubPinFailed": {
+    "description": "SnackBar when pinning a plan fails."
+  },
+  "plansHubDeletePlanTitle": "Delete “{title}”?",
+  "@plansHubDeletePlanTitle": {
+    "description": "Delete personal plan dialog title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubDeletePlanBody": "This removes the plan from your reading list. Chapters you already read stay in your history.",
+  "@plansHubDeletePlanBody": {
+    "description": "Delete personal plan dialog body."
+  },
+  "plansHubCancel": "Cancel",
+  "@plansHubCancel": {
+    "description": "Dialog button."
+  },
+  "plansHubDelete": "Delete",
+  "@plansHubDelete": {
+    "description": "Dialog button."
+  },
+  "plansHubLeave": "Leave",
+  "@plansHubLeave": {
+    "description": "Dialog button for leaving a shared plan."
+  },
+  "plansHubDeletePlanFailed": "Failed to delete \"{title}\". Please try again.",
+  "@plansHubDeletePlanFailed": {
+    "description": "SnackBar when deleting a plan fails.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubDeleteGroupTitle": "Delete “{name}”?",
+  "@plansHubDeleteGroupTitle": {
+    "description": "Owner's delete shared plan dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubLeaveGroupTitle": "Leave “{name}”?",
+  "@plansHubLeaveGroupTitle": {
+    "description": "Member's leave shared plan dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubDeleteGroupBody": "The plan ends for everyone and is removed from their reading list. Chapters already read stay in everyone’s reading history.",
+  "@plansHubDeleteGroupBody": {
+    "description": "Owner's delete shared plan dialog body."
+  },
+  "plansHubLeaveGroupBody": "The plan carries on for everyone else.",
+  "@plansHubLeaveGroupBody": {
+    "description": "Member's leave shared plan dialog body."
+  },
+  "plansHubDeleteGroupFailed": "Failed to delete \"{name}\". Please try again.",
+  "@plansHubDeleteGroupFailed": {
+    "description": "SnackBar when deleting a shared plan fails.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubLeaveGroupFailed": "Failed to leave \"{name}\". Please try again.",
+  "@plansHubLeaveGroupFailed": {
+    "description": "SnackBar when leaving a shared plan fails.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubOnYourOwn": "On your own",
+  "@plansHubOnYourOwn": {
+    "description": "Section heading for personal plans."
+  },
+  "plansHubTogether": "Together",
+  "@plansHubTogether": {
+    "description": "Section heading for shared plans."
+  },
+  "plansHubOnTrack": "You're on track",
+  "@plansHubOnTrack": {
+    "description": "Catch-up row label when a personal plan is on track."
+  },
+  "plansHubContinue": "Continue",
+  "@plansHubContinue": {
+    "description": "Plan card primary button."
+  },
+  "plansHubAdjustPace": "Adjust pace",
+  "@plansHubAdjustPace": {
+    "description": "Plan card menu item."
+  },
+  "plansHubEditPlan": "Edit plan",
+  "@plansHubEditPlan": {
+    "description": "Plan card menu item."
+  },
+  "plansHubDeletePlan": "Delete plan",
+  "@plansHubDeletePlan": {
+    "description": "Plan card menu item."
+  },
+  "plansHubLeavePlan": "Leave plan",
+  "@plansHubLeavePlan": {
+    "description": "Plan card menu item."
+  },
+  "plansHubMembersAndInvites": "Members and invites",
+  "@plansHubMembersAndInvites": {
+    "description": "Plan card menu item."
+  },
+  "plansHubReadingTogether": "{count, plural, =1{Reading together · 1 member} other{Reading together · {count} members}}",
+  "@plansHubReadingTogether": {
+    "description": "Shared plan card subtitle.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plansHubInStepWithGroup": "In step with your group",
+  "@plansHubInStepWithGroup": {
+    "description": "Catch-up row label when a shared plan is on track."
+  },
+  "plansHubPrimaryOnHome": "Primary on Home",
+  "@plansHubPrimaryOnHome": {
+    "description": "Tag on a plan pinned to Home."
+  },
+  "plansHubPercentComplete": "{percent}% complete",
+  "@plansHubPercentComplete": {
+    "description": "Plan card progress.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "plansHubDoneOfTotal": "{done} of {total} read",
+  "@plansHubDoneOfTotal": {
+    "description": "Plan card progress.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "plansHubEnroll": "Enroll in a new plan",
+  "@plansHubEnroll": {
+    "description": "Empty state button."
+  },
+  "plansHubEmptyTitle": "No active plans yet",
+  "@plansHubEmptyTitle": {
+    "description": "Empty state title."
+  },
+  "plansHubEmptyBody": "Start a plan to give your reading a gentle rhythm.",
+  "@plansHubEmptyBody": {
+    "description": "Empty state body."
+  },
+  "plansHubUnpin": "Unpin from Home",
+  "@plansHubUnpin": {
+    "description": "Pin button tooltip."
+  },
+  "plansHubPin": "Pin as Home primary",
+  "@plansHubPin": {
+    "description": "Pin button tooltip."
+  },
+  "plansHubMoreActions": "More actions",
+  "@plansHubMoreActions": {
+    "description": "Overflow menu tooltip."
+  },
+  "plansHubDueToday": "Due today",
+  "@plansHubDueToday": {
+    "description": "Plan state badge."
+  },
+  "plansHubEnded": "Ended",
+  "@plansHubEnded": {
+    "description": "Plan state badge."
+  },
+  "plansHubNoOneRead": "No one has read yet",
+  "@plansHubNoOneRead": {
+    "description": "Shared plan presence line."
+  },
+  "plansHubPresenceOne": "{name} read",
+  "@plansHubPresenceOne": {
+    "description": "Shared plan presence: one reader today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubPresenceTwo": "{first}, {second} read",
+  "@plansHubPresenceTwo": {
+    "description": "Shared plan presence: two readers today.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "plansHubPresenceMore": "{first}, {second} & {count, plural, =1{1 other} other{{count} others}} read",
+  "@plansHubPresenceMore": {
+    "description": "Shared plan presence: more than two readers today.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyCalendarTitle": "Showing up",
+  "@consistencyCalendarTitle": {
+    "description": "Consistency calendar title."
+  },
+  "consistencyCalendarPreviousMonth": "Previous month",
+  "@consistencyCalendarPreviousMonth": {
+    "description": "Calendar tooltip."
+  },
+  "consistencyCalendarNextMonth": "Next month",
+  "@consistencyCalendarNextMonth": {
+    "description": "Calendar tooltip."
+  },
+  "consistencyCalendarMissed": "Missed",
+  "@consistencyCalendarMissed": {
+    "description": "Calendar legend and day status: no reading that day."
+  },
+  "consistencyCalendarRead": "Read",
+  "@consistencyCalendarRead": {
+    "description": "Calendar legend and day status: read that day."
+  },
+  "consistencyCalendarDayLabel": "{date}, {status}",
+  "@consistencyCalendarDayLabel": {
+    "description": "Screen-reader label for a calendar day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyCalendarTodayLabel": "{label} (Today)",
+  "@consistencyCalendarTodayLabel": {
+    "description": "Screen-reader label for today's calendar day.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyCardDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@consistencyCardDays": {
+    "description": "Number of days in the consistency card.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyCardCurrentStreak": "Current streak",
+  "@consistencyCardCurrentStreak": {
+    "description": "Consistency card label."
+  },
+  "consistencyCardShownUpIn": "Shown up in {month}",
+  "@consistencyCardShownUpIn": {
+    "description": "Consistency card label; month is the localized month name.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughCardTitle": "Times through",
+  "@readThroughCardTitle": {
+    "description": "Read-through card title."
+  },
+  "readThroughCardWholeBible": "Whole Bible",
+  "@readThroughCardWholeBible": {
+    "description": "Read-through count label; each word goes on its own line."
+  },
+  "readThroughCardOldTestament": "Old Testament",
+  "@readThroughCardOldTestament": {
+    "description": "Read-through count label; each word goes on its own line."
+  },
+  "readThroughCardNewTestament": "New Testament",
+  "@readThroughCardNewTestament": {
+    "description": "Read-through count label; each word goes on its own line."
+  },
+  "readThroughCardEmpty": "Finish a testament and it lands here.",
+  "@readThroughCardEmpty": {
+    "description": "Read-through card empty state."
+  },
+  "readThroughCardLapPercent": "Current lap {percent} percent",
+  "@readThroughCardLapPercent": {
+    "description": "Screen-reader label for lap progress bar.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "readThroughCardLibrary": "Library",
+  "@readThroughCardLibrary": {
+    "description": "Row that opens the Bible Library."
+  },
+  "journeyEyebrow": "Keep going",
+  "@journeyEyebrow": {
+    "description": "Path tab header eyebrow."
+  },
+  "journeyTitle": "Path",
+  "@journeyTitle": {
+    "description": "Path tab title."
+  },
+  "journeyNewPlan": "New plan",
+  "@journeyNewPlan": {
+    "description": "Path tab header action."
+  },
+  "journeyConsistencySection": "Consistency",
+  "@journeyConsistencySection": {
+    "description": "Path tab section title."
+  },
+  "journeyReadThroughsSection": "Read-throughs",
+  "@journeyReadThroughsSection": {
+    "description": "Path tab section title."
+  },
+  "adjustPaceFinishMovesLater": "Finish moves {count, plural, =1{a day} other{{count} days}} later",
+  "@adjustPaceFinishMovesLater": {
+    "description": "Preview line for the Stretch option.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceFinishStays": "Finish stays where it is",
+  "@adjustPaceFinishStays": {
+    "description": "Preview line for the Keep the finish option."
+  },
+  "adjustPaceChaptersADay": "{count, plural, =1{1 chapter} other{{count} chapters}} a day",
+  "@adjustPaceChaptersADay": {
+    "description": "Preview line for the chapters-per-day option.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceDayOneToday": "Day one becomes today",
+  "@adjustPaceDayOneToday": {
+    "description": "Preview line for the Begin again option."
+  },
+  "adjustPacePreviewWithEnd": "{base} · ends {date}",
+  "@adjustPacePreviewWithEnd": {
+    "description": "Preview line plus the resulting finish date.",
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adjustPaceEffectStretch": "Nothing is marked missed — the days you missed stop being scheduled.",
+  "@adjustPaceEffectStretch": {
+    "description": "Effect of the Stretch option."
+  },
+  "adjustPaceEffectKeepFinish": "{count, plural, =1{1 completed day stays read; the rest spread evenly.} other{{count} completed days stay read; the rest spread evenly.}}",
+  "@adjustPaceEffectKeepFinish": {
+    "description": "Effect of the Keep the finish option.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceEffectChaptersPerDay": "{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a day.} other{{count} completed days stay read; remaining chapters read at {perDay} a day.}}",
+  "@adjustPaceEffectChaptersPerDay": {
+    "description": "Effect of the chapters-per-day option.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "perDay": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceEffectBeginAgain": "Your Showing-up record stays. The plan starts over from today.",
+  "@adjustPaceEffectBeginAgain": {
+    "description": "Effect of the Begin again option."
+  },
+  "adjustPaceChPerDay": "{value} ch/day",
+  "@adjustPaceChPerDay": {
+    "description": "Average pace, e.g. 2.5 ch/day.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "adjustPaceStretchTitle": "Stretch it out",
+  "@adjustPaceStretchTitle": {
+    "description": "Option title."
+  },
+  "adjustPaceStretchBody": "Take the pressure off: the finish moves out by the {count, plural, =1{day} other{{count} days}} you are behind.",
+  "@adjustPaceStretchBody": {
+    "description": "Option description.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceKeepFinishTitle": "Keep the finish",
+  "@adjustPaceKeepFinishTitle": {
+    "description": "Option title."
+  },
+  "adjustPaceKeepFinishBody": "Catch up by reading a little more each day until the end date.",
+  "@adjustPaceKeepFinishBody": {
+    "description": "Option description."
+  },
+  "adjustPaceChaptersTitle": "Set chapters a day",
+  "@adjustPaceChaptersTitle": {
+    "description": "Option title."
+  },
+  "adjustPaceChaptersBody": "Read a set number of chapters each day until the plan is complete.",
+  "@adjustPaceChaptersBody": {
+    "description": "Option description."
+  },
+  "adjustPaceBeginAgainTitle": "Begin again",
+  "@adjustPaceBeginAgainTitle": {
+    "description": "Option title."
+  },
+  "adjustPaceBeginAgainBody": "Start over from today with the same readings.",
+  "@adjustPaceBeginAgainBody": {
+    "description": "Option description."
+  },
+  "adjustPaceTitle": "Adjust pace",
+  "@adjustPaceTitle": {
+    "description": "Page title."
+  },
+  "adjustPaceIntro": "You are {count, plural, =1{a day} other{{count} days}} behind. Pick how the plan should bend — none of them erase what you have read.",
+  "@adjustPaceIntro": {
+    "description": "Intro text on the Adjust pace page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceSharedNote": "This is a shared plan — your change updates the schedule for everyone in the group.",
+  "@adjustPaceSharedNote": {
+    "description": "Note on a shared plan."
+  },
+  "adjustPacePreviewChanges": "Preview changes",
+  "@adjustPacePreviewChanges": {
+    "description": "Button."
+  },
+  "adjustPaceDecrease": "Decrease chapters per day",
+  "@adjustPaceDecrease": {
+    "description": "Stepper tooltip."
+  },
+  "adjustPaceIncrease": "Increase chapters per day",
+  "@adjustPaceIncrease": {
+    "description": "Stepper tooltip."
+  },
+  "adjustPaceChaptersPerDayValue": "{count, plural, =1{1 chapter / day} other{{count} chapters / day}}",
+  "@adjustPaceChaptersPerDayValue": {
+    "description": "Stepper value.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceReviewTitle": "Review adjustment",
+  "@adjustPaceReviewTitle": {
+    "description": "Review page title."
+  },
+  "adjustPaceRecordKeptReset": "Showing-up record kept · Schedule resets",
+  "@adjustPaceRecordKeptReset": {
+    "description": "Badge on the review page for Begin again."
+  },
+  "adjustPaceReadingsKept": "{count, plural, =1{1 completed reading kept} other{{count} completed readings kept}}",
+  "@adjustPaceReadingsKept": {
+    "description": "Badge on the review page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustPaceSchedulePreview": "Schedule preview",
+  "@adjustPaceSchedulePreview": {
+    "description": "Schedule preview title."
+  },
+  "adjustPaceBack": "Back",
+  "@adjustPaceBack": {
+    "description": "Button."
+  },
+  "adjustPaceConfirm": "Confirm & apply",
+  "@adjustPaceConfirm": {
+    "description": "Button."
+  },
+  "adjustPaceComparisonTitle": "Timeline & pace comparison",
+  "@adjustPaceComparisonTitle": {
+    "description": "Comparison card title."
+  },
+  "adjustPacePreviousPace": "Previous pace",
+  "@adjustPacePreviousPace": {
+    "description": "Comparison label."
+  },
+  "adjustPaceNewPace": "New pace",
+  "@adjustPaceNewPace": {
+    "description": "Comparison label."
+  },
+  "adjustPacePreviousFinish": "Previous finish",
+  "@adjustPacePreviousFinish": {
+    "description": "Comparison label."
+  },
+  "adjustPaceNewFinish": "New finish",
+  "@adjustPaceNewFinish": {
+    "description": "Comparison label."
+  },
+  "adjustPaceAppliedPersonal": "Pace adjusted for \"{title}\"",
+  "@adjustPaceAppliedPersonal": {
+    "description": "SnackBar after adjusting a personal plan.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "adjustPaceFailed": "Failed to adjust pace. Please try again.",
+  "@adjustPaceFailed": {
+    "description": "SnackBar when adjusting pace fails."
+  },
+  "adjustPaceRescheduledGroup": "Rescheduled group plan",
+  "@adjustPaceRescheduledGroup": {
+    "description": "SnackBar after rescheduling a group plan."
+  },
+  "adjustPaceRescheduledGroupNamed": "Rescheduled group plan for \"{name}\"",
+  "@adjustPaceRescheduledGroupNamed": {
+    "description": "SnackBar after rescheduling a named group plan.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "readLogViewRemoveAmenFailed": "Failed to remove your Amen. Please try again.",
+  "@readLogViewRemoveAmenFailed": {
+    "description": "SnackBar when undoing an Amen fails."
+  },
+  "readLogViewAmenSent": "Amen sent",
+  "@readLogViewAmenSent": {
+    "description": "SnackBar after sending an Amen."
+  },
+  "readLogViewSendAmenFailed": "Failed to send your Amen. Please try again.",
+  "@readLogViewSendAmenFailed": {
+    "description": "SnackBar when sending an Amen fails."
+  },
+  "readLogViewLoadError": "Unable to load today's readers.\nPlease check your connection.",
+  "@readLogViewLoadError": {
+    "description": "Error state of today's readers list."
+  },
+  "readLogViewSignInTitle": "Sign in to see who's reading today",
+  "@readLogViewSignInTitle": {
+    "description": "Signed-out state title."
+  },
+  "readLogViewSignInBody": "Join a group and encourage others.",
+  "@readLogViewSignInBody": {
+    "description": "Signed-out state body."
+  },
+  "readLogViewEmptyTitle": "Be the first light today",
+  "@readLogViewEmptyTitle": {
+    "description": "Empty state title."
+  },
+  "readLogViewEmptyBody": "Read your passage and be an encouragement to others.",
+  "@readLogViewEmptyBody": {
+    "description": "Empty state body."
+  },
+  "communityReadingPlanDefault": "Bible reading plan",
+  "@communityReadingPlanDefault": {
+    "description": "Group reading summary when no books are set."
+  },
+  "communityReadingBook": "Reading {book}",
+  "@communityReadingBook": {
+    "description": "Group reading summary with one book.",
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "communityReadingBookMore": "Reading {book} +{count} more",
+  "@communityReadingBookMore": {
+    "description": "Group reading summary with several books.",
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityEyebrow": "Together",
+  "@communityEyebrow": {
+    "description": "Circle header eyebrow when no group filter."
+  },
+  "communityTitle": "Circle",
+  "@communityTitle": {
+    "description": "Circle tab header title."
+  },
+  "communityInviteAction": "Invite",
+  "@communityInviteAction": {
+    "description": "Circle header action."
+  },
+  "communityFilterEveryone": "Everyone",
+  "@communityFilterEveryone": {
+    "description": "Filter chip for all groups."
+  },
+  "communityAmenRemoveError": "Couldn't remove your Amen. Please try again.",
+  "@communityAmenRemoveError": {
+    "description": "Snackbar."
+  },
+  "communityAmenSendError": "Couldn't send your Amen. Please try again.",
+  "@communityAmenSendError": {
+    "description": "Snackbar."
+  },
+  "communityReaderFallback": "Reader",
+  "@communityReaderFallback": {
+    "description": "Fallback name for a person with no name."
+  },
+  "communityYou": "You",
+  "@communityYou": {
+    "description": "The current user in the status row."
+  },
+  "communityStatusShownUp": "{name}, shown up today",
+  "@communityStatusShownUp": {
+    "description": "Status row semantics.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityStatusNotYet": "{name}, not yet today",
+  "@communityStatusNotYet": {
+    "description": "Status row semantics.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityStatusNotYetNudge": "{name}, not yet today. Nudge",
+  "@communityStatusNotYetNudge": {
+    "description": "Status row semantics for a tappable person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedToday": "TODAY",
+  "@communityFeedToday": {
+    "description": "Feed day heading."
+  },
+  "communityFeedYesterday": "YESTERDAY",
+  "@communityFeedYesterday": {
+    "description": "Feed day heading."
+  },
+  "communityFeedDayFormat": "EEEE, MMM d",
+  "@communityFeedDayFormat": {
+    "description": "intl DateFormat pattern for older feed day headings (shown uppercase)."
+  },
+  "communityFeedEmptyTitle": "No updates yet today",
+  "@communityFeedEmptyTitle": {
+    "description": "Feed empty state title."
+  },
+  "communityFeedEmptyBody": "When someone in your Circle reads, it shows up here.",
+  "@communityFeedEmptyBody": {
+    "description": "Feed empty state body."
+  },
+  "communityFeedEnd": "That's the week",
+  "@communityFeedEnd": {
+    "description": "End of the seven-day feed."
+  },
+  "communityFeedFinishedOldTestament": "{name} finished the Old Testament",
+  "@communityFeedFinishedOldTestament": {
+    "description": "Feed milestone headline.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedFinishedNewTestament": "{name} finished the New Testament",
+  "@communityFeedFinishedNewTestament": {
+    "description": "Feed milestone headline.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedFinishedWholeBible": "{name} finished the Whole Bible",
+  "@communityFeedFinishedWholeBible": {
+    "description": "Feed milestone headline.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedRead": "{name} read {reading}",
+  "@communityFeedRead": {
+    "description": "Feed update headline.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedShowedUp": "{name} showed up",
+  "@communityFeedShowedUp": {
+    "description": "Feed update headline with no reading.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedYouLower": "you",
+  "@communityFeedYouLower": {
+    "description": "The current user inside a grouped feed headline."
+  },
+  "communityFeedNamesTwo": "{first} and {second}",
+  "@communityFeedNamesTwo": {
+    "description": "Two names in a grouped update.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedNamesThree": "{first}, {second} and {third}",
+  "@communityFeedNamesThree": {
+    "description": "Three names in a grouped update.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedNamesMany": "{first}, {second} and {count} others",
+  "@communityFeedNamesMany": {
+    "description": "Two names and a count of others.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityFeedGroupedRead": "{who} read",
+  "@communityFeedGroupedRead": {
+    "description": "Grouped update headline (past days).",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedGroupedReadToday": "{who} read today",
+  "@communityFeedGroupedReadToday": {
+    "description": "Grouped update headline (today).",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "communityMilestoneLabel": "MILESTONE",
+  "@communityMilestoneLabel": {
+    "description": "Label above a milestone update."
+  },
+  "communityAmen": "Amen",
+  "@communityAmen": {
+    "description": "Amen reaction button."
+  },
+  "communityAmenWithCount": "Amen, {count}",
+  "@communityAmenWithCount": {
+    "description": "Amen button semantics with count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityShareWhichCode": "Share which group's code?",
+  "@communityShareWhichCode": {
+    "description": "Sheet title."
+  },
+  "communityBringPeopleIn": "Bring people in",
+  "@communityBringPeopleIn": {
+    "description": "Invite sheet title."
+  },
+  "communityShareCode": "Share a code",
+  "@communityShareCode": {
+    "description": "Invite sheet row."
+  },
+  "communityHaveCode": "Have a code?",
+  "@communityHaveCode": {
+    "description": "Join by code action."
+  },
+  "communityFindGroup": "Find a group",
+  "@communityFindGroup": {
+    "description": "Browse public groups action."
+  },
+  "communityCreateGroup": "Create a group",
+  "@communityCreateGroup": {
+    "description": "Create group action."
+  },
+  "communityYourGroups": "YOUR GROUPS",
+  "@communityYourGroups": {
+    "description": "Invite sheet section caption."
+  },
+  "communityMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@communityMemberCount": {
+    "description": "Group member count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupMembersTitle": "Members",
+  "@groupMembersTitle": {
+    "description": "Members page title and section."
+  },
+  "groupMembersInvitePeople": "Invite people",
+  "@groupMembersInvitePeople": {
+    "description": "Invite action."
+  },
+  "groupMembersLoadFailed": "Failed to load members",
+  "@groupMembersLoadFailed": {
+    "description": "Error."
+  },
+  "groupMembersHeaderCount": "Members · {count}",
+  "@groupMembersHeaderCount": {
+    "description": "Roster header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupMembersReadTodayCount": "{count} read today",
+  "@groupMembersReadTodayCount": {
+    "description": "How many members read today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupMembersYou": "You",
+  "@groupMembersYou": {
+    "description": "The current user in the roster."
+  },
+  "groupMembersMemberFallback": "Member",
+  "@groupMembersMemberFallback": {
+    "description": "Fallback member name; also the plain member role."
+  },
+  "groupMembersMemberLower": "member",
+  "@groupMembersMemberLower": {
+    "description": "Fallback name inside the manage tooltip."
+  },
+  "groupMembersReadToday": "Read today",
+  "@groupMembersReadToday": {
+    "description": "Member read status."
+  },
+  "groupMembersNotYetToday": "Not yet today",
+  "@groupMembersNotYetToday": {
+    "description": "Member read status."
+  },
+  "groupMembersManageTooltip": "Manage {name}",
+  "@groupMembersManageTooltip": {
+    "description": "Tooltip on a member menu.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupMembersPendingCount": "Pending · {count}",
+  "@groupMembersPendingCount": {
+    "description": "Pending invites header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupMembersCancel": "Cancel",
+  "@groupMembersCancel": {
+    "description": "Cancel button."
+  },
+  "groupMembersReaderFallback": "Reader",
+  "@groupMembersReaderFallback": {
+    "description": "Fallback name in the nudge sheet."
+  },
+  "groupMembersCancelInviteError": "Couldn’t cancel the invite",
+  "@groupMembersCancelInviteError": {
+    "description": "Snackbar."
+  },
+  "groupMembersSendNudge": "Send a nudge",
+  "@groupMembersSendNudge": {
+    "description": "Member action."
+  },
+  "groupMembersMakeAdmin": "Make admin",
+  "@groupMembersMakeAdmin": {
+    "description": "Member action."
+  },
+  "groupMembersRemoveAdmin": "Remove admin role",
+  "@groupMembersRemoveAdmin": {
+    "description": "Member action."
+  },
+  "groupMembersTransferOwnership": "Transfer ownership",
+  "@groupMembersTransferOwnership": {
+    "description": "Member action."
+  },
+  "groupMembersRemoveFromGroup": "Remove from group",
+  "@groupMembersRemoveFromGroup": {
+    "description": "Member action."
+  },
+  "groupMembersTransferTitle": "Transfer ownership?",
+  "@groupMembersTransferTitle": {
+    "description": "Dialog title."
+  },
+  "groupMembersTransferBody": "{name} will become the owner and you’ll become an admin. This can’t be undone by you alone.",
+  "@groupMembersTransferBody": {
+    "description": "Dialog body.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupMembersThisMember": "This member",
+  "@groupMembersThisMember": {
+    "description": "Fallback name in dialogs."
+  },
+  "groupMembersTransferConfirm": "Transfer",
+  "@groupMembersTransferConfirm": {
+    "description": "Dialog confirm."
+  },
+  "groupMembersRemoveTitle": "Remove member?",
+  "@groupMembersRemoveTitle": {
+    "description": "Dialog title."
+  },
+  "groupMembersRemoveBody": "{name} will be removed from the group.",
+  "@groupMembersRemoveBody": {
+    "description": "Dialog body.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupMembersRemoveConfirm": "Remove",
+  "@groupMembersRemoveConfirm": {
+    "description": "Dialog confirm."
+  },
+  "groupMembersGenericError": "Something went wrong. Please try again.",
+  "@groupMembersGenericError": {
+    "description": "Snackbar."
+  },
+  "groupMembersRoleOwner": "Owner",
+  "@groupMembersRoleOwner": {
+    "description": "Role label."
+  },
+  "groupMembersRoleAdmin": "Admin",
+  "@groupMembersRoleAdmin": {
+    "description": "Role label."
+  },
+  "groupMembersShareLinkOrCode": "Share a link or code",
+  "@groupMembersShareLinkOrCode": {
+    "description": "Invite row detail."
+  },
+  "groupMembersGroupSettings": "Group settings",
+  "@groupMembersGroupSettings": {
+    "description": "Settings link."
+  },
+  "groupMembersGroupSettingsDetail": "Name, visibility, reschedule",
+  "@groupMembersGroupSettingsDetail": {
+    "description": "Settings link detail."
+  },
+  "groupMembersBadgeOwner": "OWNER",
+  "@groupMembersBadgeOwner": {
+    "description": "Role badge."
+  },
+  "groupMembersBadgeAdmin": "ADMIN",
+  "@groupMembersBadgeAdmin": {
+    "description": "Role badge."
+  },
+  "groupMembersNudge": "Nudge",
+  "@groupMembersNudge": {
+    "description": "Nudge chip."
+  },
+  "editGroupLoadFailed": "Failed to load group settings",
+  "@editGroupLoadFailed": {
+    "description": "Snackbar."
+  },
+  "editGroupNameRequired": "Please name your group.",
+  "@editGroupNameRequired": {
+    "description": "Snackbar."
+  },
+  "editGroupSaved": "Group settings saved",
+  "@editGroupSaved": {
+    "description": "Snackbar."
+  },
+  "editGroupSaveFailed": "Failed to save group settings",
+  "@editGroupSaveFailed": {
+    "description": "Snackbar."
+  },
+  "editGroupDeleteGroup": "Delete Group",
+  "@editGroupDeleteGroup": {
+    "description": "Dialog title and button."
+  },
+  "editGroupDeleteBody": "The group ends for every member and is removed. Chapters already read stay in everyone’s reading history.",
+  "@editGroupDeleteBody": {
+    "description": "Dialog body."
+  },
+  "editGroupCancel": "Cancel",
+  "@editGroupCancel": {
+    "description": "Dialog cancel."
+  },
+  "editGroupDeleteConfirm": "Delete",
+  "@editGroupDeleteConfirm": {
+    "description": "Dialog confirm."
+  },
+  "editGroupDeleted": "Group deleted",
+  "@editGroupDeleted": {
+    "description": "Snackbar."
+  },
+  "editGroupDeleteFailed": "Failed to delete group",
+  "@editGroupDeleteFailed": {
+    "description": "Snackbar."
+  },
+  "editGroupLeaveGroup": "Leave Group",
+  "@editGroupLeaveGroup": {
+    "description": "Dialog title and button."
+  },
+  "editGroupLeaveBody": "You leave this group. The group stays intact for the other members, and your reading record for it is removed.",
+  "@editGroupLeaveBody": {
+    "description": "Dialog body."
+  },
+  "editGroupLeaveConfirm": "Leave",
+  "@editGroupLeaveConfirm": {
+    "description": "Dialog confirm."
+  },
+  "editGroupLeft": "You left the group",
+  "@editGroupLeft": {
+    "description": "Snackbar."
+  },
+  "editGroupLeaveFailed": "Failed to leave group",
+  "@editGroupLeaveFailed": {
+    "description": "Snackbar."
+  },
+  "editGroupTitle": "Group settings",
+  "@editGroupTitle": {
+    "description": "Page title."
+  },
+  "editGroupSectionSettings": "Group Settings",
+  "@editGroupSectionSettings": {
+    "description": "Section title."
+  },
+  "editGroupNameLabel": "Group name",
+  "@editGroupNameLabel": {
+    "description": "Text field label."
+  },
+  "editGroupSectionSchedule": "Schedule",
+  "@editGroupSectionSchedule": {
+    "description": "Section title."
+  },
+  "editGroupSectionManage": "Manage group",
+  "@editGroupSectionManage": {
+    "description": "Section title."
+  },
+  "editGroupPublicTitle": "Public Group",
+  "@editGroupPublicTitle": {
+    "description": "Switch title."
+  },
+  "editGroupPublicDetail": "Visible in group search results",
+  "@editGroupPublicDetail": {
+    "description": "Switch detail."
+  },
+  "editGroupReschedule": "Reschedule",
+  "@editGroupReschedule": {
+    "description": "Tile title."
+  },
+  "editGroupRescheduleDetail": "Move the dates for every member",
+  "@editGroupRescheduleDetail": {
+    "description": "Tile detail."
+  },
+  "editGroupSaving": "Saving...",
+  "@editGroupSaving": {
+    "description": "Save button while saving."
+  },
+  "editGroupSaveChanges": "Save changes",
+  "@editGroupSaveChanges": {
+    "description": "Save button."
+  },
+  "shareCodeLoadError": "Could not load the code. Check your connection.",
+  "@shareCodeLoadError": {
+    "description": "Error."
+  },
+  "shareCodeCopied": "Code copied",
+  "@shareCodeCopied": {
+    "description": "Snackbar."
+  },
+  "shareCodeShareText": "Join my group \"{groupName}\" on Bible Reading Challenge: {link}",
+  "@shareCodeShareText": {
+    "description": "Text shared with an invite link.",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCodeRegenerateTitle": "Regenerate code?",
+  "@shareCodeRegenerateTitle": {
+    "description": "Dialog title."
+  },
+  "shareCodeRegenerateBody": "The current code will stop working. Anyone who has it will no longer be able to use it to join.",
+  "@shareCodeRegenerateBody": {
+    "description": "Dialog body."
+  },
+  "shareCodeCancel": "Cancel",
+  "@shareCodeCancel": {
+    "description": "Dialog cancel."
+  },
+  "shareCodeRegenerateConfirm": "Regenerate",
+  "@shareCodeRegenerateConfirm": {
+    "description": "Dialog confirm."
+  },
+  "shareCodeRegenerated": "New code generated — the old one no longer works",
+  "@shareCodeRegenerated": {
+    "description": "Snackbar."
+  },
+  "shareCodeRegenerateFailed": "Could not generate a new code. Try again.",
+  "@shareCodeRegenerateFailed": {
+    "description": "Snackbar."
+  },
+  "shareCodeTitle": "Share code",
+  "@shareCodeTitle": {
+    "description": "Page title."
+  },
+  "shareCodeTryAgain": "Try again",
+  "@shareCodeTryAgain": {
+    "description": "Retry button."
+  },
+  "shareCodeLabel": "GROUP JOIN CODE",
+  "@shareCodeLabel": {
+    "description": "Caption above the code."
+  },
+  "shareCodeHint": "People can enter this code to join {groupName}.",
+  "@shareCodeHint": {
+    "description": "Hint under the code.",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCodeShareLink": "Share invite link",
+  "@shareCodeShareLink": {
+    "description": "Button."
+  },
+  "shareCodeCopy": "Copy code",
+  "@shareCodeCopy": {
+    "description": "Button."
+  },
+  "shareCodeRegenerate": "Regenerate code",
+  "@shareCodeRegenerate": {
+    "description": "Button."
+  },
+  "shareCodeOldStops": "The old code stops working.",
+  "@shareCodeOldStops": {
+    "description": "Note under regenerate."
+  },
+  "shareCodeDone": "Done",
+  "@shareCodeDone": {
+    "description": "Button."
+  },
+  "joinByCodeTitle": "Enter a code",
+  "@joinByCodeTitle": {
+    "description": "Default page title."
+  },
+  "joinByCodeEmpty": "Enter the code that was shared with you.",
+  "@joinByCodeEmpty": {
+    "description": "Validation error."
+  },
+  "joinByCodeLength": "Group codes are 6 characters.",
+  "@joinByCodeLength": {
+    "description": "Validation error."
+  },
+  "joinByCodeNotFound": "We couldn't find a group with that code. Check it and try again.",
+  "@joinByCodeNotFound": {
+    "description": "Lookup error."
+  },
+  "joinByCodeError": "Something went wrong. Try again.",
+  "@joinByCodeError": {
+    "description": "Error."
+  },
+  "joinByCodeJoined": "You joined {groupName}",
+  "@joinByCodeJoined": {
+    "description": "Snackbar after joining.",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "joinByCodeFieldLabel": "Code",
+  "@joinByCodeFieldLabel": {
+    "description": "Text field label."
+  },
+  "joinByCodeFieldHint": "6-character group code",
+  "@joinByCodeFieldHint": {
+    "description": "Text field hint."
+  },
+  "joinByCodeFind": "Find",
+  "@joinByCodeFind": {
+    "description": "Button."
+  },
+  "joinByCodeAlreadyMember": "You're already in this group",
+  "@joinByCodeAlreadyMember": {
+    "description": "Note on preview."
+  },
+  "joinByCodeJoin": "Join group",
+  "@joinByCodeJoin": {
+    "description": "Button."
+  },
+  "emptyGroupTitle": "No one here yet",
+  "@emptyGroupTitle": {
+    "description": "Empty Circle title."
+  },
+  "emptyGroupBody": "Your Circle is everyone you share a group with.",
+  "@emptyGroupBody": {
+    "description": "Empty Circle body."
+  },
+  "emptyGroupFindSubtitle": "Join an open group to read together.",
+  "@emptyGroupFindSubtitle": {
+    "description": "Find group sheet subtitle."
+  },
+  "emptyGroupNoPublic": "No public groups available at this time.",
+  "@emptyGroupNoPublic": {
+    "description": "Find group sheet empty."
+  },
+  "groupCardNoReading": "No reading today",
+  "@groupCardNoReading": {
+    "description": "Group card."
+  },
+  "groupCardReading": "Reading: {chapters}",
+  "@groupCardReading": {
+    "description": "Today's chapters.",
+    "placeholders": {
+      "chapters": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCardNoDailyGoal": "No Daily Goal",
+  "@groupCardNoDailyGoal": {
+    "description": "Group card."
+  },
+  "groupCardDailyGoal": "Daily Goal: Read {count, plural, =1{1 Chapter} other{{count} Chapters}}",
+  "@groupCardDailyGoal": {
+    "description": "Daily goal.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupCardSemantics": "Group {name}, {reading}, {percent}% complete",
+  "@groupCardSemantics": {
+    "description": "Group card semantics.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reading": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "groupCardGroupGoal": "Group Goal",
+  "@groupCardGroupGoal": {
+    "description": "Caption under percent."
+  },
+  "groupCardViewSchedule": "View schedule",
+  "@groupCardViewSchedule": {
+    "description": "Button."
+  },
+  "groupMembersListCount": "{count} Members",
+  "@groupMembersListCount": {
+    "description": "Member count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupMembersListNoMembers": "No members",
+  "@groupMembersListNoMembers": {
+    "description": "Empty list."
+  },
+  "groupMembersListNotYet": "Not yet",
+  "@groupMembersListNotYet": {
+    "description": "Member status."
+  },
+  "groupMembersListCompletedTooltip": "Completed reading for today",
+  "@groupMembersListCompletedTooltip": {
+    "description": "Tooltip."
+  },
+  "groupMembersListNotReadTooltip": "Has not read today",
+  "@groupMembersListNotReadTooltip": {
+    "description": "Tooltip."
+  },
+  "feedCardLikesMore": "{names} and {count, plural, =1{1 other} other{{count} others}}",
+  "@feedCardLikesMore": {
+    "description": "Who said Amen.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileSummaryReaderFallback": "Reader",
+  "@profileSummaryReaderFallback": {
+    "description": "Fallback name."
+  },
+  "profileSummaryViewProfile": "View Profile",
+  "@profileSummaryViewProfile": {
+    "description": "Affordance."
+  },
+  "appCheckErrorMessage": "App verification failed. Please reinstall or check your device.",
+  "@appCheckErrorMessage": {
+    "description": "Shown when Firebase App Check fails."
+  },
+  "menuButtonTooltip": "Menu",
+  "@menuButtonTooltip": {
+    "description": "Tooltip of the menu icon button."
+  },
+  "subHeaderBackTooltip": "Back",
+  "@subHeaderBackTooltip": {
+    "description": "Tooltip of the back chevron in sub-screen headers."
+  },
+  "sunMarkDoneLabel": "You read today — open check-in",
+  "@sunMarkDoneLabel": {
+    "description": "Screen reader label of the sun mark once today's reading is done."
+  },
+  "sunMarkOpenLabel": "Open today’s check-in",
+  "@sunMarkOpenLabel": {
+    "description": "Screen reader label of the sun mark before today's reading."
+  },
+  "appHeaderOpenMenu": "Open menu",
+  "@appHeaderOpenMenu": {
+    "description": "Label and tooltip of the avatar that opens the menu."
+  },
+  "appMenuSettings": "Settings",
+  "@appMenuSettings": {
+    "description": "Menu sheet row that opens settings."
+  },
+  "appMenuDefaultName": "Reader",
+  "@appMenuDefaultName": {
+    "description": "Fallback display name when the user has none."
+  },
+  "appMenuStreak": "{count}-day streak",
+  "@appMenuStreak": {
+    "description": "Streak shown under the name in the menu sheet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appMenuKeepShowingUp": "Keep showing up.",
+  "@appMenuKeepShowingUp": {
+    "description": "Encouragement shown when the user has no streak."
+  },
+  "accountEmailLabel": "Email",
+  "@accountEmailLabel": {
+    "description": "Label of an email field."
+  },
+  "accountPasswordLabel": "Password",
+  "@accountPasswordLabel": {
+    "description": "Label of a password field."
+  },
+  "accountHidePassword": "Hide password",
+  "@accountHidePassword": {
+    "description": "Tooltip to hide a password."
+  },
+  "accountShowPassword": "Show password",
+  "@accountShowPassword": {
+    "description": "Tooltip to show a password."
+  },
+  "loginFormFailed": "Failed to sign in. Please check credentials.",
+  "@loginFormFailed": {
+    "description": "Snackbar when email sign-in fails."
+  },
+  "loginFormSignIn": "Sign In",
+  "@loginFormSignIn": {
+    "description": "Email sign-in form button."
+  },
+  "signupFormFailed": "Failed to sign up. Please try again.",
+  "@signupFormFailed": {
+    "description": "Snackbar when sign-up fails."
+  },
+  "signupFormPasswordsMismatch": "Passwords do not match",
+  "@signupFormPasswordsMismatch": {
+    "description": "Snackbar when the two passwords differ."
+  },
+  "signupFormConfirmPassword": "Confirm Password",
+  "@signupFormConfirmPassword": {
+    "description": "Label of the confirm password field."
+  },
+  "signupFormSignUp": "Sign Up",
+  "@signupFormSignUp": {
+    "description": "Sign-up form button."
+  },
+  "accountSignInFailed": "Sign in failed. Please try again.",
+  "@accountSignInFailed": {
+    "description": "Snackbar when a sign-in attempt fails."
+  },
+  "accountContinueWithGoogle": "Continue with Google",
+  "@accountContinueWithGoogle": {
+    "description": "Google sign-in button."
+  },
+  "guestSheetTitle": "Read alongside others",
+  "@guestSheetTitle": {
+    "description": "Title of the guest account sheet."
+  },
+  "guestSheetBody": "Sign in to join groups, build streaks, and read alongside others.",
+  "@guestSheetBody": {
+    "description": "Body of the guest account sheet."
+  },
+  "guestSheetSignInWithEmail": "Sign in with email",
+  "@guestSheetSignInWithEmail": {
+    "description": "Guest sheet button to sign in with email."
+  },
+  "guestSheetCreateWithEmail": "Create an account with email",
+  "@guestSheetCreateWithEmail": {
+    "description": "Guest sheet link to sign up with email."
+  },
+  "guestSheetPreserved": "Your reading history and streak will be preserved.",
+  "@guestSheetPreserved": {
+    "description": "Reassurance on the guest sheet."
+  },
+  "welcomeTitleLine1": "Read Together,\n",
+  "@welcomeTitleLine1": {
+    "description": "First line of the welcome title, including its trailing line break."
+  },
+  "welcomeTitleLine2": "Grow Together",
+  "@welcomeTitleLine2": {
+    "description": "Second line of the welcome title (accent colour)."
+  },
+  "welcomeDescription": "Experience the Bible together. Create shared schedules, discuss insights, and keep each other accountable every day.",
+  "@welcomeDescription": {
+    "description": "Welcome page description."
+  },
+  "welcomeStartReading": "Start Reading",
+  "@welcomeStartReading": {
+    "description": "Welcome page primary button."
+  },
+  "welcomeHaveAccount": "I already have an account",
+  "@welcomeHaveAccount": {
+    "description": "Welcome page button for returning users."
+  },
+  "welcomeCreateAccount": "Create an account",
+  "@welcomeCreateAccount": {
+    "description": "Welcome page link to sign up."
+  },
+  "authSelectionCancelled": "Sign in cancelled",
+  "@authSelectionCancelled": {
+    "description": "Snackbar when Google sign-in is cancelled."
+  },
+  "accountSomethingWentWrong": "Something went wrong",
+  "@accountSomethingWentWrong": {
+    "description": "Generic sign-in error snackbar."
+  },
+  "authSelectionTitle": "Join the Circle",
+  "@authSelectionTitle": {
+    "description": "Title of the sign-in choice page."
+  },
+  "authSelectionBody": "Sign up to track your progress and connect with your reading group.",
+  "@authSelectionBody": {
+    "description": "Body of the sign-in choice page."
+  },
+  "authSelectionSignUpWithEmail": "Sign up with email",
+  "@authSelectionSignUpWithEmail": {
+    "description": "Button to sign up with email."
+  },
+  "authSelectionHaveAccount": "Already have an account? ",
+  "@authSelectionHaveAccount": {
+    "description": "Prompt before the log in link (keep the trailing space)."
+  },
+  "authSelectionLogIn": "Log in",
+  "@authSelectionLogIn": {
+    "description": "Link to the log in page."
+  },
+  "loginFillAllFields": "Please fill in all fields",
+  "@loginFillAllFields": {
+    "description": "Validation message when a field is empty."
+  },
+  "accountInvalidEmail": "Please enter a valid email address",
+  "@accountInvalidEmail": {
+    "description": "Validation message for a bad email."
+  },
+  "loginResetSent": "Password reset email sent",
+  "@loginResetSent": {
+    "description": "Snackbar after a reset email is sent."
+  },
+  "loginResetFailed": "Failed to send reset email. Please try again.",
+  "@loginResetFailed": {
+    "description": "Snackbar when the reset email fails."
+  },
+  "loginWelcomeBack": "Welcome back",
+  "@loginWelcomeBack": {
+    "description": "Log in page title."
+  },
+  "loginSubtitle": "Join your circle in daily Scripture reading",
+  "@loginSubtitle": {
+    "description": "Log in page subtitle."
+  },
+  "loginClear": "Clear",
+  "@loginClear": {
+    "description": "Tooltip to clear the email field."
+  },
+  "loginForgotPasswordLabel": "Forgot password",
+  "@loginForgotPasswordLabel": {
+    "description": "Screen reader label and tooltip of the forgot password link."
+  },
+  "loginForgotPassword": "Forgot password?",
+  "@loginForgotPassword": {
+    "description": "Forgot password link text."
+  },
+  "loginOr": "OR",
+  "@loginOr": {
+    "description": "Divider between sign-in options."
+  },
+  "loginNoAccount": "Don't have an account? ",
+  "@loginNoAccount": {
+    "description": "Prompt before the sign up link (keep the trailing space)."
+  },
+  "loginSignUp": "Sign up",
+  "@loginSignUp": {
+    "description": "Link to the sign up page."
+  },
+  "loginResetTitle": "Reset Password",
+  "@loginResetTitle": {
+    "description": "Title of the password reset dialog."
+  },
+  "loginResetBody": "Enter your email address to receive a password reset link.",
+  "@loginResetBody": {
+    "description": "Body of the password reset dialog."
+  },
+  "loginClearEmail": "Clear email",
+  "@loginClearEmail": {
+    "description": "Tooltip to clear the email in the reset dialog."
+  },
+  "accountCancel": "Cancel",
+  "@accountCancel": {
+    "description": "Cancel button."
+  },
+  "loginSendLink": "Send Link",
+  "@loginSendLink": {
+    "description": "Button that sends the reset link."
+  },
+  "signupPasswordTooShort": "Password must be at least 6 characters",
+  "@signupPasswordTooShort": {
+    "description": "Validation message for a short password."
+  },
+  "signupTitle": "Create your account",
+  "@signupTitle": {
+    "description": "Sign up page title."
+  },
+  "signupSubtitle": "Join a group to start reading together.",
+  "@signupSubtitle": {
+    "description": "Sign up page subtitle."
+  },
+  "signupFullName": "Full name",
+  "@signupFullName": {
+    "description": "Label of the name field."
+  },
+  "signupClearName": "Clear name",
+  "@signupClearName": {
+    "description": "Tooltip to clear the name field."
+  },
+  "signupTermsPrefix": "By creating an account, you agree to our ",
+  "@signupTermsPrefix": {
+    "description": "Start of the terms sentence, before the Terms of Service link (keep the trailing space)."
+  },
+  "signupTermsOfService": "Terms of Service",
+  "@signupTermsOfService": {
+    "description": "Terms of Service link."
+  },
+  "signupTermsAnd": " and ",
+  "@signupTermsAnd": {
+    "description": "Text between the two legal links (keep the spaces)."
+  },
+  "signupPrivacyPolicy": "Privacy Policy",
+  "@signupPrivacyPolicy": {
+    "description": "Privacy Policy link."
+  },
+  "signupTermsSuffix": ".",
+  "@signupTermsSuffix": {
+    "description": "End of the terms sentence."
+  },
+  "signupCreateAccount": "Create account",
+  "@signupCreateAccount": {
+    "description": "Sign up page submit button."
+  },
+  "signupOrContinueWith": "Or continue with",
+  "@signupOrContinueWith": {
+    "description": "Divider before social sign-in buttons."
+  },
+  "signupSignInWithGoogle": "Sign in with Google",
+  "@signupSignInWithGoogle": {
+    "description": "Screen reader label of the Google button."
+  },
+  "mainNavToday": "Today",
+  "@mainNavToday": {
+    "description": "Bottom navigation tab: Today."
+  },
+  "mainNavCircle": "Circle",
+  "@mainNavCircle": {
+    "description": "Bottom navigation tab: Circle (community)."
+  },
+  "mainNavPath": "Path",
+  "@mainNavPath": {
+    "description": "Bottom navigation tab: Path (journey)."
+  },
+  "mainNotificationChannelName": "Notifications",
+  "@mainNotificationChannelName": {
+    "description": "Android notification channel name for push messages shown in the foreground."
+  },
+  "settingsUpdatePreferenceFailed": "Failed to update preference",
+  "@settingsUpdatePreferenceFailed": {
+    "description": "Snackbar when saving a preference fails."
+  },
+  "settingsUpdatePreferencesFailed": "Failed to update preferences",
+  "@settingsUpdatePreferencesFailed": {
+    "description": "Snackbar when saving notification preferences fails."
+  },
+  "settingsAccountDeleted": "Account deleted successfully",
+  "@settingsAccountDeleted": {
+    "description": "Snackbar after the account is deleted."
+  },
+  "settingsDeleteFailed": "Failed to delete account",
+  "@settingsDeleteFailed": {
+    "description": "Snackbar when account deletion fails."
+  },
+  "settingsDeleteDialogTitle": "Delete account?",
+  "@settingsDeleteDialogTitle": {
+    "description": "Title of the delete account dialog."
+  },
+  "settingsDeleteDialogBody": "This action is permanent. It will permanently delete all your reading data, reflections, streaks, and remove you from any reading groups. This cannot be undone.",
+  "@settingsDeleteDialogBody": {
+    "description": "Body of the delete account dialog."
+  },
+  "settingsDelete": "Delete",
+  "@settingsDelete": {
+    "description": "Confirm button of the delete account dialog."
+  },
+  "settingsDeleteRequiresRecentLogin": "Please sign out and sign in again before deleting your account for security.",
+  "@settingsDeleteRequiresRecentLogin": {
+    "description": "Snackbar when deletion needs a recent sign-in."
+  },
+  "settingsEmailSignIn": "Email Sign In",
+  "@settingsEmailSignIn": {
+    "description": "Settings button to sign in with email."
+  },
+  "settingsEmailSignUp": "Email Sign Up",
+  "@settingsEmailSignUp": {
+    "description": "Settings button to sign up with email."
+  },
+  "settingsGuestReader": "Guest Reader",
+  "@settingsGuestReader": {
+    "description": "Display name for a guest user."
+  },
+  "settingsNoName": "No Name",
+  "@settingsNoName": {
+    "description": "Display name when the account has none."
+  },
+  "settingsBackUpTitle": "Back up your reading",
+  "@settingsBackUpTitle": {
+    "description": "Title of the guest backup card."
+  },
+  "settingsGuestSession": "Guest session",
+  "@settingsGuestSession": {
+    "description": "Label under the guest backup card title."
+  },
+  "settingsBackUpBody": "Connect an account to preserve your reading streak across devices and read alongside friends.",
+  "@settingsBackUpBody": {
+    "description": "Body of the guest backup card."
+  },
+  "settingsLinkAccount": "Sign in / Link account",
+  "@settingsLinkAccount": {
+    "description": "Button on the guest backup card."
+  },
+  "settingsSignOut": "Sign out",
+  "@settingsSignOut": {
+    "description": "Sign out button."
+  },
+  "settingsAppSection": "App settings",
+  "@settingsAppSection": {
+    "description": "Settings section title."
+  },
+  "settingsAutoMarkTitle": "Reading counts as showing up",
+  "@settingsAutoMarkTitle": {
+    "description": "Title of the auto-mark preference."
+  },
+  "settingsAutoMarkBody": "When you finish a reading from a plan, it also counts as showing up for the day. Marking \"I read today\" on its own never moves a plan.",
+  "@settingsAutoMarkBody": {
+    "description": "Explanation of the auto-mark preference. The quoted text is the home page's daily check-in button."
+  },
+  "settingsNotificationsSection": "Notifications",
+  "@settingsNotificationsSection": {
+    "description": "Settings section title."
+  },
+  "settingsDailyReminder": "Daily reminder",
+  "@settingsDailyReminder": {
+    "description": "Daily reminder switch title."
+  },
+  "settingsReminderAt": "A gentle nudge at {time}",
+  "@settingsReminderAt": {
+    "description": "Daily reminder subtitle when on; time is already formatted.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsReminderOff": "Get a gentle nudge to read each day",
+  "@settingsReminderOff": {
+    "description": "Daily reminder subtitle when off."
+  },
+  "settingsTime": "Time",
+  "@settingsTime": {
+    "description": "Row that opens the reminder time picker."
+  },
+  "settingsAmens": "Amens",
+  "@settingsAmens": {
+    "description": "Switch for notifications when someone says amen to your reading."
+  },
+  "settingsNudges": "Nudges",
+  "@settingsNudges": {
+    "description": "Switch for notifications when someone nudges you."
+  },
+  "settingsPrivacySection": "Privacy & support",
+  "@settingsPrivacySection": {
+    "description": "Settings section title."
+  },
+  "settingsPrivacySubtitle": "How we collect, use, and protect your data",
+  "@settingsPrivacySubtitle": {
+    "description": "Subtitle of the Privacy Policy row."
+  },
+  "settingsTermsSubtitle": "Rules for using Bible Read",
+  "@settingsTermsSubtitle": {
+    "description": "Subtitle of the Terms of Service row."
+  },
+  "settingsPrivacyChoices": "Your privacy choices",
+  "@settingsPrivacyChoices": {
+    "description": "Privacy choices row title."
+  },
+  "settingsPrivacyChoicesSubtitle": "Access, correct, or delete your personal data",
+  "@settingsPrivacyChoicesSubtitle": {
+    "description": "Privacy choices row subtitle."
+  },
+  "settingsSupport": "Support",
+  "@settingsSupport": {
+    "description": "Support row title."
+  },
+  "settingsSupportSubtitle": "FAQs and contact",
+  "@settingsSupportSubtitle": {
+    "description": "Support row subtitle."
+  },
+  "settingsAccountSection": "Account",
+  "@settingsAccountSection": {
+    "description": "Settings section title."
+  },
+  "settingsDeleteAccount": "Delete account",
+  "@settingsDeleteAccount": {
+    "description": "Delete account row title."
+  },
+  "settingsDeleteAccountSubtitle": "Permanently remove your account and all reading data",
+  "@settingsDeleteAccountSubtitle": {
+    "description": "Delete account row subtitle."
+  },
+  "readThroughModelScopeOldTestament": "Old Testament",
+  "@readThroughModelScopeOldTestament": {
+    "description": "Name of the Old Testament as a read-through scope."
+  },
+  "readThroughModelScopeNewTestament": "New Testament",
+  "@readThroughModelScopeNewTestament": {
+    "description": "Name of the New Testament as a read-through scope."
+  },
+  "readThroughModelScopeWholeBible": "Whole Bible",
+  "@readThroughModelScopeWholeBible": {
+    "description": "Name of the whole Bible as a read-through scope."
+  },
+  "readThroughModelMonthName": "{month, select, m1{January} m2{February} m3{March} m4{April} m5{May} m6{June} m7{July} m8{August} m9{September} m10{October} m11{November} m12{December} other{?}}",
+  "@readThroughModelMonthName": {
+    "description": "Full month name for a read-through completion date; month is m1..m12.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughModelDateMonth": "{month} {year}",
+  "@readThroughModelDateMonth": {
+    "description": "Read-through completion date known to the month, e.g. March 2011.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughModelDateDay": "{day} {month} {year}",
+  "@readThroughModelDateDay": {
+    "description": "Read-through completion date known to the day, e.g. 12 March 2011.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "readThroughModelOrdinal": "{suffix, select, st{{n}st} nd{{n}nd} rd{{n}rd} other{{n}th}}",
+  "@readThroughModelOrdinal": {
+    "description": "Ordinal number (1st, 2nd...). suffix is the English suffix category st/nd/rd/th; other languages may ignore it. In Spanish it qualifies feminine nouns (vez, Biblia).",
+    "placeholders": {
+      "suffix": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "readThroughModelOrdinalTime": "{ordinal} time",
+  "@readThroughModelOrdinalTime": {
+    "description": "Badge line for which read-through this is, e.g. 3rd time.",
+    "placeholders": {
+      "ordinal": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneAnnouncerHeadline": "{scope, select, ot{Finished the Old Testament} nt{Finished the New Testament} other{Finished the Whole Bible}}",
+  "@milestoneAnnouncerHeadline": {
+    "description": "Feed banner headline when a member finishes a read-through; scope is ot, nt or bible.",
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneAnnouncerTimesThrough": "{ordinal} time through",
+  "@milestoneAnnouncerTimesThrough": {
+    "description": "Feed banner detail: which read-through this is, e.g. 3rd time through.",
+    "placeholders": {
+      "ordinal": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneAnnouncerDetailWithBible": "{times} · and a {ordinal} whole Bible",
+  "@milestoneAnnouncerDetailWithBible": {
+    "description": "Feed banner detail when the read-through also completed a whole Bible.",
+    "placeholders": {
+      "times": {
+        "type": "String"
+      },
+      "ordinal": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderServiceNotificationTitle": "Daily Reminder",
+  "@reminderServiceNotificationTitle": {
+    "description": "Title of the daily reading reminder notification."
+  },
+  "reminderServiceNotificationBody": "Time to read your Bible!",
+  "@reminderServiceNotificationBody": {
+    "description": "Body of the daily reading reminder notification."
+  },
+  "reminderServiceChannelName": "Daily Reminder",
+  "@reminderServiceChannelName": {
+    "description": "Android notification channel name, shown in system settings."
+  },
+  "reminderServiceChannelDescription": "Daily reminder to read the Bible",
+  "@reminderServiceChannelDescription": {
+    "description": "Android notification channel description, shown in system settings."
+  },
+  "habitLifecycleSaveChoiceFailed": "Couldn't save your choice. We'll ask again next time.",
+  "@habitLifecycleSaveChoiceFailed": {
+    "description": "Snackbar when saving the reading/check-in sync choice fails."
+  },
+  "habitLifecycleShowUpFailed": "Saved your reading, but couldn't mark you as showing up today.",
+  "@habitLifecycleShowUpFailed": {
+    "description": "Snackbar when a reading saved but today's daily check-in could not be recorded."
+  },
+  "feedServiceYou": "You",
+  "@feedServiceYou": {
+    "description": "Name shown for the reader on their own feed updates (pass to assembleFeed youName)."
+  },
+  "feedServiceSomeone": "Someone",
+  "@feedServiceSomeone": {
+    "description": "Name shown for a feed member whose name is unknown (pass to assembleFeed someoneName)."
+  },
+  "communityFeedReadMe": "You read {reading}",
+  "@communityFeedReadMe": {
+    "description": "Feed line for the reader's own reading.",
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
+  "communityFeedShowedUpMe": "You showed up",
+  "@communityFeedShowedUpMe": {
+    "description": "Feed line when the reader showed up without a reading."
+  },
+  "communityFeedFinishedOldTestamentMe": "You finished the Old Testament",
+  "communityFeedFinishedNewTestamentMe": "You finished the New Testament",
+  "communityFeedFinishedWholeBibleMe": "You finished the Whole Bible"
+}

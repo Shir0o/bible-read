@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 
 import '../models/group_schedule.dart';
 import '../services/reference_parser.dart';
@@ -23,6 +27,21 @@ const List<String> _months = [
   'Dec',
 ];
 
+const List<String> _monthsLong = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 const List<String> _weekdays = [
   'Mon',
   'Tue',
@@ -33,20 +52,61 @@ const List<String> _weekdays = [
   'Sun',
 ];
 
+/// The locale to format plan dates in, or null outside any [Localizations].
+String? planDateLocale(BuildContext context) =>
+    Localizations.maybeLocaleOf(context)?.toString();
+
+/// English keeps the app's hand-built formats; other languages use their own
+/// date patterns from `intl`.
+bool _isEnglish(String? locale) => locale == null || locale.startsWith('en');
+
 /// Formats a date the way the rest of the app reads dates: `Tue, Sep 1`.
-String formatPlanDate(DateTime date) =>
-    '${_weekdays[date.weekday - 1]}, ${_months[date.month - 1]} ${date.day}';
+String formatPlanDate(DateTime date, [String? locale]) => _isEnglish(locale)
+    ? '${_weekdays[date.weekday - 1]}, ${_months[date.month - 1]} ${date.day}'
+    : DateFormat.MMMEd(locale).format(date);
+
+/// [formatPlanDate] with the year: `Tue, Sep 1, 2027`.
+String formatPlanDateWithYear(DateTime date, [String? locale]) =>
+    _isEnglish(locale)
+        ? '${formatPlanDate(date)}, ${date.year}'
+        : DateFormat.yMMMEd(locale).format(date);
 
 /// Short form for summary tiles: `Sep 1`.
-String formatPlanDateShort(DateTime date) =>
-    '${_months[date.month - 1]} ${date.day}';
+String formatPlanDateShort(DateTime date, [String? locale]) =>
+    _isEnglish(locale)
+        ? '${_months[date.month - 1]} ${date.day}'
+        : DateFormat.MMMd(locale).format(date);
+
+/// Short form with the year: `Sep 1, 2026`.
+String formatPlanDateShortWithYear(DateTime date, [String? locale]) =>
+    _isEnglish(locale)
+        ? '${formatPlanDateShort(date)}, ${date.year}'
+        : DateFormat.yMMMd(locale).format(date);
+
+/// Abbreviated weekday: `Mon`.
+String formatPlanWeekday(DateTime date, [String? locale]) => _isEnglish(locale)
+    ? _weekdays[date.weekday - 1]
+    : DateFormat.E(locale).format(date);
+
+/// Month and year: `September 2026`.
+String formatPlanMonthYear(DateTime date, [String? locale]) =>
+    _isEnglish(locale)
+        ? '${_monthsLong[date.month - 1]} ${date.year}'
+        : DateFormat.yMMMM(locale).format(date);
 
 /// Renders a day's chapters the way they are read aloud: consecutive chapters
 /// of one book collapse to a range, and a day spanning two books names both.
 ///
 /// `['Jeremiah 2', 'Jeremiah 3']` becomes `Jeremiah 2–3`, and
 /// `['Jeremiah 52', 'Lamentations 1']` becomes `Jeremiah 52 · Lamentations 1`.
-String formatChapterRun(List<String> chapters) {
+///
+/// [bookName] turns a canonical book name into the one shown (for example
+/// `context.bibleRef`); by default names are shown as stored.
+String formatChapterRun(
+  List<String> chapters, {
+  String Function(String book)? bookName,
+}) {
+  final name = bookName ?? (String book) => book;
   if (chapters.isEmpty) return '';
 
   final runs = <({String book, int start, int end})>[];
@@ -68,10 +128,10 @@ String formatChapterRun(List<String> chapters) {
   }
 
   return runs.map((r) {
-    if (r.start < 0) return r.book;
+    if (r.start < 0) return name(r.book);
     return r.start == r.end
-        ? '${r.book} ${r.start}'
-        : '${r.book} ${r.start}–${r.end}';
+        ? '${name(r.book)} ${r.start}'
+        : '${name(r.book)} ${r.start}–${r.end}';
   }).join(' · ');
 }
 
@@ -162,6 +222,7 @@ class _DayRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final appColors = AppColors.of(context);
+    final l10n = context.l10n;
 
     return Container(
       key: GroupPlanKeys.dayRow(index),
@@ -184,13 +245,13 @@ class _DayRow extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      'DAY ${index + 1}',
+                      l10n.planDayListDayLabel(index + 1),
                       style: AppTextStyles.eyebrow(context).copyWith(
                         color: colorScheme.outline,
                       ),
                     ),
                     Text(
-                      formatPlanDate(day.date),
+                      formatPlanDate(day.date, planDateLocale(context)),
                       style: theme.textTheme.bodySmall,
                     ),
                     if (edited)
@@ -205,7 +266,7 @@ class _DayRow extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppSpacing.rChip),
                         ),
                         child: Text(
-                          'SET',
+                          l10n.planDayListSetTag,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colorScheme.onTertiaryContainer,
                           ),
@@ -215,7 +276,7 @@ class _DayRow extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.gap4),
                 Text(
-                  formatChapterRun(day.chapters),
+                  formatChapterRun(day.chapters, bookName: context.bibleRef),
                   style: theme.textTheme.titleLarge?.copyWith(height: 1.3),
                 ),
               ],
@@ -227,8 +288,8 @@ class _DayRow extends StatelessWidget {
             size: StepperSize.compact,
             decrementKey: GroupPlanKeys.dayStepperDec(index),
             incrementKey: GroupPlanKeys.dayStepperInc(index),
-            decrementLabel: 'One chapter fewer on day ${index + 1}',
-            incrementLabel: 'One chapter more on day ${index + 1}',
+            decrementLabel: l10n.planDayListFewerOnDay(index + 1),
+            incrementLabel: l10n.planDayListMoreOnDay(index + 1),
             vibrationService: vibrationService,
             onChanged: (count) => onSetCount(index, count),
           ),

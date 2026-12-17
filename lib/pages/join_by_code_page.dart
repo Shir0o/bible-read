@@ -10,6 +10,7 @@ import '../services/vibration_service.dart';
 import '../widgets/common_styles.dart';
 import '../widgets/join_code_keys.dart';
 import '../widgets/sub_header.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// Page to enter a 6-character group join code to preview and join a group.
@@ -23,8 +24,8 @@ class JoinByCodePage extends StatefulWidget {
   /// Haptics for interactions.
   final VibrationService vibrationService;
 
-  /// Header title.
-  final String title;
+  /// Header title; "Enter a code" (translated) when null.
+  final String? title;
 
   /// A code to resolve immediately on open (e.g. from an incoming deep link).
   final String? initialCode;
@@ -36,7 +37,7 @@ class JoinByCodePage extends StatefulWidget {
     FirebaseAuth? auth,
     VibrationService? vibrationService,
     this.initialCode,
-    this.title = 'Enter a code',
+    this.title,
   })  : groupService = groupService ?? GroupService(),
         auth = auth ?? FirebaseAuth.instance,
         vibrationService = vibrationService ?? const VibrationService();
@@ -79,7 +80,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
     if (raw.trim().isEmpty) {
       setState(() {
         _match = null;
-        _error = 'Enter the code that was shared with you.';
+        _error = context.l10n.joinByCodeEmpty;
       });
       return;
     }
@@ -89,7 +90,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
     if (code.length != JoinCodeService.codeLength) {
       setState(() {
         _match = null;
-        _error = 'Group codes are 6 characters.';
+        _error = context.l10n.joinByCodeLength;
       });
       return;
     }
@@ -107,8 +108,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
       setState(() {
         _lookingUp = false;
         if (match == null) {
-          _error =
-              "We couldn't find a group with that code. Check it and try again.";
+          _error = context.l10n.joinByCodeNotFound;
         } else {
           _match = match;
         }
@@ -118,7 +118,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
       if (!mounted) return;
       setState(() {
         _lookingUp = false;
-        _error = 'Something went wrong. Try again.';
+        _error = context.l10n.joinByCodeError;
       });
     }
   }
@@ -140,7 +140,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('You joined ${match.group.name}'),
+          content: Text(context.l10n.joinByCodeJoined(match.group.name)),
         ),
       );
       Navigator.of(context).maybePop();
@@ -149,15 +149,13 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
       if (!mounted) return;
       setState(() => _joining = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Something went wrong. Try again.')),
+        SnackBar(content: Text(context.l10n.joinByCodeError)),
       );
     }
   }
 
-  String _memberCountText(int count) {
-    if (count == 1) return '1 member';
-    return '$count members';
-  }
+  String _memberCountText(int count) =>
+      context.l10n.communityMemberCount(count);
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +167,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
         child: Column(
           children: [
             SubHeader(
-              title: widget.title,
+              title: widget.title ?? context.l10n.joinByCodeTitle,
               onBack: () => Navigator.of(context).maybePop(),
             ),
             Expanded(
@@ -200,9 +198,9 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
           enableSuggestions: false,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _findCode(),
-          decoration: const InputDecoration(
-            labelText: 'Code',
-            hintText: '6-character group code',
+          decoration: InputDecoration(
+            labelText: context.l10n.joinByCodeFieldLabel,
+            hintText: context.l10n.joinByCodeFieldHint,
           ),
         ),
         const SizedBox(height: AppSpacing.gap16),
@@ -219,7 +217,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
                     color: colorScheme.onPrimary,
                   ),
                 )
-              : const Text('Find'),
+              : Text(context.l10n.joinByCodeFind),
         ),
         if (_error != null) ...[
           const SizedBox(height: AppSpacing.gap12),
@@ -256,7 +254,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
                   if (_match!.isMember) ...[
                     const SizedBox(height: AppSpacing.gap12),
                     Text(
-                      "You're already in this group",
+                      context.l10n.joinByCodeAlreadyMember,
                       key: JoinCodeKeys.memberNote,
                       style: AppTextStyles.bodySmall(context).copyWith(
                         color: colorScheme.primary,
@@ -269,7 +267,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
                       child: FilledButton(
                         key: JoinCodeKeys.confirmButton,
                         onPressed: _joining ? null : _confirmJoin,
-                        child: const Text('Join group'),
+                        child: Text(context.l10n.joinByCodeJoin),
                       ),
                     ),
                   ],

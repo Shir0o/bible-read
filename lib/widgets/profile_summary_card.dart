@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:async';
 
 import 'skeleton.dart';
+import '../l10n/l10n.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/navigation_menu_scope.dart';
@@ -76,7 +77,7 @@ class ProfileSummaryCard extends StatelessWidget {
 
               // Name
               Text(
-                user?.displayName ?? 'Reader',
+                user?.displayName ?? context.l10n.profileSummaryReaderFallback,
                 style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
@@ -97,7 +98,7 @@ class ProfileSummaryCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'View Profile',
+                      context.l10n.profileSummaryViewProfile,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             color: colorScheme.primary.withValues(alpha: 0.8),
                           ),

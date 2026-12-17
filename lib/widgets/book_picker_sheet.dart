@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../services/reference_parser.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
@@ -45,6 +47,8 @@ List<String> _range(String first, String last) {
   return books.sublist(books.indexOf(first), books.indexOf(last) + 1);
 }
 
+/// Sections and quick sets are identified by their English names (widget
+/// keys use them); [_groupLabel] gives the name shown.
 final _sections = <(String, List<String>)>[
   ('The Law', _range('Genesis', 'Deuteronomy')),
   ('History', _range('Joshua', 'Esther')),
@@ -61,6 +65,36 @@ final _quickSets = <(String, List<String>)>[
   ('Gospels', _range('Matthew', 'John')),
   ("Paul's letters", _range('Romans', 'Philemon')),
 ];
+
+/// The shown name of a section or quick set.
+String _groupLabel(AppLocalizations l10n, String name) => switch (name) {
+      'The Law' => l10n.bookPickerSectionLaw,
+      'History' => l10n.bookPickerSectionHistory,
+      'Poetry' => l10n.bookPickerSectionPoetry,
+      'Prophets' => l10n.bookPickerSectionProphets,
+      'Gospels and Acts' => l10n.bookPickerSectionGospelsActs,
+      "Paul's letters" => l10n.bookPickerSectionPaulsLetters,
+      'Other letters and Revelation' => l10n.bookPickerSectionOtherLetters,
+      'Old Testament' => l10n.bookPickerSetOldTestament,
+      'New Testament' => l10n.bookPickerSetNewTestament,
+      'Gospels' => l10n.bookPickerSetGospels,
+      _ => name,
+    };
+
+/// Lower-cases [text] and drops Spanish accents, so "genesis" finds
+/// "Génesis".
+String _fold(String text) {
+  const accents = {
+    'á': 'a',
+    'é': 'e',
+    'í': 'i',
+    'ó': 'o',
+    'ú': 'u',
+    'ü': 'u',
+    'ñ': 'n',
+  };
+  return text.toLowerCase().split('').map((c) => accents[c] ?? c).join();
+}
 
 class _BookPickerSheet extends StatefulWidget {
   final Set<String> initial;
@@ -105,8 +139,13 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final appColors = AppColors.of(context);
+    final l10n = context.l10n;
 
-    final query = _query.trim().toLowerCase();
+    final query = _fold(_query.trim());
+    // Matches the shown name and the canonical English one.
+    bool matches(String book) =>
+        _fold(book).contains(query) ||
+        _fold(context.bibleRef(book)).contains(query);
     final picked = ReferenceParser.allBooks.where(_selected.contains).toList();
     final chapters = picked.fold<int>(
       0,
@@ -124,7 +163,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
             children: [
               Expanded(
                 child: Text(
-                  'Choose books',
+                  l10n.bookPickerTitle,
                   style: theme.textTheme.headlineSmall,
                 ),
               ),
@@ -136,12 +175,12 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                         unawaited(widget.vibrationService.lightImpact());
                         setState(_selected.clear);
                       },
-                child: const Text('Clear'),
+                child: Text(l10n.bookPickerClear),
               ),
               const SizedBox(width: AppSpacing.gap4),
               IconButton(
                 key: BookPickerKeys.close,
-                tooltip: 'Close',
+                tooltip: l10n.bookPickerClose,
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close, size: 18),
                 style: IconButton.styleFrom(
@@ -163,9 +202,9 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
             key: BookPickerKeys.search,
             onChanged: (value) => setState(() => _query = value),
             textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              hintText: 'Find a book',
-              prefixIcon: Icon(Icons.search),
+            decoration: InputDecoration(
+              hintText: l10n.bookPickerSearchHint,
+              prefixIcon: const Icon(Icons.search),
             ),
           ),
         ),
@@ -204,7 +243,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                       ),
                     ),
                     child: Text(
-                      name,
+                      _groupLabel(l10n, name),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: on
                             ? appColors.primaryPress
@@ -225,12 +264,12 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                 AppSpacing.gap8, AppSpacing.hPadding, AppSpacing.gap20),
             children: [
               for (final (name, books) in _sections)
-                if (books.any((b) => b.toLowerCase().contains(query)))
+                if (books.any(matches))
                   _buildSection(
                     context,
                     name,
                     books,
-                    books.where((b) => b.toLowerCase().contains(query)),
+                    books.where(matches),
                   ),
             ],
           ),
@@ -249,14 +288,15 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${picked.length} '
-                      '${picked.length == 1 ? 'book' : 'books'} · '
-                      '$chapters ${chapters == 1 ? 'chapter' : 'chapters'}',
+                      l10n.bookPickerSelectionSummary(
+                        l10n.bookPickerBookCount(picked.length),
+                        l10n.bookPickerChapterCount(chapters),
+                      ),
                       style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: AppSpacing.gap2),
                     Text(
-                      'Read in Bible order',
+                      l10n.bookPickerBibleOrder,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -273,7 +313,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                         unawaited(widget.vibrationService.mediumImpact());
                         Navigator.of(context).pop(picked);
                       },
-                child: const Text('Done'),
+                child: Text(l10n.bookPickerDone),
               ),
             ],
           ),
@@ -291,6 +331,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
     Iterable<String> shown,
   ) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,11 +340,18 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
           padding: const EdgeInsets.only(top: AppSpacing.gap12),
           child: Row(
             children: [
-              Expanded(child: Text(name, style: theme.textTheme.titleSmall)),
+              Expanded(
+                child: Text(
+                  _groupLabel(l10n, name),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
               TextButton(
                 key: BookPickerKeys.sectionToggle(name),
                 onPressed: () => _toggleAll(books),
-                child: Text(_hasAll(books) ? 'Remove all' : 'Add all'),
+                child: Text(_hasAll(books)
+                    ? l10n.bookPickerRemoveAll
+                    : l10n.bookPickerAddAll),
               ),
             ],
           ),
@@ -378,7 +426,7 @@ class _BookTile extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  book,
+                  context.bibleRef(book),
                   maxLines: 1,
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: selected
@@ -389,7 +437,7 @@ class _BookTile extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.gap2),
               Text(
-                chapters == 1 ? '1 chapter' : '$chapters chapters',
+                context.l10n.bookPickerChapterCount(chapters),
                 maxLines: 1,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,

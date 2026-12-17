@@ -12,6 +12,7 @@ import '../services/catch_up_engine.dart';
 import '../services/error_logger.dart';
 import '../services/group_service.dart';
 import '../services/vibration_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../widgets/sub_header.dart';
 import 'adjust_pace_page.dart';
@@ -102,7 +103,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load group settings')),
+          SnackBar(content: Text(context.l10n.editGroupLoadFailed)),
         );
       }
     }
@@ -113,7 +114,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please name your group.')),
+        SnackBar(content: Text(context.l10n.editGroupNameRequired)),
       );
       return;
     }
@@ -134,7 +135,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Group settings saved')),
+          SnackBar(content: Text(context.l10n.editGroupSaved)),
         );
         Navigator.pop(context, true);
       }
@@ -142,7 +143,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
       ErrorLogger.log(e, st);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to save group settings')),
+          SnackBar(content: Text(context.l10n.editGroupSaveFailed)),
         );
       }
     } finally {
@@ -175,20 +176,17 @@ class _EditGroupPageState extends State<EditGroupPage> {
       context: context,
       barrierColor: AppColors.of(context).scrim,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Group'),
-        content: const Text(
-          'The group ends for every member and is removed. '
-          'Chapters already read stay in everyone’s reading history.',
-        ),
+        title: Text(context.l10n.editGroupDeleteGroup),
+        content: Text(context.l10n.editGroupDeleteBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.editGroupCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: AppButtonStyles.destructiveText(context),
-            child: const Text('Delete'),
+            child: Text(context.l10n.editGroupDeleteConfirm),
           ),
         ],
       ),
@@ -202,7 +200,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Group deleted')),
+            SnackBar(content: Text(context.l10n.editGroupDeleted)),
           );
           Navigator.of(context).popUntil((route) => route.isFirst);
         }
@@ -210,7 +208,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
         ErrorLogger.log(e, st);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to delete group')),
+            SnackBar(content: Text(context.l10n.editGroupDeleteFailed)),
           );
         }
       }
@@ -226,20 +224,17 @@ class _EditGroupPageState extends State<EditGroupPage> {
       context: context,
       barrierColor: AppColors.of(context).scrim,
       builder: (context) => AlertDialog(
-        title: const Text('Leave Group'),
-        content: const Text(
-          'You leave this group. The group stays intact for the other '
-          'members, and your reading record for it is removed.',
-        ),
+        title: Text(context.l10n.editGroupLeaveGroup),
+        content: Text(context.l10n.editGroupLeaveBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.editGroupCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: AppButtonStyles.destructiveText(context),
-            child: const Text('Leave'),
+            child: Text(context.l10n.editGroupLeaveConfirm),
           ),
         ],
       ),
@@ -253,7 +248,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('You left the group')),
+            SnackBar(content: Text(context.l10n.editGroupLeft)),
           );
           Navigator.of(context).popUntil((route) => route.isFirst);
         }
@@ -261,7 +256,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
         ErrorLogger.log(e, st);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to leave group')),
+            SnackBar(content: Text(context.l10n.editGroupLeaveFailed)),
           );
         }
       }
@@ -280,7 +275,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
         child: Column(
           children: [
             SubHeader(
-              title: 'Group settings',
+              title: context.l10n.editGroupTitle,
               onBack: () => Navigator.pop(context),
             ),
             Expanded(
@@ -293,33 +288,36 @@ class _EditGroupPageState extends State<EditGroupPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _sectionTitle(context, 'Group Settings'),
+                      _sectionTitle(
+                          context, context.l10n.editGroupSectionSettings),
                       const SizedBox(height: AppSpacing.gap8),
                       TextField(
                         key: const Key('group-settings-name'),
                         controller: _nameController,
                         enabled: _isOwner,
                         textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: 'Group name',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.editGroupNameLabel,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.gap16),
                       _publicCard(context),
                       if (_isOwner) ...[
                         const SizedBox(height: AppSpacing.gap24),
-                        _sectionTitle(context, 'Schedule'),
+                        _sectionTitle(
+                            context, context.l10n.editGroupSectionSchedule),
                         const SizedBox(height: AppSpacing.gap8),
                         _rescheduleTile(context),
                       ],
                       const SizedBox(height: AppSpacing.gap32),
-                      _sectionTitle(context, 'Manage group'),
+                      _sectionTitle(
+                          context, context.l10n.editGroupSectionManage),
                       const SizedBox(height: AppSpacing.gap8),
                       if (_isOwner) ...[
                         _lifecycleButton(
                           context,
                           icon: Icons.delete_outline,
-                          label: 'Delete Group',
+                          label: context.l10n.editGroupDeleteGroup,
                           onPressed: _deleteGroup,
                           destructive: true,
                         ),
@@ -327,7 +325,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
                         _lifecycleButton(
                           context,
                           icon: Icons.logout,
-                          label: 'Leave Group',
+                          label: context.l10n.editGroupLeaveGroup,
                           onPressed: _leaveGroup,
                           destructive: true,
                         ),
@@ -353,19 +351,19 @@ class _EditGroupPageState extends State<EditGroupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _sectionTitle(context, 'Group Settings'),
+          _sectionTitle(context, context.l10n.editGroupSectionSettings),
           const SizedBox(height: AppSpacing.gap8),
           const Skeleton(height: 56, radius: AppSpacing.rField),
           const SizedBox(height: AppSpacing.gap16),
           const Skeleton(height: 84, radius: AppSpacing.rInset),
           if (_isOwner) ...[
             const SizedBox(height: AppSpacing.gap24),
-            _sectionTitle(context, 'Schedule'),
+            _sectionTitle(context, context.l10n.editGroupSectionSchedule),
             const SizedBox(height: AppSpacing.gap8),
             const Skeleton(height: 64, radius: AppSpacing.rInset),
           ],
           const SizedBox(height: AppSpacing.gap32),
-          _sectionTitle(context, 'Manage group'),
+          _sectionTitle(context, context.l10n.editGroupSectionManage),
           const SizedBox(height: AppSpacing.gap8),
           const Skeleton(
               height: AppSpacing.buttonHeight, radius: AppSpacing.rButton),
@@ -407,7 +405,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Public Group',
+                  context.l10n.editGroupPublicTitle,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                     color: colorScheme.onSurface,
@@ -415,7 +413,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
                 ),
                 const SizedBox(height: AppSpacing.gap4),
                 Text(
-                  'Visible in group search results',
+                  context.l10n.editGroupPublicDetail,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -457,12 +455,12 @@ class _EditGroupPageState extends State<EditGroupPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Reschedule',
+                    context.l10n.editGroupReschedule,
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppSpacing.gap4),
                   Text(
-                    'Move the dates for every member',
+                    context.l10n.editGroupRescheduleDetail,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -512,7 +510,9 @@ class _EditGroupPageState extends State<EditGroupPage> {
       child: FilledButton(
         key: const Key('group-settings-save'),
         onPressed: _isSaving ? null : _saveChanges,
-        child: Text(_isSaving ? 'Saving...' : 'Save changes'),
+        child: Text(_isSaving
+            ? context.l10n.editGroupSaving
+            : context.l10n.editGroupSaveChanges),
       ),
     );
   }

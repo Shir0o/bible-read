@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../widgets/auth/auth_background.dart';
 import '../theme/app_theme.dart';
@@ -46,9 +47,9 @@ class WelcomePage extends StatelessWidget {
                     ],
                   ),
                   children: [
-                    const TextSpan(text: 'Read Together,\n'),
+                    TextSpan(text: context.l10n.welcomeTitleLine1),
                     TextSpan(
-                      text: 'Grow Together',
+                      text: context.l10n.welcomeTitleLine2,
                       style: textTheme.displaySmall?.copyWith(
                         color: colorScheme.primary,
                         fontStyle: FontStyle.italic,
@@ -61,7 +62,7 @@ class WelcomePage extends StatelessWidget {
 
               // Description
               Text(
-                'Experience the Bible together. Create shared schedules, discuss insights, and keep each other accountable every day.',
+                context.l10n.welcomeDescription,
                 textAlign: TextAlign.center,
                 style: textTheme.bodyLarge?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -76,7 +77,7 @@ class WelcomePage extends StatelessWidget {
                 child: FilledButton(
                   onPressed: onStartReading ?? onGetStarted,
                   child: Text(
-                    'Start Reading',
+                    context.l10n.welcomeStartReading,
                     style: textTheme.titleMedium?.copyWith(
                       color: colorScheme.onPrimary,
                       fontWeight: FontWeight.w600,
@@ -93,7 +94,7 @@ class WelcomePage extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onLogin,
                   child: Text(
-                    'I already have an account',
+                    context.l10n.welcomeHaveAccount,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.2,
@@ -108,7 +109,7 @@ class WelcomePage extends StatelessWidget {
                 child: TextButton(
                   onPressed: onGetStarted,
                   child: Text(
-                    'Create an account',
+                    context.l10n.welcomeCreateAccount,
                     style: textTheme.bodyMedium?.copyWith(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,

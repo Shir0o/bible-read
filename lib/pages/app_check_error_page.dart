@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// Displays an error message when Firebase App Check fails to initialize.
@@ -7,12 +8,12 @@ class AppCheckErrorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: Center(
         child: Padding(
-          padding: EdgeInsets.all(AppSpacing.gap16),
+          padding: const EdgeInsets.all(AppSpacing.gap16),
           child: Text(
-            'App verification failed. Please reinstall or check your device.',
+            context.l10n.appCheckErrorMessage,
             textAlign: TextAlign.center,
           ),
         ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import 'read_switch_tile.dart';
 import '../theme/app_theme.dart';
 import '../services/vibration_service.dart';
@@ -45,11 +46,12 @@ class ReadStatusSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Streak freezes left: $streakFreezesLeft'),
+              Text(
+                  context.l10n.readStatusStreakFreezesLeft(streakFreezesLeft!)),
               const SizedBox(width: AppSpacing.gap4),
               IconButton(
                 icon: const Icon(Icons.info_outline, size: 16),
-                tooltip: 'About streak freezes',
+                tooltip: context.l10n.readStatusAboutStreakFreezes,
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
                   unawaited(vibrationService?.lightImpact());
@@ -57,14 +59,11 @@ class ReadStatusSection extends StatelessWidget {
                     context: context,
                     barrierColor: AppColors.of(context).scrim,
                     builder: (context) => AlertDialog(
-                      content: const Text(
-                        'Each month includes two automatic grace credits to freeze a missed day. '
-                        'Every 15-day streak earns one extra credit.',
-                      ),
+                      content: Text(context.l10n.readStatusStreakFreezesInfo),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('OK'),
+                          child: Text(context.l10n.readStatusOk),
                         ),
                       ],
                     ),

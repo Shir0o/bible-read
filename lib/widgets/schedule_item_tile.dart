@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/bible_books.dart';
+import '../l10n/l10n.dart';
 import '../models/group_schedule.dart';
 import 'common_styles.dart';
 import '../theme/app_theme.dart';
@@ -51,7 +53,7 @@ class ScheduleItemTile extends StatelessWidget {
       actions.add(
         IconButton(
           icon: const Icon(Icons.edit),
-          tooltip: 'Edit',
+          tooltip: context.l10n.scheduleItemTileEdit,
           onPressed: onEdit,
         ),
       );
@@ -60,7 +62,7 @@ class ScheduleItemTile extends StatelessWidget {
       actions.add(
         IconButton(
           icon: const Icon(Icons.delete_outline),
-          tooltip: 'Delete',
+          tooltip: context.l10n.scheduleItemTileDelete,
           onPressed: onDelete,
         ),
       );
@@ -85,8 +87,9 @@ class ScheduleItemTile extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: AppSpacing.gap4),
           child: ListTile(
             title: Text(dateString),
-            subtitle:
-                showPerChapter ? null : Text(schedule.chapters.join(', ')),
+            subtitle: showPerChapter
+                ? null
+                : Text(schedule.chapters.map(context.bibleRef).join(', ')),
             contentPadding: EdgeInsets.zero,
             trailing: actions.isEmpty
                 ? null
@@ -107,7 +110,7 @@ class ScheduleItemTile extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.gap6),
                     child: FilterChip(
-                      label: Text(schedule.chapters[i]),
+                      label: Text(context.bibleRef(schedule.chapters[i])),
                       selected: checkedChapters!.contains(i),
                       onSelected: (v) => onToggleChapter!(i, v),
                     ),

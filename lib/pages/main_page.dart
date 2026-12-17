@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -400,17 +401,17 @@ class MainPageState extends State<MainPage> {
           NavigationDestination(
             icon: TodayGlyph(color: colorScheme.onSurfaceVariant),
             selectedIcon: TodayGlyph(color: colorScheme.primary),
-            label: 'Today',
+            label: context.l10n.mainNavToday,
           ),
           NavigationDestination(
             icon: CircleGlyph(color: colorScheme.onSurfaceVariant),
             selectedIcon: CircleGlyph(color: colorScheme.primary),
-            label: 'Circle',
+            label: context.l10n.mainNavCircle,
           ),
           NavigationDestination(
             icon: PathGlyph(color: colorScheme.onSurfaceVariant),
             selectedIcon: PathGlyph(color: colorScheme.primary),
-            label: 'Path',
+            label: context.l10n.mainNavPath,
           ),
         ];
         return ReadThroughHost(

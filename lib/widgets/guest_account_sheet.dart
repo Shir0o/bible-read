@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -119,7 +120,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
         ErrorLogger.log(e, st);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sign in failed. Please try again.')),
+            SnackBar(content: Text(context.l10n.accountSignInFailed)),
           );
         }
       }
@@ -162,7 +163,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
       ErrorLogger.log(e, st);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sign in failed. Please try again.')),
+          SnackBar(content: Text(context.l10n.accountSignInFailed)),
         );
       }
     } finally {
@@ -205,7 +206,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
           ),
           const SizedBox(height: AppSpacing.gap16),
           Text(
-            'Read alongside others',
+            context.l10n.guestSheetTitle,
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontFamily: AppTheme.fontSerif,
@@ -215,7 +216,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
           ),
           const SizedBox(height: AppSpacing.gap8),
           Text(
-            'Sign in to join groups, build streaks, and read alongside others.',
+            context.l10n.guestSheetBody,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
@@ -249,7 +250,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
                         const FaIcon(FontAwesomeIcons.google, size: 18),
                         const SizedBox(width: AppSpacing.gap12),
                         Text(
-                          'Continue with Google',
+                          context.l10n.accountContinueWithGoogle,
                           style: theme.textTheme.labelLarge,
                         ),
                       ],
@@ -274,7 +275,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
                 );
               },
               icon: const Icon(Icons.mail_outline, size: 20),
-              label: const Text('Sign in with email'),
+              label: Text(context.l10n.guestSheetSignInWithEmail),
             ),
           ),
           const SizedBox(height: AppSpacing.gap8),
@@ -293,7 +294,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
                 );
               },
               child: Text(
-                'Create an account with email',
+                context.l10n.guestSheetCreateWithEmail,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.primary,
                   fontWeight: FontWeight.w600,
@@ -313,7 +314,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
               const SizedBox(width: AppSpacing.gap6),
               Flexible(
                 child: Text(
-                  'Your reading history and streak will be preserved.',
+                  context.l10n.guestSheetPreserved,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/connectivity_service.dart';
 import '../theme/app_theme.dart';
@@ -135,9 +136,9 @@ class _AmbientSyncIndicatorState extends State<AmbientSyncIndicator> {
 
     return Semantics(
       label: _state == _SyncVisualState.savedLocally
-          ? 'Changes saved locally, offline'
+          ? context.l10n.ambientSyncSavedLocallySemantics
           : _state == _SyncVisualState.allSynced
-              ? 'All changes synced'
+              ? context.l10n.ambientSyncAllSyncedSemantics
               : null,
       readOnly: true,
       child: AnimatedSwitcher(
@@ -181,7 +182,7 @@ class _AmbientSyncIndicatorState extends State<AmbientSyncIndicator> {
               ),
               const SizedBox(width: AppSpacing.gap6),
               Text(
-                'Saved locally',
+                context.l10n.ambientSyncSavedLocally,
                 style: AppTextStyles.caption(context).copyWith(
                   color: colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
@@ -217,7 +218,7 @@ class _AmbientSyncIndicatorState extends State<AmbientSyncIndicator> {
               ),
               const SizedBox(width: AppSpacing.gap4),
               Text(
-                'All synced',
+                context.l10n.ambientSyncAllSynced,
                 style: AppTextStyles.caption(context).copyWith(
                   color: colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,

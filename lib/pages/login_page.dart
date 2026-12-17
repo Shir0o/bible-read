@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bible_read/l10n/l10n.dart';
 import 'package:bible_read/pages/main_page.dart';
 import 'package:bible_read/pages/signup_page.dart';
 import 'package:bible_read/services/account_linking_service.dart';
@@ -84,12 +85,12 @@ class _LoginPageState extends State<LoginPage> {
       if (email.isEmpty || password.isEmpty) {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please fill in all fields')),
+          SnackBar(content: Text(context.l10n.loginFillAllFields)),
         );
       } else if (!_isValidEmail(email)) {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a valid email address')),
+          SnackBar(content: Text(context.l10n.accountInvalidEmail)),
         );
       }
       return;
@@ -148,8 +149,8 @@ class _LoginPageState extends State<LoginPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to sign in. Please check credentials.'),
+          SnackBar(
+            content: Text(context.l10n.loginFormFailed),
           ),
         );
       }
@@ -214,7 +215,8 @@ class _LoginPageState extends State<LoginPage> {
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Sign in cancelled')));
+          ).showSnackBar(
+              SnackBar(content: Text(context.l10n.authSelectionCancelled)));
         }
       } else {
         if (kDebugMode) {
@@ -225,7 +227,8 @@ class _LoginPageState extends State<LoginPage> {
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+          ).showSnackBar(
+              SnackBar(content: Text(context.l10n.accountSomethingWentWrong)));
         }
       }
     } finally {
@@ -290,7 +293,8 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+        ).showSnackBar(
+            SnackBar(content: Text(context.l10n.accountSomethingWentWrong)));
       }
     } finally {
       if (mounted) {
@@ -368,7 +372,7 @@ class _LoginPageState extends State<LoginPage> {
                       ), // mb-10 in HTML, but here we stack elements
                       // Title
                       Text(
-                        'Welcome back',
+                        context.l10n.loginWelcomeBack,
                         textAlign: TextAlign.center,
                         style: textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -382,7 +386,7 @@ class _LoginPageState extends State<LoginPage> {
                       Container(
                         constraints: const BoxConstraints(maxWidth: 280),
                         child: Text(
-                          'Join your circle in daily Scripture reading',
+                          context.l10n.loginSubtitle,
                           textAlign: TextAlign.center,
                           style: textTheme.bodyLarge?.copyWith(
                             color: colorScheme.onSurfaceVariant,
@@ -400,7 +404,7 @@ class _LoginPageState extends State<LoginPage> {
                               _buildStyledInput(
                                 context: context,
                                 controller: _emailController,
-                                label: 'Email',
+                                label: context.l10n.accountEmailLabel,
                                 key: const Key('loginEmailField'),
                                 keyboardType: TextInputType.emailAddress,
                                 autofillHints: const [AutofillHints.email],
@@ -408,10 +412,10 @@ class _LoginPageState extends State<LoginPage> {
                                 autofocus: true,
                                 validator: (val) {
                                   if (val == null || val.trim().isEmpty) {
-                                    return 'Please fill in all fields';
+                                    return context.l10n.loginFillAllFields;
                                   }
                                   if (!_isValidEmail(val.trim())) {
-                                    return 'Please enter a valid email address';
+                                    return context.l10n.accountInvalidEmail;
                                   }
                                   return null;
                                 },
@@ -422,7 +426,7 @@ class _LoginPageState extends State<LoginPage> {
                                     return value.text.isNotEmpty
                                         ? IconButton(
                                             icon: const Icon(Icons.clear),
-                                            tooltip: 'Clear',
+                                            tooltip: context.l10n.loginClear,
                                             onPressed: () {
                                               _emailController.clear();
                                             },
@@ -436,7 +440,7 @@ class _LoginPageState extends State<LoginPage> {
                               _buildStyledInput(
                                 context: context,
                                 controller: _passwordController,
-                                label: 'Password',
+                                label: context.l10n.accountPasswordLabel,
                                 key: const Key('loginPasswordField'),
                                 obscureText: !_isPasswordVisible,
                                 autofillHints: [AutofillHints.password],
@@ -444,14 +448,14 @@ class _LoginPageState extends State<LoginPage> {
                                 onSubmitted: (_) => _submit(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return 'Please fill in all fields';
+                                    return context.l10n.loginFillAllFields;
                                   }
                                   return null;
                                 },
                                 suffixIcon: IconButton(
                                   tooltip: _isPasswordVisible
-                                      ? 'Hide password'
-                                      : 'Show password',
+                                      ? context.l10n.accountHidePassword
+                                      : context.l10n.accountShowPassword,
                                   icon: Icon(
                                     _isPasswordVisible
                                         ? Icons.visibility_off
@@ -481,10 +485,10 @@ class _LoginPageState extends State<LoginPage> {
                           child: Semantics(
                             key: const Key('forgotPasswordSemantics'),
                             button: true,
-                            label: 'Forgot password',
+                            label: context.l10n.loginForgotPasswordLabel,
                             excludeSemantics: true,
                             child: Tooltip(
-                              message: 'Forgot password',
+                              message: context.l10n.loginForgotPasswordLabel,
                               child: Material(
                                 type: MaterialType.transparency,
                                 child: InkWell(
@@ -500,7 +504,7 @@ class _LoginPageState extends State<LoginPage> {
                                     padding:
                                         const EdgeInsets.all(AppSpacing.gap8),
                                     child: Text(
-                                      'Forgot password?',
+                                      context.l10n.loginForgotPassword,
                                       style: textTheme.bodyMedium?.copyWith(
                                         fontWeight:
                                             FontWeight.w600, // font-semibold
@@ -533,7 +537,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 )
                               : Text(
-                                  'Log in',
+                                  context.l10n.authSelectionLogIn,
                                   style: textTheme.labelLarge?.copyWith(
                                     color: colorScheme.onPrimary,
                                     fontWeight: FontWeight.w700, // font-bold
@@ -561,7 +565,7 @@ class _LoginPageState extends State<LoginPage> {
                                 horizontal: AppSpacing.gap16,
                               ),
                               child: Text(
-                                'OR',
+                                context.l10n.loginOr,
                                 style: textTheme.labelSmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   letterSpacing: 1.5, // tracking-widest
@@ -614,7 +618,7 @@ class _LoginPageState extends State<LoginPage> {
                                     ),
                                     const SizedBox(width: AppSpacing.gap12),
                                     Text(
-                                      'Continue with Google',
+                                      context.l10n.accountContinueWithGoogle,
                                       style: textTheme.labelLarge?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
@@ -634,7 +638,7 @@ class _LoginPageState extends State<LoginPage> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              "Don't have an account? ",
+                              context.l10n.loginNoAccount,
                               style: textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w500, // font-medium
                                 color: colorScheme.onSurfaceVariant,
@@ -643,10 +647,10 @@ class _LoginPageState extends State<LoginPage> {
                             Semantics(
                               key: const Key('signUpSemantics'),
                               button: true,
-                              label: 'Sign up',
+                              label: context.l10n.loginSignUp,
                               excludeSemantics: true,
                               child: Tooltip(
-                                message: 'Sign up',
+                                message: context.l10n.loginSignUp,
                                 child: Material(
                                   type: MaterialType.transparency,
                                   child: InkWell(
@@ -675,7 +679,7 @@ class _LoginPageState extends State<LoginPage> {
                                       padding:
                                           const EdgeInsets.all(AppSpacing.gap4),
                                       child: Text(
-                                        'Sign up',
+                                        context.l10n.loginSignUp,
                                         style: textTheme.bodyMedium?.copyWith(
                                           fontWeight:
                                               FontWeight.w700, // font-bold
@@ -771,13 +775,11 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Reset Password'),
+      title: Text(context.l10n.loginResetTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Enter your email address to receive a password reset link.',
-          ),
+          Text(context.l10n.loginResetBody),
           const SizedBox(height: AppSpacing.gap16),
           TextField(
             key: const Key('forgotPasswordEmailField'),
@@ -787,14 +789,14 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _send(),
             decoration: InputDecoration(
-              labelText: 'Email',
+              labelText: context.l10n.accountEmailLabel,
               suffixIcon: ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _controller,
                 builder: (context, value, child) {
                   return value.text.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.clear),
-                          tooltip: 'Clear email',
+                          tooltip: context.l10n.loginClearEmail,
                           onPressed: () {
                             _controller.clear();
                           },
@@ -809,7 +811,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       actions: [
         TextButton(
           onPressed: _sending ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.accountCancel),
         ),
         FilledButton(
           onPressed: _sending ? null : _send,
@@ -822,7 +824,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                     strokeWidth: 2,
                   ),
                 )
-              : const Text('Send Link'),
+              : Text(context.l10n.loginSendLink),
         ),
       ],
     );
@@ -837,7 +839,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       unawaited(widget.vibrationService.heavyImpact());
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid email address')),
+        SnackBar(content: Text(context.l10n.accountInvalidEmail)),
       );
       return;
     }
@@ -853,7 +855,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password reset email sent')),
+          SnackBar(content: Text(context.l10n.loginResetSent)),
         );
       }
     } catch (e, st) {
@@ -865,8 +867,8 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to send reset email. Please try again.'),
+          SnackBar(
+            content: Text(context.l10n.loginResetFailed),
           ),
         );
         setState(() {

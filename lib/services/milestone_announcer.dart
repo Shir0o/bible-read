@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/widgets.dart' show Locale;
 
+import '../l10n/app_localizations.dart';
 import '../models/read_through.dart';
 import 'error_logger.dart';
 
@@ -15,6 +17,9 @@ import 'error_logger.dart';
 /// Only detected read-throughs are ever announced. Hand-entered and migrated
 /// records are claims about the past, and the ledger they live in is
 /// owner-only, so nothing else can leak here.
+/// English strings, for the plain [FeedMilestone] getters.
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+
 class MilestoneAnnouncer {
   MilestoneAnnouncer({
     FirebaseFirestore? firestore,
@@ -139,23 +144,26 @@ class FeedMilestone {
     );
   }
 
-  /// "Finished the New Testament".
-  String get headline => 'Finished the ${scope.label}';
+  /// "Finished the New Testament", in English. Prefer [headlineIn] for
+  /// anything shown.
+  String get headline => headlineIn(_en);
 
-  /// "3rd time through · and a 2nd whole Bible".
-  String get detail {
-    final times = '${_ordinal(lapNumber)} time through';
+  /// "Finished the New Testament", in [l10n]'s language.
+  String headlineIn(AppLocalizations l10n) =>
+      l10n.milestoneAnnouncerHeadline(scope.id);
+
+  /// "3rd time through · and a 2nd whole Bible", in English. Prefer
+  /// [detailIn] for anything shown.
+  String get detail => detailIn(_en);
+
+  /// "3rd time through · and a 2nd whole Bible", in [l10n]'s language.
+  String detailIn(AppLocalizations l10n) {
+    final times = l10n
+        .milestoneAnnouncerTimesThrough(ReadThrough.ordinalIn(l10n, lapNumber));
     if (wholeBibleLap == null) return times;
-    return '$times · and a ${_ordinal(wholeBibleLap!)} whole Bible';
-  }
-
-  static String _ordinal(int n) {
-    if (n % 100 >= 11 && n % 100 <= 13) return '${n}th';
-    return switch (n % 10) {
-      1 => '${n}st',
-      2 => '${n}nd',
-      3 => '${n}rd',
-      _ => '${n}th',
-    };
+    return l10n.milestoneAnnouncerDetailWithBible(
+      times,
+      ReadThrough.ordinalIn(l10n, wholeBibleLap!),
+    );
   }
 }

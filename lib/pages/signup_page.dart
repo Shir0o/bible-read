@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bible_read/l10n/l10n.dart';
 import 'package:bible_read/pages/login_page.dart';
 import 'package:bible_read/pages/main_page.dart';
 import 'package:bible_read/services/error_logger.dart';
@@ -84,27 +85,27 @@ class _SignupPageState extends State<SignupPage> {
 
   String? _validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Please fill in all fields';
+      return context.l10n.loginFillAllFields;
     }
     return null;
   }
 
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Please fill in all fields';
+      return context.l10n.loginFillAllFields;
     }
     if (!_isValidEmail(value.trim())) {
-      return 'Please enter a valid email address';
+      return context.l10n.accountInvalidEmail;
     }
     return null;
   }
 
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Please fill in all fields';
+      return context.l10n.loginFillAllFields;
     }
     if (value.length < 6) {
-      return 'Password must be at least 6 characters';
+      return context.l10n.signupPasswordTooShort;
     }
     return null;
   }
@@ -114,7 +115,7 @@ class _SignupPageState extends State<SignupPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Failed to sign up. Please try again.')),
+      SnackBar(content: Text(context.l10n.signupFormFailed)),
     );
   }
 
@@ -243,7 +244,8 @@ class _SignupPageState extends State<SignupPage> {
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Sign in cancelled')));
+          ).showSnackBar(
+              SnackBar(content: Text(context.l10n.authSelectionCancelled)));
         }
       } else {
         if (kDebugMode) {
@@ -254,7 +256,8 @@ class _SignupPageState extends State<SignupPage> {
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+          ).showSnackBar(
+              SnackBar(content: Text(context.l10n.accountSomethingWentWrong)));
         }
       }
     } finally {
@@ -294,7 +297,7 @@ class _SignupPageState extends State<SignupPage> {
                     ),
                     Expanded(
                       child: Text(
-                        'Sign up',
+                        context.l10n.loginSignUp,
                         textAlign: TextAlign.center,
                         style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w500,
@@ -315,7 +318,7 @@ class _SignupPageState extends State<SignupPage> {
                   children: [
                     const SizedBox(height: AppSpacing.gap16),
                     Text(
-                      'Create your account',
+                      context.l10n.signupTitle,
                       style: textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         height: 1.1,
@@ -323,7 +326,7 @@ class _SignupPageState extends State<SignupPage> {
                     ),
                     const SizedBox(height: AppSpacing.gap8),
                     Text(
-                      'Join a group to start reading together.',
+                      context.l10n.signupSubtitle,
                       style: textTheme.bodyMedium,
                     ),
                     const SizedBox(height: AppSpacing.gap32),
@@ -347,11 +350,12 @@ class _SignupPageState extends State<SignupPage> {
                                   autofillHints: const [AutofillHints.name],
                                   textInputAction: TextInputAction.next,
                                   decoration: inputDecoration.copyWith(
-                                    labelText: 'Full name',
+                                    labelText: context.l10n.signupFullName,
                                     suffixIcon: value.text.isNotEmpty
                                         ? IconButton(
                                             icon: const Icon(Icons.clear),
-                                            tooltip: 'Clear name',
+                                            tooltip:
+                                                context.l10n.signupClearName,
                                             onPressed: () {
                                               _nameController.clear();
                                             },
@@ -378,11 +382,12 @@ class _SignupPageState extends State<SignupPage> {
                                   autofillHints: const [AutofillHints.email],
                                   textInputAction: TextInputAction.next,
                                   decoration: inputDecoration.copyWith(
-                                    labelText: 'Email',
+                                    labelText: context.l10n.accountEmailLabel,
                                     suffixIcon: value.text.isNotEmpty
                                         ? IconButton(
                                             icon: const Icon(Icons.clear),
-                                            tooltip: 'Clear email',
+                                            tooltip:
+                                                context.l10n.loginClearEmail,
                                             onPressed: () {
                                               _emailController.clear();
                                             },
@@ -407,11 +412,11 @@ class _SignupPageState extends State<SignupPage> {
                               textInputAction: TextInputAction.done,
                               onFieldSubmitted: (_) => _submit(),
                               decoration: inputDecoration.copyWith(
-                                labelText: 'Password',
+                                labelText: context.l10n.accountPasswordLabel,
                                 suffixIcon: IconButton(
                                   tooltip: _isPasswordVisible
-                                      ? 'Hide password'
-                                      : 'Show password',
+                                      ? context.l10n.accountHidePassword
+                                      : context.l10n.accountShowPassword,
                                   icon: Icon(
                                     _isPasswordVisible
                                         ? Icons.visibility_off
@@ -446,27 +451,27 @@ class _SignupPageState extends State<SignupPage> {
                             color: colorScheme.onSurfaceVariant,
                           ),
                           children: [
-                            const TextSpan(
-                              text: 'By creating an account, you agree to our ',
+                            TextSpan(
+                              text: context.l10n.signupTermsPrefix,
                             ),
                             TextSpan(
-                              text: 'Terms of Service',
+                              text: context.l10n.signupTermsOfService,
                               style: textTheme.bodySmall?.copyWith(
                                 color: colorScheme.primary,
                                 decoration: TextDecoration.underline,
                               ),
                               recognizer: _termsRecognizer,
                             ),
-                            const TextSpan(text: ' and '),
+                            TextSpan(text: context.l10n.signupTermsAnd),
                             TextSpan(
-                              text: 'Privacy Policy',
+                              text: context.l10n.signupPrivacyPolicy,
                               style: textTheme.bodySmall?.copyWith(
                                 color: colorScheme.primary,
                                 decoration: TextDecoration.underline,
                               ),
                               recognizer: _privacyRecognizer,
                             ),
-                            const TextSpan(text: '.'),
+                            TextSpan(text: context.l10n.signupTermsSuffix),
                           ],
                         ),
                       ),
@@ -491,7 +496,7 @@ class _SignupPageState extends State<SignupPage> {
                                 ),
                               )
                             : Text(
-                                'Create account',
+                                context.l10n.signupCreateAccount,
                                 style: textTheme.titleSmall?.copyWith(
                                   color: colorScheme.onPrimary,
                                   letterSpacing: 0.5,
@@ -516,7 +521,7 @@ class _SignupPageState extends State<SignupPage> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.gap16),
                       child: Text(
-                        'Or continue with',
+                        context.l10n.signupOrContinueWith,
                         style: textTheme.bodyMedium,
                       ),
                     ),
@@ -533,7 +538,7 @@ class _SignupPageState extends State<SignupPage> {
                   // Google Button
                   _SocialButton(
                     onTap: _handleGoogleSignIn,
-                    label: 'Sign in with Google',
+                    label: context.l10n.signupSignInWithGoogle,
                     child: const FaIcon(FontAwesomeIcons.google, size: 20),
                   ),
                 ],
@@ -546,16 +551,16 @@ class _SignupPageState extends State<SignupPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Already have an account? ',
+                    context.l10n.authSelectionHaveAccount,
                     style: textTheme.bodyMedium,
                   ),
                   Semantics(
                     key: const Key('loginLinkSemantics'),
                     button: true,
-                    label: 'Log in',
+                    label: context.l10n.authSelectionLogIn,
                     excludeSemantics: true,
                     child: Tooltip(
-                      message: 'Log in',
+                      message: context.l10n.authSelectionLogIn,
                       child: Material(
                         type: MaterialType.transparency,
                         child: InkWell(
@@ -576,7 +581,7 @@ class _SignupPageState extends State<SignupPage> {
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.gap4),
                             child: Text(
-                              'Log in',
+                              context.l10n.authSelectionLogIn,
                               style: textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: colorScheme.primary,
