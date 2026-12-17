@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.2](https://github.com/Shir0o/bible-read/compare/v1.44.1...v1.44.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **privacy:** scope Firestore reads, harden callables, and complete deletion cleanup (closes [#1130](https://github.com/Shir0o/bible-read/issues/1130)) ([#1135](https://github.com/Shir0o/bible-read/issues/1135)) ([37eccf8](https://github.com/Shir0o/bible-read/commit/37eccf845e60a58e3b43259b04c40c93b0d89c12))
+
 ## [1.44.1](https://github.com/Shir0o/bible-read/compare/v1.44.0...v1.44.1) (2026-12-17)
 
 
