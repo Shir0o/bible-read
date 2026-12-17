@@ -28,7 +28,7 @@ android {
         }
     }
     namespace = "com.bibleread.challenge"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
