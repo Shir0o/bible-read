@@ -277,16 +277,6 @@ describe('other cloud functions', () => {
     assert.equal(sends, 1);
     Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
   });
-  it('sendLikeNotification invalid data', async () => {
-    const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
-    try {
-      await wrapped({ data: { ownerUid: 'u1' }, auth: { uid: 'u2' } });
-      assert.fail('expected error');
-    } catch (err) {
-      assert.match(err.message, /invalid-argument/);
-    }
-  });
-
   it('sendNudgeNotification pref disabled', async () => {
     const originalFirestore = admin.firestore;
     const originalMessaging = admin.messaging;
@@ -431,10 +421,10 @@ describe('other cloud functions', () => {
   it('sendLikeNotification missing data', async () => {
     const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
     try {
-      await wrapped({ data: { ownerUid: 'u1' }, auth: { uid: 'u2' } });
+      await wrapped({ data: {}, auth: { uid: 'u2' } });
       assert.fail('expected error');
     } catch (err) {
-      assert.match(err.message, /invalid-argument/);
+      assert.equal(err.code, 'invalid-argument');
     }
   });
 
@@ -502,17 +492,18 @@ describe('other cloud functions', () => {
       await wrapped({ data: { ownerUid: 'u1', likerName: 'Bob' } });
       assert.fail('expected error');
     } catch (err) {
-      assert.match(err.message, /unauthenticated/);
+      assert.equal(err.code, 'unauthenticated');
     }
   });
 
   it('sendLikeNotification disabled pref', async () => {
     const originalFirestore = admin.firestore;
     const fakeDb = {
+      collectionGroup: circleGroupStub(),
       collection: () => ({
         doc: () => ({
           collection: () => ({ doc: () => ({ get: async () => ({ exists: true, data: () => ({ enabled: false }) }) }) }),
-          get: async () => ({ data: () => ({ fcmToken: 't' }) })
+          get: async () => ({ data: () => ({ fcmToken: 't', name: 'Someone' }) })
         })
       })
     };
@@ -521,7 +512,7 @@ describe('other cloud functions', () => {
     Object.defineProperty(admin, 'firestore', { value: fakeFirestore, configurable: true, writable: true });
     const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
     const res = await wrapped({ data: { ownerUid: 'u1', likerName: 'Bob' }, auth: { uid: 'u2' } });
-    assert.equal(res, undefined);
+    assert.deepEqual(res, { sent: false });
     Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
   });
 
@@ -610,12 +601,21 @@ describe('other cloud functions', () => {
     process.env.NODE_ENV = 'production';
     const originalFirestore = admin.firestore;
     const fakeDb = {
+      collectionGroup: circleGroupStub(),
       collection: () => ({
-        doc: () => ({
-          collection: () => ({ doc: () => ({ get: async () => ({ exists: false }) }) }),
-          get: async () => ({ data: () => ({ fcmToken: 'tokP' }) })
-        })
-      })
+        doc: (id) => ({
+          collection: () => ({
+            doc: () => ({
+              get: async () => ({ exists: false, data: () => ({}) }),
+            }),
+          }),
+          get: async () => ({
+            data: () => (
+              id === 'u2' ? { name: 'Bob' } : { fcmToken: 'tokP' }
+            ),
+          }),
+        }),
+      }),
     };
     function fakeFirestore() { return fakeDb; }
     fakeFirestore.FieldValue = { serverTimestamp: () => 'ts' };
@@ -623,7 +623,8 @@ describe('other cloud functions', () => {
     Object.defineProperty(admin, 'firestore', { value: fakeFirestore, configurable: true, writable: true });
     Object.defineProperty(admin, 'messaging', { value: () => ({ send: async (m) => { sent = m; } }), configurable: true, writable: true });
     const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
-    await wrapped({ data: { ownerUid: 'u1', likerName: 'Bob' }, auth: { uid: 'u2' } });
+    const result = await wrapped({ data: { ownerUid: 'u1' }, auth: { uid: 'u2' } });
+    assert.deepEqual(result, { sent: true });
     assert.equal(sent.token, 'tokP');
     assert.equal(sent.notification.title, '📖 Amen on Your Reading!');
     assert.equal(sent.notification.body, 'Bob said Amen to your reading.');

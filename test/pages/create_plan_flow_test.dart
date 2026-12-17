@@ -121,12 +121,14 @@ void main() {
     expect((group.data()['planConfig'] as Map)['books'], contains('Genesis'));
 
     // A join code was assigned so the group is shareable immediately.
-    expect(group.data()['joinCode'], isNotEmpty);
+    final codeDoc =
+        await group.reference.collection('private').doc('code').get();
+    expect(codeDoc.data()?['code'], isNotEmpty);
 
     // The flow offers the group's share code, then lands in the members page.
     expect(find.byType(ShareCodePage), findsOneWidget);
     expect(
-      find.text(group.data()['joinCode'] as String),
+      find.text(codeDoc.data()!['code'] as String),
       findsOneWidget,
     );
     await tester.tap(find.text('Done'));

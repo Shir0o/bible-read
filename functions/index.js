@@ -13,6 +13,7 @@ const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
 const {
   getFcmToken,
+  invalidateUserCache,
   isNotificationEnabled,
   sendNotification,
 } = require("./notification-utils");
@@ -34,19 +35,31 @@ admin.initializeApp();
 // this will be the maximum concurrent request count.
 setGlobalOptions({ maxInstances: 10 });
 
-exports.sendLikeNotification = onCall({ region: "us-central1" }, async (req) => {
+exports.sendLikeNotification = onCall({ region: "us-central1", enforceAppCheck: true }, async (req) => {
   if (process.env.NODE_ENV !== 'production') {
     console.log('🔥 Admin project ID:', admin.app().options.projectId);
   }
   if (!req.auth) {
-    throw new Error("unauthenticated: The function must be called while authenticated.");
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "The function must be called while authenticated."
+    );
   }
 
   const actorUid = req.auth.uid;
-  const { ownerUid, likerName } = req.data;
+  const { ownerUid } = req.data || {};
 
-  if (!ownerUid || !likerName) {
-    throw new Error("invalid-argument: Missing data");
+  if (!ownerUid || typeof ownerUid !== 'string') {
+    throw new functions.https.HttpsError("invalid-argument", "Missing data");
+  }
+
+  const db = admin.firestore();
+
+  // Only someone in the owner's Circle may notify them. Every non-eligible
+  // target gets the same non-enumerating answer as a disabled preference or
+  // missing token, so the callable reveals nothing about other accounts.
+  if (!(await isCircleMember(db, actorUid, ownerUid))) {
+    return { sent: false };
   }
 
   const [enabled, token] = await Promise.all([
@@ -55,11 +68,14 @@ exports.sendLikeNotification = onCall({ region: "us-central1" }, async (req) => 
   ]);
 
   if (!enabled || !token) {
-    return;
+    return { sent: false };
   }
 
+  // The liker's name is always derived server-side from their own profile.
+  const likerName = await getUserDisplayName(db, actorUid);
+
   try {
-    return await sendNotification(token, {
+    await sendNotification(token, {
       title: "📖 Amen on Your Reading!",
       body: `${likerName} said Amen to your reading.`,
       data: {
@@ -68,6 +84,7 @@ exports.sendLikeNotification = onCall({ region: "us-central1" }, async (req) => 
         fromUid: actorUid,
       },
     });
+    return { sent: true };
   } catch (err) {
     functions.logger.error('Failed to send Amen notification', err);
     throw new functions.https.HttpsError(
@@ -76,6 +93,24 @@ exports.sendLikeNotification = onCall({ region: "us-central1" }, async (req) => 
     );
   }
 });
+
+async function getUserDisplayName(db, uid) {
+  try {
+    const snap = await db.collection('users').doc(uid).get();
+    const data = snap.data ? snap.data() : undefined;
+    if (data) {
+      for (const key of ['name', 'displayName', 'username']) {
+        const value = data[key];
+        if (typeof value === 'string' && value.trim().length > 0) {
+          return value.trim();
+        }
+      }
+    }
+  } catch (err) {
+    functions.logger.error('Failed to load liker display name', err);
+  }
+  return 'Someone';
+}
 
 async function isCircleMember(db, fromUid, toUid) {
   if (!fromUid || !toUid || fromUid === toUid) return false;
@@ -93,7 +128,7 @@ async function isCircleMember(db, fromUid, toUid) {
   return false;
 }
 
-exports.sendNudgeNotification = onCall({ region: "us-central1" }, async (req) => {
+exports.sendNudgeNotification = onCall({ region: "us-central1", enforceAppCheck: true }, async (req) => {
   if (!req.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
@@ -291,7 +326,7 @@ exports.cleanupDeletedUser = functions.auth.user().onDelete(async (user) => {
     }
   }
 
-  for (const collectionId of ['entries', 'members', 'joinRequests']) {
+  for (const collectionId of ['entries', 'members', 'joinRequests', 'likes']) {
     try {
       const snap = await db
         .collectionGroup(collectionId)
@@ -304,6 +339,8 @@ exports.cleanupDeletedUser = functions.auth.user().onDelete(async (user) => {
       functions.logger.error('Failed to purge collection group', err);
     }
   }
+
+  invalidateUserCache(uid);
 });
 
 const OT_CANON = [
@@ -497,7 +534,7 @@ function localWeekdayCode(parts, timeZone) {
 // the per-member progress rules so we can repair everyone's data in one
 // shot, where the client-side path (Phase 5a) only repairs the caller's
 // own ticks.
-exports.remapGroupProgress = onCall({ region: 'us-central1' }, async (req) => {
+exports.remapGroupProgress = onCall({ region: 'us-central1', enforceAppCheck: true }, async (req) => {
   if (!req.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Sign in required');
   }

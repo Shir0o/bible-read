@@ -66,10 +66,48 @@ void main() {
       final code = await joinCodeService.ensureGroupCode(groupId);
 
       final updated = await firestore.collection('groups').doc(groupId).get();
-      expect(updated.data()?['joinCode'], code);
+      expect(updated.data()?.containsKey('joinCode'), isFalse);
+      final codeDoc = await firestore
+          .collection('groups')
+          .doc(groupId)
+          .collection(JoinCodeService.privateCollection)
+          .doc(JoinCodeService.codeDocId)
+          .get();
+      expect(codeDoc.data()?['code'], code);
 
       final lookup = await firestore.collection('joinCodes').doc(code).get();
       expect(lookup.data()?['groupId'], groupId);
+    });
+
+    test('moves a legacy group joinCode into the private code document',
+        () async {
+      await firestore.collection('groups').doc('legacy-code').set({
+        'name': 'Legacy',
+        'ownerUid': 'owner',
+        'memberCount': 1,
+        'joinCode': 'LEG234',
+      });
+      await firestore
+          .collection('joinCodes')
+          .doc('LEG234')
+          .set({'groupId': 'legacy-code'});
+
+      final code = await joinCodeService.ensureGroupCode('legacy-code');
+
+      expect(code, 'LEG234');
+      final groupDoc =
+          await firestore.collection('groups').doc('legacy-code').get();
+      expect(groupDoc.data()?.containsKey('joinCode'), isFalse);
+      final privateDoc = await firestore
+          .collection('groups')
+          .doc('legacy-code')
+          .collection(JoinCodeService.privateCollection)
+          .doc(JoinCodeService.codeDocId)
+          .get();
+      expect(privateDoc.data()?['code'], 'LEG234');
+      expect(
+          (await firestore.collection('joinCodes').doc('LEG234').get()).exists,
+          isTrue);
     });
 
     test('returns the existing code unchanged on later calls', () async {
@@ -155,8 +193,13 @@ void main() {
           await firestore.collection('joinCodes').doc(oldCode).get();
       expect(oldLookup.exists, isFalse);
 
-      final groupDoc = await firestore.collection('groups').doc(groupId).get();
-      expect(groupDoc.data()?['joinCode'], newCode);
+      final privateDoc = await firestore
+          .collection('groups')
+          .doc(groupId)
+          .collection(JoinCodeService.privateCollection)
+          .doc(JoinCodeService.codeDocId)
+          .get();
+      expect(privateDoc.data()?['code'], newCode);
     });
 
     test('works when the group has no code yet', () async {
@@ -200,13 +243,49 @@ void main() {
     test('assigns a join code to every new group', () async {
       final groupId = await seedGroup();
 
-      final groupDoc = await firestore.collection('groups').doc(groupId).get();
-      final code = groupDoc.data()?['joinCode'] as String?;
+      final codeDoc = await firestore
+          .collection('groups')
+          .doc(groupId)
+          .collection(JoinCodeService.privateCollection)
+          .doc(JoinCodeService.codeDocId)
+          .get();
+      final code = codeDoc.data()?['code'] as String?;
       expect(code, isNotNull);
 
       final match = await joinCodeService.resolve(code!, 'stranger');
       expect(match, isNotNull);
       expect(match!.group.id, groupId);
+    });
+  });
+
+  group('share links', () {
+    test('put the invite code in the URL fragment', () {
+      final link = JoinCodeService.shareLink('ABC234');
+      final uri = Uri.parse(link);
+      expect(uri.query, isEmpty);
+      expect(uri.fragment, 'c=ABC234');
+      expect(JoinCodeService.codeFromUri(uri), 'ABC234');
+    });
+
+    test('read legacy query-string links as well as fragments', () {
+      expect(
+        JoinCodeService.codeFromUri(
+          Uri.parse('https://shiroo.github.io/bible-read/f/?c=ABC234'),
+        ),
+        'ABC234',
+      );
+      expect(
+        JoinCodeService.codeFromUri(
+          Uri.parse('https://shiroo.github.io/bible-read/f/?code=ABC234'),
+        ),
+        'ABC234',
+      );
+      expect(
+        JoinCodeService.codeFromUri(
+          Uri.parse('bibleread://group#code=ABC234'),
+        ),
+        'ABC234',
+      );
     });
   });
 }

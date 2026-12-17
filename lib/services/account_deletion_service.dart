@@ -85,6 +85,17 @@ class AccountDeletionService {
       ErrorLogger.log(e, st);
     }
 
+    // Likes/Amen the departing reader left on other people's entries.
+    try {
+      final likes = await firestore
+          .collectionGroup('likes')
+          .where('uid', isEqualTo: uid)
+          .get();
+      await _deleteRefs(likes.docs.map((d) => d.reference).toList());
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+    }
+
     try {
       final joinRequests = await firestore
           .collectionGroup('joinRequests')
@@ -235,6 +246,25 @@ class AccountDeletionService {
     }
   }
 
+  /// Clears the persisted offline Firestore cache immediately when possible,
+  /// otherwise schedules it for the next startup before any query runs.
+  /// Used on sign-out as well as account deletion.
+  Future<void> clearOfflineCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    var cleared = false;
+    try {
+      await firestore.clearPersistence();
+      cleared = true;
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+    }
+    if (cleared) {
+      await prefs.remove(pendingFirestoreCacheClearKey);
+    } else {
+      await prefs.setBool(pendingFirestoreCacheClearKey, true);
+    }
+  }
+
   /// Clears local preferences, cancels the daily reminder, and schedules
   /// clearing the offline Firestore cache. If the cache cannot be cleared
   /// immediately (the Firestore instance is already running), the persisted
@@ -248,17 +278,6 @@ class AccountDeletionService {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-
-    var cleared = false;
-    try {
-      await firestore.clearPersistence();
-      cleared = true;
-    } catch (e, st) {
-      ErrorLogger.log(e, st);
-    }
-    await prefs.setBool(pendingFirestoreCacheClearKey, !cleared);
-    if (cleared) {
-      await prefs.remove(pendingFirestoreCacheClearKey);
-    }
+    await clearOfflineCache();
   }
 }

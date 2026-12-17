@@ -228,7 +228,11 @@ class _ReadLogViewState extends State<ReadLogView>
           }
           return;
         }
-        await amenRef.set({'timestamp': Timestamp.now(), 'name': amenName});
+        await amenRef.set({
+          'timestamp': Timestamp.now(),
+          'name': amenName,
+          'uid': user.uid,
+        });
         if (logUid != user.uid) {
           await _sendAmenNotification(ownerUid: logUid, amenName: amenName);
         }

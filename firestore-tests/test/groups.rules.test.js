@@ -1,5 +1,7 @@
 'use strict';
 
+const assert = require('node:assert');
+
 const {
   asUnauthenticated,
   asUser,
@@ -25,11 +27,26 @@ describe('groups/{groupId} document', () => {
     await seed(`groups/${PRIVATE_GROUP}/members/admin-user`, { uid: 'admin-user', role: 'admin' });
   });
 
-  it('lets any signed-in user read a group', async () => {
+  it('lets any signed-in user read a group by id as a preview', async () => {
     const anon = await asUnauthenticated();
     const bob = await asUser('bob');
     await assertFails(anon.doc(`groups/${PRIVATE_GROUP}`).get());
     await assertSucceeds(bob.doc(`groups/${PRIVATE_GROUP}`).get());
+  });
+
+  it('limits group listing to public groups and owned groups', async () => {
+    const bob = await asUser('bob');
+    const owner = await asUser('owner');
+    await assertFails(bob.collection('groups').get());
+    const publicGroups = await assertSucceeds(
+      bob.collection('groups').where('isPublic', '==', true).get(),
+    );
+    assert.ok(publicGroups.docs.map((d) => d.id).includes(PUBLIC_GROUP));
+    assert.ok(!publicGroups.docs.map((d) => d.id).includes(PRIVATE_GROUP));
+    const ownedGroups = await assertSucceeds(
+      owner.collection('groups').where('ownerUid', '==', 'owner').get(),
+    );
+    assert.ok(ownedGroups.docs.map((d) => d.id).includes(PRIVATE_GROUP));
   });
 
   it('lets any signed-in user create a group', async () => {
@@ -47,6 +64,9 @@ describe('groups/{groupId} document', () => {
     );
     await assertFails(
       alice.doc(`groups/${PRIVATE_GROUP}`).update({ name: 'renamed' }),
+    );
+    await assertFails(
+      alice.doc(`groups/${PRIVATE_GROUP}`).update({ name: 'alice-renamed' }),
     );
   });
 
@@ -85,9 +105,12 @@ describe('groups/{groupId}/members', () => {
     });
   });
 
-  it('lets any signed-in user read members', async () => {
+  it('denies roster reads to non-members and allows members', async () => {
+    const alice = await asUser('alice');
     const carol = await asUser('carol');
-    await assertSucceeds(carol.doc(`groups/${PRIVATE_GROUP}/members/alice`).get());
+    await assertSucceeds(alice.doc(`groups/${PRIVATE_GROUP}/members/owner`).get());
+    await assertFails(carol.doc(`groups/${PRIVATE_GROUP}/members/alice`).get());
+    await assertSucceeds(carol.doc(`groups/${PRIVATE_GROUP}/members/carol`).get());
   });
 
   it('lets the owner create their own member record', async () => {
@@ -169,9 +192,11 @@ describe('groups/{groupId}/schedule', () => {
     await seed(`groups/${PRIVATE_GROUP}/schedule/2026-01-01`, { chapters: [] });
   });
 
-  it('lets any signed-in user read the schedule', async () => {
+  it('lets members read the schedule and denies outsiders', async () => {
+    const alice = await asUser('alice');
     const carol = await asUser('carol');
-    await assertSucceeds(carol.doc(`groups/${PRIVATE_GROUP}/schedule/2026-01-01`).get());
+    await assertSucceeds(alice.doc(`groups/${PRIVATE_GROUP}/schedule/2026-01-01`).get());
+    await assertFails(carol.doc(`groups/${PRIVATE_GROUP}/schedule/2026-01-01`).get());
   });
 
   it('lets only owners and admins write the schedule', async () => {

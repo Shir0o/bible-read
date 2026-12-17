@@ -1,4 +1,4 @@
-const {after, describe, it} = require('mocha');
+const {after, describe, it, afterEach} = require('mocha');
 const assert = require('node:assert');
 const admin = require('firebase-admin');
 
@@ -13,103 +13,176 @@ const utils = require('../notification-utils');
 
 process.env.NODE_ENV = 'test';
 
+function fakeDb({
+  likerName = 'Alice',
+  token = 'token456',
+  enabled = true,
+  member = true,
+} = {}) {
+  const docRef = (path) => ({
+    path,
+    get: async () => {
+      if (path === 'users/u1') {
+        return {exists: true, data: () => ({name: likerName})};
+      }
+      if (path === 'users/u2/private/profile') {
+        return {
+          exists: Boolean(token),
+          data: () => (token ? {fcmToken: token} : {}),
+        };
+      }
+      if (path === 'users/u2') {
+        return {exists: true, data: () => ({})};
+      }
+      if (path === 'users/u2/notificationPrefs/like') {
+        return {exists: enabled === false, data: () => ({enabled})};
+      }
+      if (path === 'groups/g1/members/u1' || path === 'groups/g1/members/u2') {
+        return {exists: member, data: () => ({uid: path.split('/').pop()})};
+      }
+      return {exists: false, data: () => ({})};
+    },
+    collection: (name) => ({
+      doc: (id) => docRef(`${path}/${name}/${id}`),
+    }),
+  });
+
+  return {
+    collection: (name) => ({
+      doc: (id) => docRef(`${name}/${id}`),
+    }),
+    collectionGroup: (name) => ({
+      where: () => ({
+        get: async () => ({
+          docs: name === 'members' && member
+            ? [
+                {
+                  ref: {
+                    parent: {
+                      parent: {
+                        collection: (sub) => ({
+                          doc: (id) => docRef(`groups/g1/${sub}/${id}`),
+                        }),
+                      },
+                    },
+                  },
+                },
+              ]
+            : [],
+        }),
+      }),
+    }),
+  };
+}
+
+function installFirestore(db) {
+  Object.defineProperty(admin, 'firestore', {
+    value: () => db,
+    configurable: true,
+    writable: true,
+  });
+}
+
 describe('sendLikeNotification', () => {
-afterEach(() => utils.invalidateUserCache());
-
-  it('sends payload when enabled', async () => {
   const originalFirestore = admin.firestore;
-  Object.defineProperty(admin, 'firestore', {
-    value: () => ({
-      collection: () => ({
-        doc: () => ({
-          get: async () => ({ data: () => ({ fcmToken: 'token456' }) }),
-          collection: () => ({
-            doc: () => ({ get: async () => ({ exists: false }) })
-          }),
-        }),
-      }),
-    }),
-    configurable: true,
-    writable: true,
-    configurable: true,
-  });
-
-  let captured;
   const originalMessaging = admin.messaging;
-  Object.defineProperty(admin, 'messaging', {
-    value: () => ({
-      send: async (msg) => { captured = msg; }
-    }),
-    configurable: true,
-    writable: true,
-  });
 
-  const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
-  await wrapped({ data: { ownerUid: 'u2', likerName: 'Alice' }, auth: { uid: 'u1' } });
-
-  assert.equal(captured.token, 'token456');
-  assert.match(captured.notification.body, /Alice/);
-
-  Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
-  Object.defineProperty(admin, 'messaging', { value: originalMessaging, writable: true, configurable: true });
-  });
-
-
-  it('exits when no token', async () => {
-  const originalFirestore = admin.firestore;
-  Object.defineProperty(admin, 'firestore', {
-    value: () => ({
-      collection: () => ({
-        doc: () => ({
-          get: async () => ({ data: () => ({}) }),
-          collection: () => ({ doc: () => ({ get: async () => ({ exists: false }) }) }),
-        })
-      })
-    }),
-    configurable: true,
-    writable: true,
-    configurable: true,
-  });
-
-  let sent = false;
-  const originalMessaging = admin.messaging;
-  Object.defineProperty(admin, 'messaging', {
-    value: () => ({
-      send: async () => { sent = true; }
-    }),
-    configurable: true,
-    writable: true,
-  });
-
-  const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
-  await wrapped({ data: { ownerUid: 'u2', likerName: 'Alice' }, auth: { uid: 'u1' } });
-
-    assert.equal(sent, false);
-
-    Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
-    Object.defineProperty(admin, 'messaging', { value: originalMessaging, writable: true, configurable: true });
-  });
-
-  it('throws when messaging fails', async () => {
-    const originalFirestore = admin.firestore;
+  afterEach(() => {
     Object.defineProperty(admin, 'firestore', {
-      value: () => ({
-        collection: () => ({
-          doc: () => ({
-            get: async () => ({ data: () => ({ fcmToken: 'tokenX' }) }),
-            collection: () => ({ doc: () => ({ get: async () => ({ exists: false }) }) }),
-          }),
-        }),
-      }),
-      configurable: true,
+      value: originalFirestore,
       writable: true,
       configurable: true,
     });
+    Object.defineProperty(admin, 'messaging', {
+      value: originalMessaging,
+      writable: true,
+      configurable: true,
+    });
+    utils.invalidateUserCache();
+  });
 
-    const originalMessaging = admin.messaging;
+  it('sends payload with the server-derived liker name when enabled', async () => {
+    installFirestore(fakeDb({likerName: 'Alice'}));
+
+    let captured;
     Object.defineProperty(admin, 'messaging', {
       value: () => ({
-        send: async () => { throw new Error('boom'); },
+        send: async (msg) => {
+          captured = msg;
+        },
+      }),
+      configurable: true,
+      writable: true,
+    });
+
+    const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
+    const result = await wrapped({
+      data: {ownerUid: 'u2', likerName: 'Spoofed Name'},
+      auth: {uid: 'u1'},
+    });
+
+    assert.deepEqual(result, {sent: true});
+    assert.equal(captured.token, 'token456');
+    assert.match(captured.notification.body, /^Alice said Amen/);
+    assert.doesNotMatch(captured.notification.body, /Spoofed/);
+  });
+
+  it('exits when no token', async () => {
+    installFirestore(fakeDb({token: null}));
+
+    let sent = false;
+    Object.defineProperty(admin, 'messaging', {
+      value: () => ({
+        send: async () => {
+          sent = true;
+        },
+      }),
+      configurable: true,
+      writable: true,
+    });
+
+    const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
+    const result = await wrapped({
+      data: {ownerUid: 'u2', likerName: 'Alice'},
+      auth: {uid: 'u1'},
+    });
+
+    assert.deepEqual(result, {sent: false});
+    assert.equal(sent, false);
+  });
+
+  it('does not notify or reveal anything for a non-Circle target', async () => {
+    installFirestore(fakeDb({member: false}));
+
+    let sent = false;
+    Object.defineProperty(admin, 'messaging', {
+      value: () => ({
+        send: async () => {
+          sent = true;
+        },
+      }),
+      configurable: true,
+      writable: true,
+    });
+
+    const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
+    const result = await wrapped({
+      data: {ownerUid: 'u2'},
+      auth: {uid: 'u1'},
+    });
+
+    assert.deepEqual(result, {sent: false});
+    assert.equal(sent, false);
+  });
+
+  it('throws when messaging fails', async () => {
+    installFirestore(fakeDb({token: 'tokenX'}));
+
+    Object.defineProperty(admin, 'messaging', {
+      value: () => ({
+        send: async () => {
+          throw new Error('boom');
+        },
       }),
       configurable: true,
       writable: true,
@@ -117,17 +190,13 @@ afterEach(() => utils.invalidateUserCache());
 
     const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
     try {
-      await wrapped({ data: { ownerUid: 'u2', likerName: 'Alice' }, auth: { uid: 'u1' } });
+      await wrapped({data: {ownerUid: 'u2'}, auth: {uid: 'u1'}});
       assert.fail('expected error');
     } catch (err) {
       assert.equal(err.code, 'internal');
       assert.match(err.message, /Failed to send Amen notification/);
     }
-
-    Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
-    Object.defineProperty(admin, 'messaging', { value: originalMessaging, writable: true, configurable: true });
   });
-
 });
 
 after(() => {

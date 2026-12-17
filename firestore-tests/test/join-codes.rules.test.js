@@ -1,5 +1,7 @@
 'use strict';
 
+const assert = require('node:assert');
+
 const {
   asUnauthenticated,
   asUser,
@@ -76,42 +78,68 @@ describe('joinCodes/{code}', () => {
   });
 });
 
-describe('groups/{groupId}.joinCode updates', () => {
+describe('groups/{groupId}/private/code and legacy joinCode', () => {
   before(async () => {
     await seedGroupWithCode(CODED, 'owner', 'ABC234');
-    // A committed lookup for the code a member will legitimately set.
+    await seed(`groups/${CODED}`, { joinCode: 'LEGACY' });
+    // Committed lookups for codes members will legitimately set.
     await seed('joinCodes/MNO345', { groupId: CODED });
+    await seed('joinCodes/ZZZ999', { groupId: CODED });
   });
 
-  it('lets a plain member change only the joinCode field', async () => {
+  it('lets members read and write a valid code document', async () => {
     const alice = await asUser('alice');
-    await assertSucceeds(alice.doc(`groups/${CODED}`).update({ joinCode: 'MNO345' }));
-  });
-
-  it('denies a plain member changing other fields', async () => {
-    const alice = await asUser('alice');
-    await assertFails(alice.doc(`groups/${CODED}`).update({ memberCount: 99 }));
-  });
-
-  it('denies a plain member sneaking other fields in with the joinCode', async () => {
-    const alice = await asUser('alice');
+    const carol = await asUser('carol');
+    await assertSucceeds(
+      alice.doc(`groups/${CODED}/private/code`).set({ code: 'MNO345' }),
+    );
+    await assertSucceeds(alice.doc(`groups/${CODED}/private/code`).get());
+    await assertFails(carol.doc(`groups/${CODED}/private/code`).get());
     await assertFails(
-      alice.doc(`groups/${CODED}`).update({ joinCode: 'PQR678', name: 'Hijacked' }),
+      carol.doc(`groups/${CODED}/private/code`).set({ code: 'ZZZ999' }),
     );
   });
 
-  it('denies a member clearing the joinCode', async () => {
+  it('denies a code without a lookup or with extra fields', async () => {
     const alice = await asUser('alice');
-    await assertFails(alice.doc(`groups/${CODED}`).update({ joinCode: null }));
+    await assertFails(
+      alice.doc(`groups/${CODED}/private/code`).set({ code: 'ZZZ999', extra: true }),
+    );
+    await seed('joinCodes/NOPE23', { groupId: 'another-group' });
+    await assertFails(
+      alice.doc(`groups/${CODED}/private/code`).set({ code: 'NOPE23' }),
+    );
+    await assertFails(
+      alice.doc(`groups/${CODED}/private/code`).set({ code: 'QQQ777' }),
+    );
   });
 
-  it('denies pointing joinCode at a code with no lookup document', async () => {
+  it('denies members writing a joinCode on the group document', async () => {
     const alice = await asUser('alice');
+    await assertFails(alice.doc(`groups/${CODED}`).update({ joinCode: 'MNO345' }));
+    await assertFails(
+      alice.doc(`groups/${CODED}`).update({ joinCode: 'PQR678', name: 'Hijacked' }),
+    );
     await assertFails(alice.doc(`groups/${CODED}`).update({ joinCode: 'QRT901' }));
   });
 
-  it('still lets the owner update anything', async () => {
+  it('lets a member remove the legacy joinCode during migration', async () => {
+    await seed(`groups/${CODED}`, { joinCode: 'LEGACY' });
+    const alice = await asUser('alice');
+    await assertSucceeds(
+      alice.doc(`groups/${CODED}`).set({
+        ownerUid: 'owner',
+        isPublic: true,
+        name: CODED,
+      }),
+    );
+    const doc = await (await asUser('alice')).doc(`groups/${CODED}`).get();
+    assert.equal(doc.data().joinCode, undefined);
+  });
+
+  it('still lets the owner update other fields but not the legacy joinCode', async () => {
     const owner = await asUser('owner');
     await assertSucceeds(owner.doc(`groups/${CODED}`).update({ name: 'Renamed' }));
+    await assertFails(owner.doc(`groups/${CODED}`).update({ joinCode: 'MNO345' }));
   });
 });

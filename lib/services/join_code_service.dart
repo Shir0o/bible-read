@@ -29,10 +29,12 @@ class JoinCodeMatch {
 ///
 /// A code is six characters drawn from an alphabet that excludes I, O, 0 and
 /// 1, so a spoken or handwritten code is not misread. It is stored twice: as
-/// `joinCode` on the group document for display, and as the document id of a
-/// `joinCodes/{code}` lookup carrying the group id, which makes uniqueness a
-/// property of the write itself — two groups can never claim the same code,
-/// and redemption is a point read rather than a query.
+/// `code` in the member-only `groups/{groupId}/private/code` document for
+/// display, and as the document id of a `joinCodes/{code}` lookup carrying the
+/// group id, which makes uniqueness a property of the write itself — two
+/// groups can never claim the same code, and redemption is a point read rather
+/// than a query. Older builds wrote the code on the group document; that
+/// legacy field is moved here the first time a member opens Share code.
 ///
 /// A code is a low-friction invite, not an authorisation token: it grants
 /// exactly what group membership grants. Redemption honours the group's own
@@ -41,6 +43,10 @@ class JoinCodeMatch {
 class JoinCodeService {
   /// Firestore collection holding code → group lookups.
   static const String collection = 'joinCodes';
+
+  /// Subcollection under a group holding its member-only active code.
+  static const String privateCollection = 'private';
+  static const String codeDocId = 'code';
 
   /// Length of a generated code.
   static const int codeLength = 6;
@@ -79,18 +85,40 @@ class JoinCodeService {
   static String normalize(String raw) =>
       raw.toUpperCase().replaceAll(RegExp(r'[\s\-]'), '');
 
-  /// URL to share with others for joining via this [code].
+  /// URL to share with others for joining via this [code]. The code sits in
+  /// the fragment so it never reaches GitHub Pages or CDN request logs.
   static String shareLink(String code) =>
-      'https://shiroo.github.io/bible-read/f/?c=$code';
+      'https://shiroo.github.io/bible-read/f/#c=$code';
 
-  /// Extracts a 6-character group code from [uri] if present.
-  static String? codeFromUri(Uri uri) {
-    final c = uri.queryParameters['c'];
-    if (c != null) {
-      final norm = normalize(c);
-      if (norm.length == codeLength) return norm;
+  static String? _validatedCode(String? raw) {
+    if (raw == null) return null;
+    final norm = normalize(raw);
+    if (norm.length == codeLength && norm.split('').every(alphabet.contains)) {
+      return norm;
     }
     return null;
+  }
+
+  static String? _codeFromParameters(Map<String, String> params) =>
+      _validatedCode(params['c']) ?? _validatedCode(params['code']);
+
+  /// Extracts a 6-character group code from [uri] if present. Reads the
+  /// fragment first; legacy links that put the code in the query string are
+  /// still accepted so already-shared invites keep working.
+  static String? codeFromUri(Uri uri) {
+    if (uri.fragment.isNotEmpty) {
+      try {
+        final fromFragment = _codeFromParameters(
+          Uri.splitQueryString(uri.fragment),
+        );
+        if (fromFragment != null) return fromFragment;
+      } on FormatException {
+        // Ignore a malformed fragment and fall through to the query string.
+      }
+      final rawFragment = _validatedCode(uri.fragment);
+      if (rawFragment != null) return rawFragment;
+    }
+    return _codeFromParameters(uri.queryParameters);
   }
 
   /// Extracts a 6-character group code from raw user input or pasted URL text.
@@ -115,11 +143,20 @@ class JoinCodeService {
     return null;
   }
 
-  static String? _currentCode(DocumentSnapshot<Map<String, dynamic>> snap) {
-    final code = snap.data()?['joinCode'] as String?;
-    if (code == null || code.isEmpty) return null;
+  static String? _codeFromDoc(
+    DocumentSnapshot<Map<String, dynamic>> snap, [
+    String field = 'code',
+  ]) {
+    final code = snap.data()?[field];
+    if (code is! String || code.isEmpty) return null;
     return code;
   }
+
+  DocumentReference<Map<String, dynamic>> _codeRef(String groupId) => firestore
+      .collection(GroupCollections.groups)
+      .doc(groupId)
+      .collection(privateCollection)
+      .doc(codeDocId);
 
   /// Reserves a fresh, unused code inside [tx] and returns it. The lookup
   /// document is staged in the same transaction, so a concurrent writer
@@ -139,16 +176,35 @@ class JoinCodeService {
   }
 
   /// Returns the group's code, generating one if the group predates join
-  /// codes. Safe to call repeatedly.
+  /// codes. Safe to call repeatedly. A legacy `joinCode` on the group
+  /// document is moved into the member-only private document.
   Future<String> ensureGroupCode(String groupId) async {
     final groupRef = firestore.collection(GroupCollections.groups).doc(groupId);
-    final current = _currentCode(await groupRef.get());
-    if (current != null) return current;
+    final codeRef = _codeRef(groupId);
+    final existing = _codeFromDoc(await codeRef.get());
+    if (existing != null) return existing;
     return firestore.runTransaction<String>((tx) async {
-      final existing = _currentCode(await tx.get(groupRef));
-      if (existing != null) return existing;
+      final privateSnap = await tx.get(codeRef);
+      final current = _codeFromDoc(privateSnap);
+      if (current != null) return current;
+
+      final groupSnap = await tx.get(groupRef);
+      final legacy = _codeFromDoc(groupSnap, 'joinCode');
+      if (legacy != null) {
+        final lookupRef = firestore.collection(collection).doc(legacy);
+        final lookupSnap = await tx.get(lookupRef);
+        if (!lookupSnap.exists) {
+          tx.set(lookupRef, {'groupId': groupId});
+        }
+        tx.set(codeRef, {'code': legacy});
+        if (groupSnap.data()?.containsKey('joinCode') ?? false) {
+          tx.update(groupRef, {'joinCode': FieldValue.delete()});
+        }
+        return legacy;
+      }
+
       final code = await _claimNewCode(tx, groupId);
-      tx.update(groupRef, {'joinCode': code});
+      tx.set(codeRef, {'code': code});
       return code;
     });
   }
@@ -157,16 +213,27 @@ class JoinCodeService {
   /// lookup for the group is retired so a regenerated group has exactly one.
   Future<String> regenerate(String groupId) async {
     final groupRef = firestore.collection(GroupCollections.groups).doc(groupId);
+    final codeRef = _codeRef(groupId);
     return firestore.runTransaction<String>((tx) async {
       final snap = await tx.get(groupRef);
       if (!snap.exists) {
         throw StateError('Group does not exist');
       }
-      final oldCode = _currentCode(snap);
+      final privateSnap = await tx.get(codeRef);
+      final oldCode =
+          _codeFromDoc(privateSnap) ?? _codeFromDoc(snap, 'joinCode');
+      final oldLookupRef = oldCode == null
+          ? null
+          : firestore.collection(collection).doc(oldCode);
+      final oldLookupExists =
+          oldLookupRef != null && (await tx.get(oldLookupRef)).exists;
       final code = await _claimNewCode(tx, groupId);
-      tx.update(groupRef, {'joinCode': code});
-      if (oldCode != null && oldCode != code) {
-        tx.delete(firestore.collection(collection).doc(oldCode));
+      tx.set(codeRef, {'code': code});
+      if (snap.data()?.containsKey('joinCode') ?? false) {
+        tx.update(groupRef, {'joinCode': FieldValue.delete()});
+      }
+      if (oldLookupRef != null && oldCode != code && oldLookupExists) {
+        tx.delete(oldLookupRef);
       }
       return code;
     });

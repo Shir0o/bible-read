@@ -208,7 +208,11 @@ class FeedService {
     for (final t in targets) {
       final ref = firestore.collection(t.likesPath).doc(uid);
       if (amen) {
-        batch.set(ref, {'timestamp': Timestamp.now(), 'name': name});
+        batch.set(ref, {
+          'timestamp': Timestamp.now(),
+          'name': name,
+          'uid': uid,
+        });
       } else {
         batch.delete(ref);
       }

@@ -39,8 +39,14 @@ function fakeDb(overrides = {}) {
         }),
       }),
     }),
-    collectionGroup: () => ({
-      where: () => ({get: async () => ({docs: []})}),
+    collectionGroup: (name) => ({
+      where: () => ({
+        get: async () => ({
+          docs: ((overrides.collectionGroups || {})[name] || []).map((item) => ({
+            ref: docRef(item),
+          })),
+        }),
+      }),
     }),
     batch: () => ({
       update: () => {},
@@ -71,5 +77,25 @@ describe('cleanupDeletedUser', () => {
 
     assert.ok(deleted.includes('users/u1'));
     assert.ok(deleted.includes('custom_plans/plan-1'));
+  });
+
+  it('deletes likes the departing user authored on other entries', async () => {
+    const {db, deleted} = fakeDb({
+      collectionGroups: {
+        likes: ['groups/g1/read_log/2026-01-01/entries/other/likes/u1'],
+      },
+    });
+    Object.defineProperty(admin, 'firestore', {
+      value: () => db,
+      writable: true,
+      configurable: true,
+    });
+
+    const wrapped = functionsTest.wrap(myFunctions.cleanupDeletedUser);
+    await wrapped({uid: 'u1'});
+
+    assert.ok(
+      deleted.includes('groups/g1/read_log/2026-01-01/entries/other/likes/u1'),
+    );
   });
 });

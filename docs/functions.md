@@ -4,14 +4,15 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 ## sendLikeNotification
 
-* **Type:** HTTPS callable.
-* **Input:** `ownerUid` (UID of the log owner), `likerName` (display name of the liker).
+* **Type:** HTTPS callable (App Check enforced).
+* **Input:** `ownerUid` (UID of the entry's author). The liker's display name is derived server-side from the caller's own profile; any client-supplied name is ignored.
+* **Authorization:** Only a caller in the owner's Circle (shares a Group) may trigger it.
 * **Errors:**
   * `unauthenticated` if the caller is not signed in.
-  * `invalid-argument` when either field is missing.
+  * `invalid-argument` when `ownerUid` is missing.
   * `internal` if Firebase Messaging fails.
 * **Firestore:** Reads `users/{ownerUid}/private/profile` for the `fcmToken` (falling back to legacy `users/{ownerUid}.fcmToken`) and checks `users/{ownerUid}/notificationPrefs/like` to respect the user's preference.
-* **Returns:** Resolves with the message ID string from `admin.messaging().send()` or `undefined` when notifications are disabled or no token exists.
+* **Returns:** `{ sent: true }` when a message was dispatched, otherwise `{ sent: false }` (same shape for ineligible targets, disabled preferences, and missing tokens so callers cannot enumerate accounts).
 
 ## sendCommentNotification
 
@@ -35,7 +36,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 ## cleanupDeletedUser
 
 * **Type:** Auth trigger (`functions.auth.user().onDelete`).
-* **Firestore:** Recursively deletes `users/{uid}` (including `private/profile`), deletes empty owned Groups or transfers ownership to a remaining member, removes owned `custom_plans`, feedback, `friendCodes`, and collection-group `entries`, `members`, and `joinRequests` authored by the user.
+* **Firestore:** Recursively deletes `users/{uid}` (including `private/profile`), deletes empty owned Groups or transfers ownership to a remaining member, removes owned `custom_plans`, feedback, `friendCodes`, and collection-group `entries`, `members`, `joinRequests`, and `likes` authored by the user, then invalidates the in-memory notification cache entry for the user.
 * **Returns:** `void`.
 
 ## awardConsistencyBadges
@@ -60,6 +61,13 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 * **Type:** Firestore trigger (`onDocumentCreated`) on `users/{uid}/bible_books/{book}`.
 * **Firestore:** The collection only ever holds completed books, so when it holds exactly one document the reader earns the `first_book` badge and their groups' badge mirrors update as above.
+
+## migrate-legacy-user-fields (one-off script)
+
+* **Type:** One-off, re-runnable Admin SDK script (`node functions/migrate-legacy-user-fields.js`), not a deployed trigger.
+* **Firestore:** Pages through `users/*` and moves any legacy `email` / `fcmToken` fields into `users/{uid}/private/profile` (keeping newer private values when present), then deletes the root fields. Non-sensitive profile fields are left alone.
+* **Idempotency:** Users without legacy fields are skipped, so a second run is a no-op.
+* **After running:** Legacy read/write allowances in `firestore.rules` can be retired once every released client writes only to the private profile.
 
 ## backfill-achievements (one-off script)
 
