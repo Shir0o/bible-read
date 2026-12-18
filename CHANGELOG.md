@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.3](https://github.com/Shir0o/bible-read/compare/v1.44.2...v1.44.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** skip Android release lint in the release build ([#1137](https://github.com/Shir0o/bible-read/issues/1137)) ([795706f](https://github.com/Shir0o/bible-read/commit/795706fe9935d81a6e98f427437d76c480144477))
+
 ## [1.44.2](https://github.com/Shir0o/bible-read/compare/v1.44.1...v1.44.2) (2026-12-17)
 
 
