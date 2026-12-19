@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -38,6 +39,11 @@ import 'login_page.dart';
 import 'main_page.dart';
 import 'signup_page.dart';
 
+Future<void> _deleteFirebaseMessagingToken() async {
+  if (Firebase.apps.isEmpty) return;
+  await FirebaseMessaging.instance.deleteToken();
+}
+
 class SettingsPage extends StatefulWidget {
   final GoogleSignInAccount? user;
   final GoogleSignIn Function() googleSignInProvider;
@@ -49,6 +55,7 @@ class SettingsPage extends StatefulWidget {
   final UserPreferencesService? userPreferencesService;
   final NotificationPreferencesService? notificationPreferencesService;
   final VibrationService vibrationService;
+  final Future<void> Function() deleteMessagingToken;
   final Widget Function(BuildContext)? mainPageBuilder;
 
   factory SettingsPage({
@@ -63,6 +70,7 @@ class SettingsPage extends StatefulWidget {
     UserPreferencesService? userPreferencesService,
     NotificationPreferencesService? notificationPreferencesService,
     VibrationService? vibrationService,
+    Future<void> Function()? deleteMessagingToken,
     Widget Function(BuildContext)? mainPageBuilder,
   }) {
     final authInstance = auth ?? FirebaseAuth.instance;
@@ -88,6 +96,8 @@ class SettingsPage extends StatefulWidget {
       userPreferencesService: userPreferencesService,
       notificationPreferencesService: notificationPreferencesService,
       vibrationService: vibrationService ?? const VibrationService(),
+      deleteMessagingToken:
+          deleteMessagingToken ?? _deleteFirebaseMessagingToken,
       mainPageBuilder: mainPageBuilder,
     );
   }
@@ -104,6 +114,7 @@ class SettingsPage extends StatefulWidget {
     this.userPreferencesService,
     this.notificationPreferencesService,
     required this.vibrationService,
+    required this.deleteMessagingToken,
     this.mainPageBuilder,
   });
 
@@ -382,7 +393,7 @@ class SettingsPageState extends State<SettingsPage> {
     }
 
     try {
-      await FirebaseMessaging.instance.deleteToken();
+      await widget.deleteMessagingToken();
     } catch (error, st) {
       ErrorLogger.log(error, st);
     }
