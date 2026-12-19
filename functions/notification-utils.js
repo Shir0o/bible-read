@@ -1,8 +1,14 @@
 const admin = require('firebase-admin');
 
-// Cache tokens and notification pref flags by UID.
-// Map structure: uid -> { token: string|undefined, prefs: Map<string, boolean> }
+// Cache tokens and notification pref flags by UID with a short TTL so
+// sign-out/opt-out takes effect promptly across warm instances.
+// Map structure: uid -> {
+//   token: string|undefined,
+//   tokenExpiresAt: number,
+//   prefs: Map<string, { enabled: boolean, expiresAt: number }>,
+// }
 const cache = new Map();
+const CACHE_TTL_MS = 60 * 1000;
 
 /**
  * Retrieves the FCM token for a user.
@@ -10,8 +16,9 @@ const cache = new Map();
  * @returns {Promise<string|undefined>} token or undefined if not found.
  */
 async function getFcmToken(uid) {
+  const now = Date.now();
   const entry = cache.get(uid);
-  if (entry && entry.token !== undefined) {
+  if (entry && entry.token !== undefined && entry.tokenExpiresAt > now) {
     return entry.token;
   }
   const userRef = admin.firestore().collection('users').doc(uid);
@@ -28,10 +35,12 @@ async function getFcmToken(uid) {
     const snap = await userRef.get();
     token = snap.data()?.fcmToken;
   }
+  const expiresAt = Date.now() + CACHE_TTL_MS;
   if (entry) {
     entry.token = token;
+    entry.tokenExpiresAt = expiresAt;
   } else {
-    cache.set(uid, { token, prefs: new Map() });
+    cache.set(uid, { token, tokenExpiresAt: expiresAt, prefs: new Map() });
   }
   return token;
 }
@@ -43,9 +52,11 @@ async function getFcmToken(uid) {
  * @returns {Promise<boolean>} True if enabled.
  */
 async function isNotificationEnabled(uid, type) {
+  const now = Date.now();
   const entry = cache.get(uid);
-  if (entry && entry.prefs.has(type)) {
-    return entry.prefs.get(type);
+  const cachedPref = entry && entry.prefs.get(type);
+  if (cachedPref && cachedPref.expiresAt > now) {
+    return cachedPref.enabled;
   }
   const prefSnap = await admin.firestore()
     .collection('users')
@@ -54,10 +65,15 @@ async function isNotificationEnabled(uid, type) {
     .doc(type)
     .get();
   const enabled = !(prefSnap.exists && prefSnap.data()?.enabled === false);
+  const expiresAt = Date.now() + CACHE_TTL_MS;
   if (entry) {
-    entry.prefs.set(type, enabled);
+    entry.prefs.set(type, { enabled, expiresAt });
   } else {
-    cache.set(uid, { token: undefined, prefs: new Map([[type, enabled]]) });
+    cache.set(uid, {
+      token: undefined,
+      tokenExpiresAt: 0,
+      prefs: new Map([[type, { enabled, expiresAt }]]),
+    });
   }
   return enabled;
 }

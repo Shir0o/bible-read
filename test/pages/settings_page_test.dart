@@ -261,6 +261,7 @@ void main() {
             auth: auth,
             firestore: firestore,
             accountDeletionService: deletion,
+            deleteMessagingToken: () async {},
             mainPageBuilder: (_) => MainPage(
               auth: auth,
               firestore: FakeFirebaseFirestore(),

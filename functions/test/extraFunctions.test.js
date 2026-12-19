@@ -168,7 +168,7 @@ describe('other cloud functions', () => {
               set: async () => { logSet = true; }
             })
           }),
-          get: async () => ({ data: () => ({ fcmToken: 'tokN' }) })
+          get: async () => ({ data: () => ({ fcmToken: 'tokN', name: 'Alice' }) })
         })
       }),
       runTransaction: async (fn) => fn({})
@@ -180,9 +180,11 @@ describe('other cloud functions', () => {
     Object.defineProperty(admin, 'messaging', { value: () => ({ send: async (msg) => { captured = msg; } }), configurable: true, writable: true });
 
     const wrapped = functionsTest.wrap(myFunctions.sendNudgeNotification);
-    const res = await wrapped({ data: { toUid: 'u2', fromName: 'Sue' }, auth: { uid: 'u1' } });
+    const res = await wrapped({ data: { toUid: 'u2', fromName: 'Spoofed Name' }, auth: { uid: 'u1' } });
     assert.equal(res.alreadySent, false);
     assert.equal(captured.token, 'tokN');
+    assert.match(captured.notification.body, /^Alice sent you some encouragement\./);
+    assert.doesNotMatch(captured.notification.body, /Spoofed/);
     assert.ok(logSet);
     Object.defineProperty(admin, 'firestore', { value: originalFirestore, writable: true, configurable: true });
     Object.defineProperty(admin, 'messaging', { value: originalMessaging, writable: true, configurable: true });
@@ -461,7 +463,7 @@ describe('other cloud functions', () => {
   it('sendNudgeNotification missing params', async () => {
     const wrapped = functionsTest.wrap(myFunctions.sendNudgeNotification);
     try {
-      await wrapped({ data: { toUid: 'u2' }, auth: { uid: 'u1' } });
+      await wrapped({ data: { fromName: 'Sue' }, auth: { uid: 'u1' } });
       assert.fail('expected error');
     } catch (err) {
       assert.equal(err.code, 'invalid-argument');
