@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.4](https://github.com/Shir0o/bible-read/compare/v1.44.3...v1.44.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **privacy:** show Notice at Collection before guest and social sign-in (closes [#1139](https://github.com/Shir0o/bible-read/issues/1139)) ([#1140](https://github.com/Shir0o/bible-read/issues/1140)) ([466791d](https://github.com/Shir0o/bible-read/commit/466791deaa950cd778f850bb69c8b82c06e5d2f4))
+
 ## [1.44.3](https://github.com/Shir0o/bible-read/compare/v1.44.2...v1.44.3) (2026-12-18)
 
 
