@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.7](https://github.com/Shir0o/bible-read/compare/v1.44.6...v1.44.7) (2026-12-19)
+
+
+### Bug Fixes
+
+* avoid false delete failure and haptic delay ([#1146](https://github.com/Shir0o/bible-read/issues/1146)) ([f8f6d3d](https://github.com/Shir0o/bible-read/commit/f8f6d3d7b1ecc118f1bd25d53bee4a26469d9074))
+
 ## [1.44.6](https://github.com/Shir0o/bible-read/compare/v1.44.5...v1.44.6) (2026-12-19)
 
 
