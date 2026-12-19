@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/material.dart';
@@ -378,6 +379,12 @@ class SettingsPageState extends State<SettingsPage> {
       } catch (error, st) {
         ErrorLogger.log(error, st);
       }
+    }
+
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (error, st) {
+      ErrorLogger.log(error, st);
     }
 
     await clearSilentSignInFlag();

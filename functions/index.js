@@ -62,12 +62,14 @@ exports.sendLikeNotification = onCall({ region: "us-central1", enforceAppCheck: 
     return { sent: false };
   }
 
-  const [enabled, token] = await Promise.all([
+  // Settings write the 'amen' pref; keep honoring a legacy 'like' opt-out too.
+  const [amenEnabled, legacyLikeEnabled, token] = await Promise.all([
+    isNotificationEnabled(ownerUid, 'amen'),
     isNotificationEnabled(ownerUid, 'like'),
     getFcmToken(ownerUid),
   ]);
 
-  if (!enabled || !token) {
+  if (!amenEnabled || !legacyLikeEnabled || !token) {
     return { sent: false };
   }
 
@@ -136,8 +138,10 @@ exports.sendNudgeNotification = onCall({ region: "us-central1", enforceAppCheck:
     );
   }
 
-  const { toUid, fromName } = req.data;
-  if (!toUid || !fromName) {
+  // Ignore client-supplied fromName (kept optional for older clients); the
+  // sender's display name is always derived server-side.
+  const { toUid } = req.data || {};
+  if (!toUid) {
     throw new functions.https.HttpsError("invalid-argument", "Missing parameters");
   }
 
@@ -199,10 +203,12 @@ exports.sendNudgeNotification = onCall({ region: "us-central1", enforceAppCheck:
     return { alreadySent: false };
   }
 
+  const senderName = await getUserDisplayName(db, fromUid);
+
   try {
     await sendNotification(token, {
       title: "Encouragement",
-      body: `${fromName} sent you some encouragement.`,
+      body: `${senderName} sent you some encouragement.`,
       data: {
         type: 'nudge',
         fromUid,

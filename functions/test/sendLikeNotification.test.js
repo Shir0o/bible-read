@@ -17,6 +17,8 @@ function fakeDb({
   likerName = 'Alice',
   token = 'token456',
   enabled = true,
+  amenEnabled = enabled,
+  likeEnabled = enabled,
   member = true,
 } = {}) {
   const docRef = (path) => ({
@@ -34,8 +36,11 @@ function fakeDb({
       if (path === 'users/u2') {
         return {exists: true, data: () => ({})};
       }
+      if (path === 'users/u2/notificationPrefs/amen') {
+        return {exists: true, data: () => ({enabled: amenEnabled})};
+      }
       if (path === 'users/u2/notificationPrefs/like') {
-        return {exists: enabled === false, data: () => ({enabled})};
+        return {exists: true, data: () => ({enabled: likeEnabled})};
       }
       if (path === 'groups/g1/members/u1' || path === 'groups/g1/members/u2') {
         return {exists: member, data: () => ({uid: path.split('/').pop()})};
@@ -125,6 +130,40 @@ describe('sendLikeNotification', () => {
     assert.equal(captured.token, 'token456');
     assert.match(captured.notification.body, /^Alice said Amen/);
     assert.doesNotMatch(captured.notification.body, /Spoofed/);
+  });
+
+  it('exits when the amen preference is disabled', async () => {
+    installFirestore(fakeDb({amenEnabled: false}));
+    let sent = false;
+    Object.defineProperty(admin, 'messaging', {
+      value: () => ({send: async () => { sent = true; }}),
+      configurable: true,
+      writable: true,
+    });
+    const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
+    const result = await wrapped({
+      data: {ownerUid: 'u2'},
+      auth: {uid: 'u1'},
+    });
+    assert.deepEqual(result, {sent: false});
+    assert.equal(sent, false);
+  });
+
+  it('exits when the legacy like preference is disabled', async () => {
+    installFirestore(fakeDb({likeEnabled: false}));
+    let sent = false;
+    Object.defineProperty(admin, 'messaging', {
+      value: () => ({send: async () => { sent = true; }}),
+      configurable: true,
+      writable: true,
+    });
+    const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
+    const result = await wrapped({
+      data: {ownerUid: 'u2'},
+      auth: {uid: 'u1'},
+    });
+    assert.deepEqual(result, {sent: false});
+    assert.equal(sent, false);
   });
 
   it('exits when no token', async () => {
