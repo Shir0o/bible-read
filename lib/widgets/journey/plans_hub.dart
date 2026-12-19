@@ -300,6 +300,14 @@ class PlansHubState extends State<PlansHub> {
       if (mounted) await _load();
     } catch (e, st) {
       ErrorLogger.log(e, st);
+      if (!mounted) return;
+      // A delete can commit on the server while the client receives an error
+      // (for example, a lost acknowledgement). Only report failure if the
+      // progress document is still there.
+      if (await _personalPlanIsGone(uid, row.plan.id)) {
+        if (mounted) await _load();
+        return;
+      }
       if (mounted) {
         _showSnack(context.l10n.plansHubDeletePlanFailed(row.plan.title));
       }
@@ -355,11 +363,60 @@ class PlansHubState extends State<PlansHub> {
       if (mounted) await _load();
     } catch (e, st) {
       ErrorLogger.log(e, st);
+      if (!mounted) return;
+      final gone = owner
+          ? await _groupPlanIsGone(row.group.id)
+          : await _groupMembershipIsGone(row.group.id, uid);
+      if (mounted && gone) {
+        await _load();
+        return;
+      }
       if (mounted) {
         _showSnack(owner
             ? context.l10n.plansHubDeleteGroupFailed(row.group.name)
             : context.l10n.plansHubLeaveGroupFailed(row.group.name));
       }
+    }
+  }
+
+  /// Confirms deletion on the server before reporting that it failed.
+  Future<bool> _personalPlanIsGone(String uid, String planId) async {
+    try {
+      final doc = await widget.firestore
+          .collection('users')
+          .doc(uid)
+          .collection('plan_progress')
+          .doc(planId)
+          .get(const GetOptions(source: Source.server));
+      return !doc.exists;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _groupPlanIsGone(String groupId) async {
+    try {
+      final doc = await widget.firestore
+          .collection('groups')
+          .doc(groupId)
+          .get(const GetOptions(source: Source.server));
+      return !doc.exists || doc.data()?['deletedAt'] != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _groupMembershipIsGone(String groupId, String uid) async {
+    try {
+      final doc = await widget.firestore
+          .collection('groups')
+          .doc(groupId)
+          .collection('members')
+          .doc(uid)
+          .get(const GetOptions(source: Source.server));
+      return !doc.exists;
+    } catch (_) {
+      return false;
     }
   }
 

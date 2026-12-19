@@ -106,12 +106,22 @@ class ReadingPlanService {
 
   /// Removes a reading plan for a user.
   Future<void> leavePlan(String userId, String planId) async {
-    await firestore
+    final docRef = firestore
         .collection('users')
         .doc(userId)
         .collection('plan_progress')
-        .doc(planId)
-        .delete();
+        .doc(planId);
+    try {
+      await docRef.delete();
+    } catch (_) {
+      // A delete can commit even when the client loses the acknowledgement.
+      // Check the server before reporting failure.
+      try {
+        final snap = await docRef.get(const GetOptions(source: Source.server));
+        if (!snap.exists) return;
+      } catch (_) {}
+      rethrow;
+    }
   }
 
   /// Deletes a reading plan progress document for a user.

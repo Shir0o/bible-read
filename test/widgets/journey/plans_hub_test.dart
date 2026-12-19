@@ -30,6 +30,18 @@ class _ThrowingGroupService extends GroupService {
   }
 }
 
+/// Deletes the progress doc, then reports an error as if the acknowledgement
+/// was lost in transit.
+class _DeleteThenThrowPlanService extends ReadingPlanService {
+  _DeleteThenThrowPlanService({required super.firestore});
+
+  @override
+  Future<void> leavePlan(String userId, String planId) async {
+    await super.leavePlan(userId, planId);
+    throw Exception('simulated lost acknowledgement');
+  }
+}
+
 // A two-day plan starting today, so it is active (not yet complete).
 const _plan = ReadingPlan(
   id: 'p1',
@@ -204,6 +216,29 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 1200));
 
     expect(find.text('On your own'), findsNothing);
+    final doc = await firestore
+        .collection('users')
+        .doc('u1')
+        .collection('plan_progress')
+        .doc('p1')
+        .get();
+    expect(doc.exists, isFalse);
+  });
+
+  testWidgets(
+      'a delete that succeeds despite a client error does not show a failure',
+      (tester) async {
+    planService = _DeleteThenThrowPlanService(firestore: firestore);
+    await pumpPage(tester);
+
+    await openMenu(tester);
+    await tester.tap(find.text('Delete plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 1200));
+
+    expect(find.textContaining('Failed to delete'), findsNothing);
+    expect(find.text('Morning Light'), findsNothing);
     final doc = await firestore
         .collection('users')
         .doc('u1')

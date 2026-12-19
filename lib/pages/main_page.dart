@@ -148,6 +148,7 @@ class MainPageState extends State<MainPage> {
     );
 
     unawaited(_saveFcmToken());
+    unawaited(widget.vibrationService.warmUp());
 
     _pages = [
       HomePage(
