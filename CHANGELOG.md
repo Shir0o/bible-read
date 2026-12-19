@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.5](https://github.com/Shir0o/bible-read/compare/v1.44.4...v1.44.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* **privacy:** fix amen opt-out, nudge sender, and FCM cache TTL ([#1142](https://github.com/Shir0o/bible-read/issues/1142)) ([b5da3db](https://github.com/Shir0o/bible-read/commit/b5da3dbe14784ea79ef960e9f1f9bddb0d489b8d))
+
 ## [1.44.4](https://github.com/Shir0o/bible-read/compare/v1.44.3...v1.44.4) (2026-12-19)
 
 
