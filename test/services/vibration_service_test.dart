@@ -56,6 +56,19 @@ void main() {
     expect(platform.vibrated, isTrue);
   });
 
+  test('vibrates without waiting for a preference fetch', () async {
+    final platform = _FakeVibrationPlatform();
+    VibrationPlatform.instance = platform;
+
+    final auth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'u-fast'),
+      signedIn: true,
+    );
+    final service = VibrationService(auth: auth);
+    await service.tap();
+    expect(platform.vibrated, isTrue);
+  });
+
   test('does not vibrate when disabled', () async {
     final platform = _FakeVibrationPlatform();
     VibrationPlatform.instance = platform;

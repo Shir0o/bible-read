@@ -8,7 +8,7 @@ class NotificationPreferencesService {
   final FirebaseFirestore firestore;
 
   final Map<String, NotificationPreferences> _cache = {};
-  final Map<String, bool> _vibrationCache = {};
+  static final Map<String, bool> _vibrationCache = {};
 
   /// Creates a [NotificationPreferencesService].
   NotificationPreferencesService({FirebaseFirestore? firestore})
@@ -38,6 +38,14 @@ class NotificationPreferencesService {
     _cache[uid] = prefs;
     return prefs;
   }
+
+  /// Returns the cached vibration preference for [uid] without any I/O, or
+  /// null when it has not been loaded yet.
+  static bool? cachedVibrationEnabledFor(String uid) => _vibrationCache[uid];
+
+  /// Returns the cached vibration preference without any I/O, or null when
+  /// it has not been loaded yet.
+  bool? cachedVibrationEnabled(String uid) => cachedVibrationEnabledFor(uid);
 
   /// Fetches whether vibration is enabled for the user with [uid].
   /// Results are cached.
