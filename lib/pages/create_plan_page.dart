@@ -914,18 +914,6 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
             ? context.l10n.createPlanGroupNameHint
             : context.l10n.createPlanTitleHint,
         helperText: isGroup ? context.l10n.createPlanGroupNameHelper : null,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.rField),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outline,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.rField),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outline,
-          ),
-        ),
       ),
     );
   }

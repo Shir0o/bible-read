@@ -401,9 +401,13 @@ void main() {
         final nameField = tester.widget<TextField>(
           find.byKey(const Key('create_plan_title')),
         );
+        final resolvedDecoration = nameField.decoration!.applyDefaults(
+          Theme.of(tester.element(find.byKey(const Key('create_plan_title'))))
+              .inputDecorationTheme,
+        );
         final enabledBorder =
-            nameField.decoration!.enabledBorder! as OutlineInputBorder;
-        final border = nameField.decoration!.border! as OutlineInputBorder;
+            resolvedDecoration.enabledBorder! as OutlineInputBorder;
+        final border = resolvedDecoration.border! as OutlineInputBorder;
         expect(enabledBorder.borderSide.color, colorScheme.outline);
         expect(enabledBorder.borderRadius,
             BorderRadius.circular(AppSpacing.rField));
