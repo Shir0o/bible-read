@@ -5,6 +5,7 @@ import 'package:bible_read/services/vibration_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -19,6 +20,26 @@ class MockVibrationService extends VibrationService {
   Future<void> lightImpact() async {
     lightImpactCount++;
   }
+}
+
+List<TextSpan> _spansOf(RichText widget) {
+  final spans = <TextSpan>[];
+  widget.text.visitChildren((span) {
+    if (span is TextSpan) spans.add(span);
+    return true;
+  });
+  return spans;
+}
+
+Finder _noticeFinder() {
+  return find.byWidgetPredicate((widget) {
+    if (widget is! RichText) return false;
+    final texts = _spansOf(widget).map((s) => s.text).toSet();
+    return texts
+            .any((t) => t != null && t.startsWith('Notice at Collection')) &&
+        texts.contains('Privacy Policy') &&
+        texts.contains('Terms of Service');
+  });
 }
 
 void main() {
@@ -97,6 +118,64 @@ void main() {
       await tester.tap(find.text('Log in'));
       await tester.pumpAndSettle();
       expect(find.byType(LoginPage), findsOneWidget);
+    });
+  });
+
+  testWidgets('shows Notice at Collection with legal links before sign-in', (
+    tester,
+  ) async {
+    await mockNetworkImagesFor(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AuthSelectionPage(
+            auth: MockFirebaseAuth(),
+            firestore: FakeFirebaseFirestore(),
+            googleSignInProvider: () => GoogleSignIn.instance,
+            vibrationService: MockVibrationService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_noticeFinder(), findsOneWidget);
+
+      final spans = _spansOf(tester.widget<RichText>(_noticeFinder()));
+      final termsSpan = spans.firstWhere((s) => s.text == 'Terms of Service');
+      expect(termsSpan.recognizer, isA<TapGestureRecognizer>());
+
+      final privacySpan = spans.firstWhere((s) => s.text == 'Privacy Policy');
+      expect(privacySpan.recognizer, isA<TapGestureRecognizer>());
+    });
+  });
+
+  testWidgets('does not overflow on a small screen at 1.6x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await mockNetworkImagesFor(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.6),
+            ),
+            child: child!,
+          ),
+          home: AuthSelectionPage(
+            auth: MockFirebaseAuth(),
+            firestore: FakeFirebaseFirestore(),
+            googleSignInProvider: () => GoogleSignIn.instance,
+            vibrationService: MockVibrationService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

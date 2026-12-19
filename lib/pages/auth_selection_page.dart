@@ -18,6 +18,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../widgets/auth/auth_background.dart';
+import '../widgets/notice_at_collection.dart';
 
 class AuthSelectionPage extends StatefulWidget {
   final FirebaseAuth auth;
@@ -140,163 +141,186 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
         final colorScheme = Theme.of(context).colorScheme;
         final textTheme = Theme.of(context).textTheme;
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap24),
-          child: Column(
-            children: [
-              // Push content to bottom
-              const Spacer(),
-
-              // Title
-              Text(
-                context.l10n.authSelectionTitle,
-                textAlign: TextAlign.center,
-                style: textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.1,
-                  color: colorScheme.onSurface,
-                  shadows: [
-                    Shadow(
-                      offset: const Offset(0, 2),
-                      blurRadius: 4,
-                      color: colorScheme.scrim.withValues(alpha: 0.5),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.gap8),
-
-              // Description
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: AppSpacing.gap16),
-                child: Text(
-                  context.l10n.authSelectionBody,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              if (widget.appleSignInService.isSupported) ...[
-                AppleSignInButton(
-                  service: widget.appleSignInService,
-                  onPressed: _handleAppleSignIn,
-                ),
-                const SizedBox(height: AppSpacing.gap12),
-              ],
-
-              // Continue with Google Button
-              SizedBox(
-                height: 56,
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: _handleGoogleSignIn,
-                  child: _isSigningIn
-                      ? SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            // token-exempt: button submitting
-                            strokeWidth: 2,
-                            color: colorScheme.onSurface,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const FaIcon(FontAwesomeIcons.google, size: 20),
-                            const SizedBox(width: AppSpacing.gap12),
-                            Text(
-                              context.l10n.accountContinueWithGoogle,
-                              style: textTheme.titleSmall,
+        return LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.gap24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      // Title
+                      Text(
+                        context.l10n.authSelectionTitle,
+                        textAlign: TextAlign.center,
+                        style: textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
+                          color: colorScheme.onSurface,
+                          shadows: [
+                            Shadow(
+                              offset: const Offset(0, 2),
+                              blurRadius: 4,
+                              color: colorScheme.scrim.withValues(alpha: 0.5),
                             ),
                           ],
                         ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.gap12),
+                      ),
+                      const SizedBox(height: AppSpacing.gap8),
 
-              // Sign up with email Button
-              SizedBox(
-                height: 56,
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () {
-                    unawaited(widget.vibrationService.mediumImpact());
-                    Navigator.of(context).push(
-                      animatedPageRoute(
-                        SignupPage(
-                          auth: widget.auth,
-                          firestore: widget.firestore,
-                          googleSignInProvider: widget.googleSignInProvider,
-                          mainPageBuilder: widget.mainPageBuilder,
+                      // Description
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.gap16),
+                        child: Text(
+                          context.l10n.authSelectionBody,
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    );
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.mail_outline, size: 24),
-                      const SizedBox(width: AppSpacing.gap12),
-                      Text(
-                        context.l10n.authSelectionSignUpWithEmail,
-                        // The theme's titleSmall carries its own color, which
-                        // would override the button's onPrimary foreground.
-                        style: textTheme.titleSmall?.copyWith(
-                          color: colorScheme.onPrimary,
+                      const SizedBox(height: AppSpacing.gap16),
+
+                      // Notice at Collection before social sign-in
+                      const NoticeAtCollection(),
+                      const SizedBox(height: AppSpacing.gap16),
+                      if (widget.appleSignInService.isSupported) ...[
+                        AppleSignInButton(
+                          service: widget.appleSignInService,
+                          onPressed: _handleAppleSignIn,
+                        ),
+                        const SizedBox(height: AppSpacing.gap12),
+                      ],
+
+                      // Continue with Google Button
+                      SizedBox(
+                        height: 56,
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _handleGoogleSignIn,
+                          child: _isSigningIn
+                              ? SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: CircularProgressIndicator(
+                                    // token-exempt: button submitting
+                                    strokeWidth: 2,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const FaIcon(FontAwesomeIcons.google,
+                                        size: 20),
+                                    const SizedBox(width: AppSpacing.gap12),
+                                    Flexible(
+                                      child: Text(
+                                        context.l10n.accountContinueWithGoogle,
+                                        style: textTheme.titleSmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.gap12),
+
+                      // Sign up with email Button
+                      SizedBox(
+                        height: 56,
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () {
+                            unawaited(widget.vibrationService.mediumImpact());
+                            Navigator.of(context).push(
+                              animatedPageRoute(
+                                SignupPage(
+                                  auth: widget.auth,
+                                  firestore: widget.firestore,
+                                  googleSignInProvider:
+                                      widget.googleSignInProvider,
+                                  mainPageBuilder: widget.mainPageBuilder,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.mail_outline, size: 24),
+                              const SizedBox(width: AppSpacing.gap12),
+                              Flexible(
+                                child: Text(
+                                  context.l10n.authSelectionSignUpWithEmail,
+                                  // The theme's titleSmall carries its own color, which
+                                  // would override the button's onPrimary foreground.
+                                  style: textTheme.titleSmall?.copyWith(
+                                    color: colorScheme.onPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.gap32),
+
+                      // Login Link
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              context.l10n.authSelectionHaveAccount,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () {
+                              unawaited(widget.vibrationService.lightImpact());
+                              Navigator.of(context).push(
+                                animatedPageRoute(
+                                  LoginPage(
+                                    auth: widget.auth,
+                                    googleSignInProvider:
+                                        widget.googleSignInProvider,
+                                  ),
+                                ),
+                              );
+                            },
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.rSmall),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.gap8,
+                                vertical: AppSpacing.gap4,
+                              ),
+                              child: Text(
+                                context.l10n.authSelectionLogIn,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Bottom Padding
+                      const SizedBox(height: AppSpacing.gap32),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.gap32),
-
-              // Login Link
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    context.l10n.authSelectionHaveAccount,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () {
-                      unawaited(widget.vibrationService.lightImpact());
-                      Navigator.of(context).push(
-                        animatedPageRoute(
-                          LoginPage(
-                            auth: widget.auth,
-                            googleSignInProvider: widget.googleSignInProvider,
-                          ),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(AppSpacing.rSmall),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.gap8,
-                        vertical: AppSpacing.gap4,
-                      ),
-                      child: Text(
-                        context.l10n.authSelectionLogIn,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              // Bottom Padding
-              const SizedBox(height: AppSpacing.gap32),
-            ],
+            ),
           ),
         );
       },
