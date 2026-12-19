@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bible_read/pages/create_plan_page.dart';
+import 'package:bible_read/theme/app_theme.dart';
 import 'package:bible_read/widgets/book_picker_sheet.dart';
 import 'package:bible_read/widgets/plan_day_list.dart';
 import 'package:bible_read/widgets/sub_header.dart';
@@ -266,5 +269,269 @@ void main() {
 
     expect(find.text('Please enter a plan title.'), findsOneWidget);
     expect((await firestore.collection('custom_plans').get()).docs, isEmpty);
+  });
+
+  var fontsLoaded = false;
+  Future<void> loadAppFonts() async {
+    if (fontsLoaded) return;
+    final spectral = FontLoader('Spectral');
+    for (final asset in const [
+      'Spectral-Regular.ttf',
+      'Spectral-Medium.ttf',
+      'Spectral-SemiBold.ttf',
+    ]) {
+      spectral.addFont(rootBundle.load('assets/fonts/$asset'));
+    }
+    await spectral.load();
+    final hanken = FontLoader('Hanken Grotesk')
+      ..addFont(
+          rootBundle.load('assets/fonts/HankenGrotesk-VariableFont_wght.ttf'));
+    await hanken.load();
+    fontsLoaded = true;
+  }
+
+  Future<ColorScheme> pumpThemedPage(
+    WidgetTester tester, {
+    required Brightness brightness,
+    required Size size,
+    double textScale = 1.0,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final colorScheme = AppTheme.seededColorScheme(brightness);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.appTheme(colorScheme),
+        themeMode:
+            brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+        darkTheme: AppTheme.appTheme(AppTheme.seededColorScheme(brightness)),
+        home: CreatePlanPage(
+          auth: auth,
+          firestore: firestore,
+          vibrationService: const StubVibrationService(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return colorScheme;
+  }
+
+  Future<void> scrollUntilVisible(WidgetTester tester, Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      final scrollable = find.byType(Scrollable).first;
+      final state = tester.state<ScrollableState>(scrollable);
+      if (state.position.pixels > 0) {
+        state.position.jumpTo(0);
+        await tester.pumpAndSettle();
+      }
+    }
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+    } else {
+      await tester.ensureVisible(finder);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  void expectNoOverflow(WidgetTester tester, String label) {
+    final errors = <Object?>[];
+    var error = tester.takeException();
+    while (error != null) {
+      errors.add(error);
+      error = tester.takeException();
+    }
+    expect(errors, isEmpty,
+        reason: '$label reported widget-tree exceptions: $errors');
+  }
+
+  /// Matches [androidTapTargetGuideline]'s 48x48dp threshold on one node.
+  void expectTapTarget(WidgetTester tester, Finder finder, String label) {
+    final node = tester.getSemantics(finder);
+    final data = node.getSemanticsData();
+    expect(
+      data.hasAction(SemanticsAction.tap),
+      isTrue,
+      reason: '$label has no tap action',
+    );
+    expect(node.rect.width, greaterThanOrEqualTo(48),
+        reason: '$label width below the 48dp tap-target minimum');
+    expect(node.rect.height, greaterThanOrEqualTo(48),
+        reason: '$label height below the 48dp tap-target minimum');
+  }
+
+  group('create plan accessibility', () {
+    setUpAll(loadAppFonts);
+
+    for (final brightness in Brightness.values) {
+      testWidgets(
+          'form boundaries and labels meet contrast in ${brightness.name}',
+          (tester) async {
+        final colorScheme = await pumpThemedPage(
+          tester,
+          brightness: brightness,
+          size: const Size(390, 844),
+        );
+
+        // Unselected radios use outline rather than the nearly invisible
+        // outlineVariant.
+        final radioBorders = <Color>[];
+        for (final element in find.byType(Container).evaluate()) {
+          final container = element.widget as Container;
+          final decoration = container.decoration;
+          if (decoration is BoxDecoration &&
+              decoration.shape == BoxShape.circle &&
+              decoration.border is Border) {
+            radioBorders.add((decoration.border! as Border).top.color);
+          }
+        }
+        expect(radioBorders, contains(colorScheme.outline));
+        expect(radioBorders, isNot(contains(colorScheme.outlineVariant)));
+        expect(radioBorders, contains(colorScheme.primary));
+
+        // The resting name field boundary is the outline token too.
+        final nameField = tester.widget<TextField>(
+          find.byKey(const Key('create_plan_title')),
+        );
+        final enabledBorder =
+            nameField.decoration!.enabledBorder! as OutlineInputBorder;
+        final border = nameField.decoration!.border! as OutlineInputBorder;
+        expect(enabledBorder.borderSide.color, colorScheme.outline);
+        expect(enabledBorder.borderRadius,
+            BorderRadius.circular(AppSpacing.rField));
+        expect(border.borderSide.color, colorScheme.outline);
+
+        // The "DAY 1" eyebrow clears 4.5:1 on the inset surface.
+        await scrollUntilVisible(
+            tester, find.byKey(const Key('create_plan_first_days')));
+        final dayOneTexts = tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byKey(const Key('create_plan_first_days')),
+                matching: find.byType(Text),
+              ),
+            )
+            .where((text) => text.textSpan != null);
+        final dayOneSpan = (dayOneTexts.first.textSpan! as TextSpan)
+            .children!
+            .first as TextSpan;
+        expect(dayOneSpan.text, 'DAY 1');
+        expect(dayOneSpan.style?.color, colorScheme.onSurfaceVariant);
+      });
+    }
+
+    for (final variant in const [
+      (
+        name: 'light 390x844',
+        size: Size(390, 844),
+        brightness: Brightness.light,
+        textScale: 1.0,
+      ),
+      (
+        name: 'dark 390x844',
+        size: Size(390, 844),
+        brightness: Brightness.dark,
+        textScale: 1.0,
+      ),
+      (
+        name: 'small 320x568 @ 1.6x',
+        size: Size(320, 568),
+        brightness: Brightness.light,
+        textScale: 1.6,
+      ),
+    ]) {
+      testWidgets('tap targets stay at least 48dp at ${variant.name}',
+          (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await pumpThemedPage(
+            tester,
+            brightness: variant.brightness,
+            size: variant.size,
+            textScale: variant.textScale,
+          );
+          expectNoOverflow(tester, variant.name);
+
+          final increment = find.byKey(const Key('create_plan_length_inc'));
+          await scrollUntilVisible(tester, increment);
+          final incrementSize = tester.getSize(increment);
+          expect(incrementSize.width, greaterThanOrEqualTo(48),
+              reason: 'length + button width at ${variant.name}');
+          expect(incrementSize.height, greaterThanOrEqualTo(48),
+              reason: 'length + button height at ${variant.name}');
+          expectTapTarget(tester, increment, 'length + button');
+          final decrement = find.byKey(const Key('create_plan_length_dec'));
+          final decrementSize = tester.getSize(decrement);
+          expect(decrementSize.width, greaterThanOrEqualTo(48),
+              reason: 'length - button width at ${variant.name}');
+          expect(decrementSize.height, greaterThanOrEqualTo(48),
+              reason: 'length - button height at ${variant.name}');
+          expectTapTarget(tester, decrement, 'length - button');
+
+          final valueTapTarget = find.ancestor(
+            of: find.byKey(const Key('create_plan_length')),
+            matching: find.byType(InkWell),
+          );
+          expect(valueTapTarget, findsOneWidget);
+          final valueSize = tester.getSize(valueTapTarget);
+          expect(valueSize.width, greaterThanOrEqualTo(84),
+              reason: 'length value width at ${variant.name}');
+          expect(valueSize.height, greaterThanOrEqualTo(48),
+              reason: 'length value height at ${variant.name}');
+          expectTapTarget(tester, valueTapTarget, 'length value');
+
+          final preview = find.byKey(const Key('create_plan_preview'));
+          await scrollUntilVisible(tester, preview);
+          final previewSize = tester.getSize(preview);
+          expect(previewSize.height, greaterThanOrEqualTo(48),
+              reason: 'preview line height at ${variant.name}');
+          expectTapTarget(tester, preview, 'preview line');
+
+          final chooseBooks = find.text('Choose books');
+          await scrollUntilVisible(tester, chooseBooks);
+          // The book picker sheet is not part of this page's fix and its
+          // controls overflow at 1.6x text; choose books at normal scale.
+          if (variant.textScale > 1.0) {
+            tester.platformDispatcher.textScaleFactorTestValue = 1.0;
+            await tester.pumpAndSettle();
+            await scrollUntilVisible(tester, find.text('Choose books'));
+          }
+          await tester.tap(find.text('Choose books'));
+          await tester.pumpAndSettle();
+          await tester
+              .tap(find.byKey(BookPickerKeys.quickSet('Old Testament')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(BookPickerKeys.done));
+          await tester.pumpAndSettle();
+          if (variant.textScale > 1.0) {
+            tester.platformDispatcher.textScaleFactorTestValue =
+                variant.textScale;
+            await tester.pumpAndSettle();
+          }
+          expectNoOverflow(tester, '${variant.name} after choosing books');
+
+          final change = find.byKey(const Key('create_plan_change_books'));
+          await scrollUntilVisible(tester, change);
+          final changeSize = tester.getSize(change);
+          expect(changeSize.width, greaterThanOrEqualTo(48),
+              reason: 'Change books width at ${variant.name}');
+          expect(changeSize.height, greaterThanOrEqualTo(48),
+              reason: 'Change books height at ${variant.name}');
+          expectTapTarget(tester, change, 'Change books');
+
+          expectNoOverflow(tester, '${variant.name} after scrolling');
+        } finally {
+          semantics.dispose();
+        }
+      });
+    }
   });
 }

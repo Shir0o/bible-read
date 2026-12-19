@@ -914,6 +914,18 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
             ? context.l10n.createPlanGroupNameHint
             : context.l10n.createPlanTitleHint,
         helperText: isGroup ? context.l10n.createPlanGroupNameHelper : null,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.rField),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outline,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.rField),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outline,
+          ),
+        ),
       ),
     );
   }
@@ -1032,7 +1044,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: selected ? colorScheme.primary : colorScheme.outlineVariant,
+          color: selected ? colorScheme.primary : colorScheme.outline,
           width: selected ? size * 0.3 : 1.5,
         ),
       ),
@@ -1104,7 +1116,10 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
           TextButton(
             key: const Key('create_plan_change_books'),
             onPressed: _changeBooks,
-            style: AppButtonStyles.compactText(context),
+            style: AppButtonStyles.compactText(context).copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.gap8),
               child: Text(context.l10n.createPlanChangeBooks),
@@ -1459,7 +1474,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                         TextSpan(
                           text: context.l10n.createPlanDayLabel(days[i].day),
                           style: AppTextStyles.eyebrow(context).copyWith(
-                            color: colorScheme.outline,
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                         TextSpan(
@@ -1564,29 +1579,33 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
         key: const Key('create_plan_preview'),
         borderRadius: BorderRadius.circular(AppSpacing.rChip),
         onTap: () => _showFullSchedule(context, plan),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gap4,
-            vertical: AppSpacing.gap12,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.l10n
-                      .createPlanPreviewLine(days, _formatDate(dates.last)),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gap4,
+              vertical: AppSpacing.gap12,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    context.l10n
+                        .createPlanPreviewLine(days, _formatDate(dates.last)),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.gap4),
-              Icon(
-                Icons.chevron_right,
-                size: AppSpacing.iconMd,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ],
+                const SizedBox(width: AppSpacing.gap4),
+                Icon(
+                  Icons.chevron_right,
+                  size: AppSpacing.iconMd,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1645,15 +1664,18 @@ class _RoundStepper extends StatelessWidget {
                   ),
                   child: valueText,
                 )
-              : InkWell(
-                  borderRadius: BorderRadius.circular(AppSpacing.rChip),
-                  onTap: onTapValue,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.gap8,
-                      vertical: AppSpacing.gap8,
+              : ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minWidth: 84, minHeight: 48),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppSpacing.rChip),
+                    onTap: onTapValue,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gap8,
+                      ),
+                      child: Center(child: valueText),
                     ),
-                    child: valueText,
                   ),
                 ),
         ),
@@ -1676,29 +1698,38 @@ class _RoundStepper extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
-      child: Material(
-        key: key,
-        color: colorScheme.surfaceContainerLow,
-        shape: CircleBorder(
-          side: BorderSide(color: AppColors.of(context).border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled
-              ? () {
-                  unawaited(vibrationService.lightImpact());
-                  onTap();
-                }
-              : null,
-          child: SizedBox(
-            width: AppSpacing.gap40,
-            height: AppSpacing.gap40,
-            child: Icon(
-              icon,
-              size: AppSpacing.iconSm,
-              color: enabled
-                  ? colorScheme.primary
-                  : colorScheme.outline.withValues(alpha: 0.45),
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Material(
+          key: key,
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: enabled
+                ? () {
+                    unawaited(vibrationService.lightImpact());
+                    onTap();
+                  }
+                : null,
+            child: Center(
+              child: Container(
+                width: AppSpacing.gap40,
+                height: AppSpacing.gap40,
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerLow,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.of(context).border),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  icon,
+                  size: AppSpacing.iconSm,
+                  color: enabled
+                      ? colorScheme.primary
+                      : colorScheme.outline.withValues(alpha: 0.45),
+                ),
+              ),
             ),
           ),
         ),
