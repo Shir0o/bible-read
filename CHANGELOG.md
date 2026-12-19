@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.6](https://github.com/Shir0o/bible-read/compare/v1.44.5...v1.44.6) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ui:** improve CreatePlanPage contrast and 48dp touch targets ([#1144](https://github.com/Shir0o/bible-read/issues/1144)) ([30b8130](https://github.com/Shir0o/bible-read/commit/30b813029bae52a5806d05ff1927bd639eddff14))
+
 ## [1.44.5](https://github.com/Shir0o/bible-read/compare/v1.44.4...v1.44.5) (2026-12-19)
 
 
