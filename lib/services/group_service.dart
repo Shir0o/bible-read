@@ -1526,37 +1526,64 @@ class GroupService {
       // Track failures to decide if we can delete the root document
       final failures = <String>[];
 
-      // 1. Members, Schedule, Join Requests
-      final baseCollections = [
-        GroupCollections.members,
-        GroupCollections.schedule,
-        GroupCollections.joinRequests,
-      ];
-
-      await Future.wait(
-        baseCollections.map((coll) async {
-          try {
-            final snap = await groupRef.collection(coll).get();
-            if (snap.docs.isNotEmpty) {
-              await _deleteInBatches(
-                  snap.docs.map((d) => d.reference).toList());
+      // 1. Retire join-code lookups and the private code document while the
+      // caller's membership document still exists. joinCodes delete requires
+      // isGroupMember(), and the code lives in private/code.
+      final codesToRetire = <String>{};
+      final legacyJoinCode = data['joinCode'];
+      if (legacyJoinCode is String && legacyJoinCode.isNotEmpty) {
+        codesToRetire.add(legacyJoinCode);
+      }
+      try {
+        final codeRef = groupRef
+            .collection(JoinCodeService.privateCollection)
+            .doc(JoinCodeService.codeDocId);
+        final codeSnap = await codeRef.get();
+        final activeCode = codeSnap.data()?['code'];
+        if (activeCode is String && activeCode.isNotEmpty) {
+          codesToRetire.add(activeCode);
+        }
+        if (codeSnap.exists) {
+          await codeRef.delete();
+        }
+      } catch (e, st) {
+        failures.add('private');
+        await _safeLog(e, st);
+      }
+      if (codesToRetire.isNotEmpty) {
+        try {
+          final lookupRefs = <DocumentReference>[];
+          for (final code in codesToRetire) {
+            final lookupRef =
+                firestore.collection(JoinCodeService.collection).doc(code);
+            final lookupSnap = await lookupRef.get();
+            if (lookupSnap.exists && lookupSnap.data()?['groupId'] == groupId) {
+              lookupRefs.add(lookupRef);
             }
-          } catch (e, st) {
-            failures.add(coll);
-            await _safeLog(e, st);
           }
-        }),
-      );
+          if (lookupRefs.isNotEmpty) {
+            await _deleteInBatches(lookupRefs);
+          }
+        } catch (e, st) {
+          failures.add('joinCodes');
+          await _safeLog(e, st);
+        }
+      }
 
-      // 2. Progress entries (progress/{dateId}/entries/* and date docs)
+      // 2. Progress entries, their per-chapter items, and date docs
+      final progressDateIds = <String>{};
       try {
         final refsToDelete = <DocumentReference>[];
         final progressDates = await groupRef.collection('progress').get();
         final allDateDocs = progressDates.docs;
+        for (final dateDoc in allDateDocs) {
+          progressDateIds.add(dateDoc.id);
+        }
 
         // Iterate per-date in chunks. This covers both modern entries (with groupId)
         // and legacy ones, so a separate collectionGroup query would be redundant.
         const chunkSize = 50;
+        final entryRefs = <DocumentReference>[];
         for (var i = 0; i < allDateDocs.length; i += chunkSize) {
           final chunk = allDateDocs.sublist(
             i,
@@ -1579,7 +1606,11 @@ class GroupService {
           for (final snap in entriesSnapshots) {
             if (snap != null) {
               for (final entryDoc in snap.docs) {
-                refsToDelete.add(entryDoc.reference);
+                entryRefs.add(entryDoc.reference);
+                final dateId = entryDoc.data()['dateId'];
+                if (dateId is String && dateId.isNotEmpty) {
+                  progressDateIds.add(dateId);
+                }
               }
             }
           }
@@ -1595,10 +1626,42 @@ class GroupService {
             .collectionGroup('entries')
             .where('groupId', isEqualTo: groupId)
             .get();
-        final seen = refsToDelete.map((r) => r.path).toSet();
+        final seenEntries = entryRefs.map((r) => r.path).toSet();
         for (final doc in entriesByGroup.docs) {
-          if (seen.add(doc.reference.path)) refsToDelete.add(doc.reference);
+          if (seenEntries.add(doc.reference.path)) {
+            entryRefs.add(doc.reference);
+          }
+          final dateId = doc.data()['dateId'];
+          if (dateId is String && dateId.isNotEmpty) {
+            progressDateIds.add(dateId);
+          }
         }
+
+        const itemChunkSize = 25;
+        for (var i = 0; i < entryRefs.length; i += itemChunkSize) {
+          final chunk = entryRefs.sublist(
+            i,
+            i + itemChunkSize > entryRefs.length
+                ? entryRefs.length
+                : i + itemChunkSize,
+          );
+          final itemSnapshots = await Future.wait(
+            chunk.map((entryRef) async {
+              try {
+                return await entryRef.collection('items').get();
+              } catch (e, st) {
+                await _safeLog(e, st);
+                return null;
+              }
+            }),
+          );
+          for (final snap in itemSnapshots) {
+            if (snap != null) {
+              refsToDelete.addAll(snap.docs.map((d) => d.reference));
+            }
+          }
+        }
+        refsToDelete.addAll(entryRefs);
 
         if (refsToDelete.isNotEmpty) {
           await _deleteInBatches(refsToDelete);
@@ -1608,15 +1671,188 @@ class GroupService {
         await _safeLog(e, st);
       }
 
-      // 3. progressSummary
+      // 3. read_log entries and the caller's own Amen likes. The date parents
+      // are never written, and rules do not allow listing them or other
+      // members' entries, so probe dates we can enumerate from the schedule,
+      // progress, and the caller's own entries, plus today.
       try {
-        final summarySnap =
-            await groupRef.collection('progressSummary').doc('data').get();
-        if (summarySnap.exists) {
-          await summarySnap.reference.delete();
+        final readLogDates = <String>{...progressDateIds};
+        final now = DateTime.now();
+        readLogDates.add(
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}',
+        );
+        try {
+          final scheduleSnap =
+              await groupRef.collection(GroupCollections.schedule).get();
+          for (final doc in scheduleSnap.docs) {
+            readLogDates.add(doc.id);
+          }
+        } catch (e, st) {
+          await _safeLog(e, st);
+        }
+        try {
+          final ownEntries = await firestore
+              .collectionGroup('entries')
+              .where('uid', isEqualTo: ownerUid)
+              .get();
+          for (final doc in ownEntries.docs) {
+            final segments = doc.reference.path.split('/');
+            if (segments.length >= 6 &&
+                segments[1] == groupId &&
+                segments[2] == 'read_log') {
+              readLogDates.add(segments[3]);
+            }
+          }
+        } catch (e, st) {
+          await _safeLog(e, st);
+        }
+
+        final readLogEntryRefs = <DocumentReference>[];
+        try {
+          final groupedEntries = await firestore
+              .collectionGroup('entries')
+              .where('groupId', isEqualTo: groupId)
+              .get();
+          for (final doc in groupedEntries.docs) {
+            final segments = doc.reference.path.split('/');
+            if (segments.length >= 6 &&
+                segments[1] == groupId &&
+                segments[2] == 'read_log') {
+              readLogEntryRefs.add(doc.reference);
+            }
+          }
+        } catch (e, st) {
+          await _safeLog(e, st);
+        }
+
+        final dates = readLogDates.where((d) => d.isNotEmpty).toList();
+        const dateChunkSize = 25;
+        for (var i = 0; i < dates.length; i += dateChunkSize) {
+          final chunk = dates.sublist(
+            i,
+            i + dateChunkSize > dates.length ? dates.length : i + dateChunkSize,
+          );
+          final entriesSnapshots = await Future.wait(
+            chunk.map((date) async {
+              try {
+                return await groupRef
+                    .collection('read_log')
+                    .doc(date)
+                    .collection('entries')
+                    .get();
+              } catch (e, st) {
+                await _safeLog(e, st);
+                return null;
+              }
+            }),
+          );
+          for (final snap in entriesSnapshots) {
+            if (snap != null) {
+              readLogEntryRefs.addAll(snap.docs.map((d) => d.reference));
+            }
+          }
+        }
+
+        final seenReadLogEntries = readLogEntryRefs.map((r) => r.path).toSet();
+        final uniqueReadLogEntries = <DocumentReference>[];
+        for (final entryRef in readLogEntryRefs) {
+          if (seenReadLogEntries.add(entryRef.path)) {
+            uniqueReadLogEntries.add(entryRef);
+          }
+        }
+
+        final readLogRefs = <DocumentReference>[];
+        for (var i = 0; i < uniqueReadLogEntries.length; i += dateChunkSize) {
+          final chunk = uniqueReadLogEntries.sublist(
+            i,
+            i + dateChunkSize > uniqueReadLogEntries.length
+                ? uniqueReadLogEntries.length
+                : i + dateChunkSize,
+          );
+          final likeSnapshots = await Future.wait(
+            chunk.map((entryRef) async {
+              try {
+                return await entryRef.collection('likes').get();
+              } catch (e, st) {
+                await _safeLog(e, st);
+                return null;
+              }
+            }),
+          );
+          for (final likeSnap in likeSnapshots) {
+            if (likeSnap == null) continue;
+            for (final likeDoc in likeSnap.docs) {
+              // Rules allow only the liker to delete their own Amen.
+              if (likeDoc.id == ownerUid) {
+                readLogRefs.add(likeDoc.reference);
+              }
+            }
+          }
+        }
+        readLogRefs.addAll(uniqueReadLogEntries);
+
+        if (readLogRefs.isNotEmpty) {
+          await _deleteInBatches(readLogRefs);
+        }
+      } catch (e, st) {
+        failures.add('read_log');
+        await _safeLog(e, st);
+      }
+
+      // 4. Schedule, Join Requests, Invitations
+      final baseCollections = [
+        GroupCollections.schedule,
+        GroupCollections.joinRequests,
+        GroupCollections.invites,
+      ];
+
+      await Future.wait(
+        baseCollections.map((coll) async {
+          try {
+            final snap = await groupRef.collection(coll).get();
+            if (snap.docs.isNotEmpty) {
+              await _deleteInBatches(
+                  snap.docs.map((d) => d.reference).toList());
+            }
+          } catch (e, st) {
+            failures.add(coll);
+            await _safeLog(e, st);
+          }
+        }),
+      );
+
+      // 5. progressSummary documents and their entries
+      try {
+        final refsToDelete = <DocumentReference>[];
+        final summarySnap = await groupRef.collection('progressSummary').get();
+        for (final summaryDoc in summarySnap.docs) {
+          final entriesSnap =
+              await summaryDoc.reference.collection('entries').get();
+          for (final entryDoc in entriesSnap.docs) {
+            refsToDelete.add(entryDoc.reference);
+          }
+          refsToDelete.add(summaryDoc.reference);
+        }
+        if (refsToDelete.isNotEmpty) {
+          await _deleteInBatches(refsToDelete);
         }
       } catch (e, st) {
         failures.add('progressSummary');
+        await _safeLog(e, st);
+      }
+
+      // 6. Members last: join-code and Amen cleanup rules require the caller's
+      // membership document to still exist above.
+      try {
+        final membersSnap =
+            await groupRef.collection(GroupCollections.members).get();
+        if (membersSnap.docs.isNotEmpty) {
+          await _deleteInBatches(
+              membersSnap.docs.map((d) => d.reference).toList());
+        }
+      } catch (e, st) {
+        failures.add(GroupCollections.members);
         await _safeLog(e, st);
       }
 

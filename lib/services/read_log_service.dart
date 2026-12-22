@@ -107,7 +107,7 @@ class ReadLogService {
             .doc(dateKey)
             .collection(_entries)
             .doc(user.uid),
-        data,
+        {...data, 'groupId': groupId},
         SetOptions(merge: true),
       );
     }
