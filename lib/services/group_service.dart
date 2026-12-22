@@ -1754,7 +1754,7 @@ class GroupService {
           }
         }
 
-        final seenReadLogEntries = readLogEntryRefs.map((r) => r.path).toSet();
+        final seenReadLogEntries = <String>{};
         final uniqueReadLogEntries = <DocumentReference>[];
         for (final entryRef in readLogEntryRefs) {
           if (seenReadLogEntries.add(entryRef.path)) {
