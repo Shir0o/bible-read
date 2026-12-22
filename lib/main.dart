@@ -28,6 +28,47 @@ import 'theme/app_theme.dart';
 // system permission dialogs that block the UI.
 bool skipMessagingSetup = false;
 
+const int _maxAppCheckErrorChars = 500;
+const int _maxAppCheckStackChars = 1000;
+
+final RegExp _emailPattern = RegExp(
+  r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
+);
+final RegExp _urlPattern = RegExp(
+  r'\bhttps?://[^\s]+',
+  caseSensitive: false,
+);
+final RegExp _bearerPattern = RegExp(
+  r'\bBearer\s+[A-Za-z0-9._~+/=-]+',
+  caseSensitive: false,
+);
+final RegExp _jwtPattern = RegExp(
+  r'\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b',
+);
+final RegExp _sensitiveParamPattern = RegExp(
+  r'''\b(token|id_token|access_token|refresh_token|api[_-]?key|secret|password|auth|authorization)\b\s*[:=]\s*[^\s&,;]+''',
+  caseSensitive: false,
+);
+final RegExp _longTokenPattern = RegExp(r'\b[A-Za-z0-9_-]{32,}\b');
+
+String _redactAppCheckText(String input) {
+  return input
+      .replaceAll(_urlPattern, '[redacted-url]')
+      .replaceAll(_emailPattern, '[redacted-email]')
+      .replaceAll(_bearerPattern, 'Bearer [redacted-token]')
+      .replaceAll(_jwtPattern, '[redacted-token]')
+      .replaceAllMapped(
+        _sensitiveParamPattern,
+        (match) => '${match[1]}=[redacted-token]',
+      )
+      .replaceAll(_longTokenPattern, '[redacted-token]');
+}
+
+String _truncateAppCheckText(String input, int maxChars) {
+  if (input.length <= maxChars) return input;
+  return '${input.substring(0, maxChars - 3)}...';
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -82,10 +123,18 @@ void main() async {
     } else {
       ErrorLogger.log(e, st);
       try {
+        final errorText = _truncateAppCheckText(
+          _redactAppCheckText('${e.runtimeType}: $e'),
+          _maxAppCheckErrorChars,
+        );
+        final stackText = _truncateAppCheckText(
+          _redactAppCheckText(st.toString()),
+          _maxAppCheckStackChars,
+        );
         await FirebaseFirestore.instance.collection('app_check_errors').add({
           'timestamp': Timestamp.now(),
-          'error': e.toString(),
-          'stack': st.toString(),
+          'error': errorText,
+          'stack': stackText,
           'platform': defaultTargetPlatform.toString(),
         });
       } catch (firestoreError, st) {

@@ -871,6 +871,120 @@ void main() {
       expect((await other.get()).exists, isTrue);
     });
 
+    test('deleteGroup cascades join code, invites, read log and progress data',
+        () async {
+      final groupRef = firestore.collection(GroupCollections.groups).doc('g1');
+      await groupRef.set({
+        'name': 'G',
+        'ownerUid': 'u1',
+        'joinCode': 'LEG234',
+      });
+      await groupRef
+          .collection(GroupCollections.members)
+          .doc('u1')
+          .set({'uid': 'u1', 'role': 'owner'});
+      await groupRef
+          .collection(GroupCollections.invites)
+          .doc('u2')
+          .set({'invitedBy': 'u1'});
+      await groupRef
+          .collection(GroupCollections.schedule)
+          .doc('2026-01-01')
+          .set({'chapters': []});
+      await groupRef
+          .collection(JoinCodeService.privateCollection)
+          .doc(JoinCodeService.codeDocId)
+          .set({'code': 'ABC234'});
+      await firestore
+          .collection('joinCodes')
+          .doc('ABC234')
+          .set({'groupId': 'g1'});
+      await firestore
+          .collection('joinCodes')
+          .doc('LEG234')
+          .set({'groupId': 'g1'});
+      await firestore
+          .collection('joinCodes')
+          .doc('OTHER2')
+          .set({'groupId': 'g2'});
+
+      final progressEntry = groupRef
+          .collection('progress')
+          .doc('2026-01-01')
+          .collection('entries')
+          .doc('u2');
+      await progressEntry.set({
+        'uid': 'u2',
+        'groupId': 'g1',
+        'dateId': '2026-01-01',
+      });
+      await progressEntry.collection('items').doc('0').set({'done': true});
+
+      final readLogEntry = groupRef
+          .collection('read_log')
+          .doc('2026-01-01')
+          .collection('entries')
+          .doc('u2');
+      await readLogEntry.set({
+        'uid': 'u2',
+        'name': 'Bob',
+        'dateId': '2026-01-01',
+      });
+      await readLogEntry.collection('likes').doc('u1').set({'name': 'Owner'});
+
+      await groupRef
+          .collection('progressSummary')
+          .doc('data')
+          .set({'value': 1});
+      final summaryEntry = groupRef
+          .collection('progressSummary')
+          .doc('data')
+          .collection('entries')
+          .doc('u1');
+      await summaryEntry.set({'uid': 'u1', 'completed': 1});
+
+      await service.deleteGroup(groupId: 'g1', ownerUid: 'u1');
+
+      expect((await groupRef.get()).exists, isFalse);
+      expect(
+        (await groupRef.collection(GroupCollections.invites).get()).docs,
+        isEmpty,
+      );
+      expect(
+        (await groupRef
+                .collection(JoinCodeService.privateCollection)
+                .doc(JoinCodeService.codeDocId)
+                .get())
+            .exists,
+        isFalse,
+      );
+      expect(
+        (await firestore.collection('joinCodes').doc('ABC234').get()).exists,
+        isFalse,
+      );
+      expect(
+        (await firestore.collection('joinCodes').doc('LEG234').get()).exists,
+        isFalse,
+      );
+      expect(
+        (await firestore.collection('joinCodes').doc('OTHER2').get()).exists,
+        isTrue,
+      );
+      expect((await progressEntry.get()).exists, isFalse);
+      expect((await progressEntry.collection('items').doc('0').get()).exists,
+          isFalse);
+      expect((await readLogEntry.get()).exists, isFalse);
+      expect(
+        (await readLogEntry.collection('likes').doc('u1').get()).exists,
+        isFalse,
+      );
+      expect((await summaryEntry.get()).exists, isFalse);
+      expect(
+        (await groupRef.collection('progressSummary').doc('data').get()).exists,
+        isFalse,
+      );
+    });
+
     test('deleteGroup throws if caller is not owner', () async {
       final groupRef = firestore.collection(GroupCollections.groups).doc('g1');
       await groupRef.set({'name': 'G', 'ownerUid': 'u1'});
