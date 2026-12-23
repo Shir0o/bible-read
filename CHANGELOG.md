@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.9](https://github.com/Shir0o/bible-read/compare/v1.44.8...v1.44.9) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ui:** adapt app header layout at narrow widths and large text ([#1154](https://github.com/Shir0o/bible-read/issues/1154)) ([faa19e5](https://github.com/Shir0o/bible-read/commit/faa19e5e8cd04c6dfba7cb040be9a72853db4ba2))
+
 ## [1.44.8](https://github.com/Shir0o/bible-read/compare/v1.44.7...v1.44.8) (2026-12-23)
 
 
