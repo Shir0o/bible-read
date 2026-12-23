@@ -54,76 +54,160 @@ class AppHeader extends StatelessWidget {
   });
 
   static const double _maxTitleScale = 1.15;
+  static const double _maxEyebrowScale = 1.25;
+  static const double _compactWidthBreakpoint = 340;
+  static const double _compactTextScaleBreakpoint = 1.25;
 
   @override
   Widget build(BuildContext context) {
     final user = auth.currentUser;
     final colorScheme = Theme.of(context).colorScheme;
+    final compact = MediaQuery.textScalerOf(context).scale(1.0) >
+        _compactTextScaleBreakpoint;
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 80),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.hPadding,
-        AppSpacing.gap8,
-        AppSpacing.hPadding,
-        AppSpacing.gap16,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.gap8,
-                  children: [
-                    Text(
-                      eyebrow.toUpperCase(),
-                      style: AppTextStyles.caption(context).copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (syncIndicator != null) syncIndicator!,
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.gap4),
-                // The title is already display-sized; past 1.15x it would
-                // squeeze to an ellipsis beside the action pill.
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: _maxTitleScale,
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.topBarTitle(context).copyWith(
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useCompactLayout =
+            compact || constraints.maxWidth < _compactWidthBreakpoint;
+        return Container(
+          constraints: const BoxConstraints(minHeight: 80),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.hPadding,
+            AppSpacing.gap8,
+            AppSpacing.hPadding,
+            AppSpacing.gap16,
           ),
-          if (action != null) ...[
-            const SizedBox(width: AppSpacing.gap12),
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: _maxTitleScale,
-              child: _ActionPill(
-                  action: action!, vibrationService: vibrationService),
+          child: useCompactLayout
+              ? _buildCompactContent(
+                  context,
+                  colorScheme: colorScheme,
+                  user: user,
+                )
+              : _buildSingleRowContent(
+                  context,
+                  colorScheme: colorScheme,
+                  user: user,
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSingleRowContent(
+    BuildContext context, {
+    required ColorScheme colorScheme,
+    required User? user,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildEyebrow(context, colorScheme: colorScheme),
+              const SizedBox(height: AppSpacing.gap4),
+              // The title is already display-sized; past 1.15x it would
+              // squeeze to an ellipsis beside the action pill.
+              _buildTitle(context, colorScheme: colorScheme),
+            ],
+          ),
+        ),
+        _buildRightChrome(context, user: user),
+      ],
+    );
+  }
+
+  /// At narrow widths or large text scales the title cannot share a row with
+  /// the right chrome without wrapping into empty space. Stack it full-width
+  /// under a compact top row instead.
+  Widget _buildCompactContent(
+    BuildContext context, {
+    required ColorScheme colorScheme,
+    required User? user,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          key: const ValueKey('app_header_top_row'),
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: _maxEyebrowScale,
+                child: _buildEyebrow(context, colorScheme: colorScheme),
+              ),
             ),
+            _buildRightChrome(context, user: user),
           ],
-          if (status != null) ...[
-            const SizedBox(width: AppSpacing.gap12),
-            status!,
-          ],
+        ),
+        const SizedBox(height: AppSpacing.gap4),
+        _buildTitle(context, colorScheme: colorScheme),
+      ],
+    );
+  }
+
+  Widget _buildEyebrow(
+    BuildContext context, {
+    required ColorScheme colorScheme,
+  }) {
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.gap8,
+      children: [
+        Text(
+          eyebrow.toUpperCase(),
+          key: const ValueKey('app_header_eyebrow'),
+          style: AppTextStyles.caption(
+            context,
+          ).copyWith(color: colorScheme.onSurfaceVariant),
+        ),
+        if (syncIndicator != null) syncIndicator!,
+      ],
+    );
+  }
+
+  Widget _buildTitle(
+    BuildContext context, {
+    required ColorScheme colorScheme,
+  }) {
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: _maxTitleScale,
+      child: Text(
+        title,
+        key: const ValueKey('app_header_title'),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.topBarTitle(
+          context,
+        ).copyWith(color: colorScheme.onSurface),
+      ),
+    );
+  }
+
+  Widget _buildRightChrome(BuildContext context, {required User? user}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (action != null) ...[
           const SizedBox(width: AppSpacing.gap12),
-          _Avatar(
-            user: user,
-            vibrationService: vibrationService,
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: _maxTitleScale,
+            child: _ActionPill(
+              action: action!,
+              vibrationService: vibrationService,
+            ),
           ),
         ],
-      ),
+        if (status != null) ...[
+          const SizedBox(width: AppSpacing.gap12),
+          status!,
+        ],
+        const SizedBox(width: AppSpacing.gap12),
+        _Avatar(user: user, vibrationService: vibrationService),
+      ],
     );
   }
 }
