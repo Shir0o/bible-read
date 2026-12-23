@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.8](https://github.com/Shir0o/bible-read/compare/v1.44.7...v1.44.8) (2026-12-23)
+
+
+### Bug Fixes
+
+* **privacy:** cascade group deletion and sanitize app check logs ([#1149](https://github.com/Shir0o/bible-read/issues/1149)) ([e24ef61](https://github.com/Shir0o/bible-read/commit/e24ef615e795bfa2c27be97e5535d7db9cf867f4))
+
 ## [1.44.7](https://github.com/Shir0o/bible-read/compare/v1.44.6...v1.44.7) (2026-12-19)
 
 
