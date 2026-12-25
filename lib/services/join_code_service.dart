@@ -88,7 +88,7 @@ class JoinCodeService {
   /// URL to share with others for joining via this [code]. The code sits in
   /// the fragment so it never reaches GitHub Pages or CDN request logs.
   static String shareLink(String code) =>
-      'https://shiroo.github.io/bible-read/f/#c=$code';
+      'https://shir0o.github.io/bible-read/f/#c=$code';
 
   static String? _validatedCode(String? raw) {
     if (raw == null) return null;
