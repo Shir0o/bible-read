@@ -270,13 +270,13 @@ void main() {
     test('read legacy query-string links as well as fragments', () {
       expect(
         JoinCodeService.codeFromUri(
-          Uri.parse('https://shiroo.github.io/bible-read/f/?c=ABC234'),
+          Uri.parse('https://shir0o.github.io/bible-read/f/?c=ABC234'),
         ),
         'ABC234',
       );
       expect(
         JoinCodeService.codeFromUri(
-          Uri.parse('https://shiroo.github.io/bible-read/f/?code=ABC234'),
+          Uri.parse('https://shir0o.github.io/bible-read/f/?code=ABC234'),
         ),
         'ABC234',
       );
