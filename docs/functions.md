@@ -69,6 +69,13 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Idempotency:** Users without legacy fields are skipped, so a second run is a no-op.
 * **After running:** Legacy read/write allowances in `firestore.rules` can be retired once every released client writes only to the private profile.
 
+## migrate-legacy-group-join-codes (one-off script)
+
+* **Type:** One-off, re-runnable Admin SDK script (`node functions/migrate-legacy-group-join-codes.js`), not a deployed trigger.
+* **Firestore:** Pages through `groups/*`. For each Group still carrying a legacy root `joinCode`, moves the code into `groups/{groupId}/private/code` and its `joinCodes/{code}` lookup when the private document is absent and the lookup does not already point at another Group, then deletes the root `joinCode`. A current private code wins; a conflicting lookup is left untouched and only the stale root field is removed.
+* **Idempotency:** Groups without a legacy root field are skipped, so a second run is a no-op.
+* **After running:** Confirm no Group document retains a root `joinCode`; non-member previews of Groups that had one resume once the field is gone.
+
 ## backfill-achievements (one-off script)
 
 * **Type:** One-off, re-runnable script (`node functions/backfill-achievements.js`), not a deployed trigger.
