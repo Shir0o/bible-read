@@ -87,6 +87,29 @@ describe('groups/{groupId}/private/code and legacy joinCode', () => {
     await seed('joinCodes/ZZZ999', { groupId: CODED });
   });
 
+  it('denies non-members reading a group document that carries a legacy joinCode', async () => {
+    await seed(`groups/${CODED}`, { joinCode: 'LEGACY' });
+    const carol = await asUser('carol');
+    const alice = await asUser('alice');
+    const owner = await asUser('owner');
+    await assertFails(carol.doc(`groups/${CODED}`).get());
+    await assertSucceeds(alice.doc(`groups/${CODED}`).get());
+    await assertSucceeds(owner.doc(`groups/${CODED}`).get());
+  });
+
+  it('lets non-members preview a group after the legacy joinCode is removed', async () => {
+    const owner = await asUser('owner');
+    await assertSucceeds(
+      owner.doc(`groups/${CODED}`).set({
+        ownerUid: 'owner',
+        isPublic: true,
+        name: CODED,
+      }),
+    );
+    const carol = await asUser('carol');
+    await assertSucceeds(carol.doc(`groups/${CODED}`).get());
+  });
+
   it('lets members read and write a valid code document', async () => {
     const alice = await asUser('alice');
     const carol = await asUser('carol');

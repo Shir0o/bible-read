@@ -584,9 +584,16 @@ service cloud.firestore {
       }
 
       // Any signed-in reader may preview a group by id (needed to redeem a
-      // join code), but listing is limited to public Groups and Groups the
-      // caller owns. Members' rosters and schedules are member-only.
-      allow get: if isAuthenticated();
+      // join code), except a document that still carries a legacy root
+      // joinCode: that field must never be readable by non-members, so only
+      // the owner or a member may read such a document until migration
+      // removes it. Listing is limited to public Groups and Groups the caller
+      // owns. Members' rosters and schedules are member-only.
+      allow get: if isAuthenticated() &&
+        (resource == null ||
+          isMember() ||
+          ('ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          !('joinCode' in resource.data));
       allow list: if isAuthenticated() &&
         (resource.data.isPublic == true ||
           resource.data.ownerUid == request.auth.uid);
