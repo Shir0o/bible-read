@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.44.10](https://github.com/Shir0o/bible-read/compare/v1.44.9...v1.44.10) (2026-12-26)
+
+
+### Bug Fixes
+
+* **privacy:** disclose operator signup alerts and block legacy joinCode reads (closes [#1158](https://github.com/Shir0o/bible-read/issues/1158)) ([#1159](https://github.com/Shir0o/bible-read/issues/1159)) ([6b092b3](https://github.com/Shir0o/bible-read/commit/6b092b32a5b4dc82fc27e8add58e59dd25b8f5b6))
+* **privacy:** fix shiroo.github.io typo to shir0o.github.io in share links ([#1156](https://github.com/Shir0o/bible-read/issues/1156)) ([195dcef](https://github.com/Shir0o/bible-read/commit/195dceff339c805a0fab9feb4e43bd4c605cf682))
+
 ## [1.44.9](https://github.com/Shir0o/bible-read/compare/v1.44.8...v1.44.9) (2026-12-23)
 
 
