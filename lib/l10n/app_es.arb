@@ -634,6 +634,8 @@
   "settingsAppSection": "Ajustes de la app",
   "settingsAutoMarkTitle": "La lectura cuenta como estar presente",
   "settingsAutoMarkBody": "Cuando terminas una lectura de un plan, también cuenta como estar presente ese día. Marcar \"Leí hoy\" por sí solo nunca avanza un plan.",
+  "settingsUsageMeasurementTitle": "Compartir totales de uso",
+  "settingsUsageMeasurementBody": "Envía un recuento diario de aperturas de la app para medir si los cambios de retención ayudan. Solo totales: nunca tus lecturas, reflexiones ni nombres de grupos.",
   "settingsNotificationsSection": "Notificaciones",
   "settingsDailyReminder": "Recordatorio diario",
   "settingsReminderAt": "Un recordatorio amable a las {time}",

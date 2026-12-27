@@ -31,6 +31,7 @@ class AccountDeletionService {
     _CollectionSpec('seasonChallenges'),
     _CollectionSpec('seasonRewards'),
     _CollectionSpec('reading', [_CollectionSpec('likes')]),
+    _CollectionSpec('app_opens'),
     _CollectionSpec('reflections'),
     _CollectionSpec('nudges'),
     _CollectionSpec('notificationPrefs'),

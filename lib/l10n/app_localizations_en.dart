@@ -2491,6 +2491,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'When you finish a reading from a plan, it also counts as showing up for the day. Marking \"I read today\" on its own never moves a plan.';
 
   @override
+  String get settingsUsageMeasurementTitle => 'Share usage totals';
+
+  @override
+  String get settingsUsageMeasurementBody =>
+      'Sends a daily app-open count so we can measure whether retention changes help. Totals only — never your readings, reflections, or group names.';
+
+  @override
   String get settingsNotificationsSection => 'Notifications';
 
   @override
