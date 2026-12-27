@@ -4,12 +4,17 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/l10n.dart';
 import '../legal_links.dart';
 
 /// California Notice at Collection summary with links to the Privacy Policy
 /// and Terms of Service, shown before guest and social sign-in.
 class NoticeAtCollection extends StatefulWidget {
-  const NoticeAtCollection({super.key});
+  const NoticeAtCollection({super.key, this.showTerms = true});
+
+  /// False where a [LegalConsentLine] on the same screen already links the
+  /// Terms of Service. The Privacy Policy link always stays.
+  final bool showTerms;
 
   @override
   State<NoticeAtCollection> createState() => _NoticeAtCollectionState();
@@ -57,27 +62,24 @@ class _NoticeAtCollectionState extends State<NoticeAtCollection> {
         style: baseStyle,
         children: [
           TextSpan(
-            text: 'Notice at Collection: ',
+            text: context.l10n.noticeAtCollectionTitle,
             style: baseStyle?.copyWith(fontWeight: FontWeight.w600),
           ),
-          const TextSpan(
-            text: 'We collect your reading activity and diagnostic data to run '
-                'the app. If you sign in with Google, Apple, or email, we also '
-                'receive your name, email, and profile photo. We do not sell '
-                'your personal information. ',
-          ),
+          TextSpan(text: context.l10n.noticeAtCollectionBody),
           TextSpan(
-            text: 'Privacy Policy',
+            text: context.l10n.signupPrivacyPolicy,
             style: linkStyle,
             recognizer: _privacyRecognizer,
           ),
-          const TextSpan(text: ' and '),
-          TextSpan(
-            text: 'Terms of Service',
-            style: linkStyle,
-            recognizer: _termsRecognizer,
-          ),
-          const TextSpan(text: '.'),
+          if (widget.showTerms) ...[
+            TextSpan(text: context.l10n.signupTermsAnd),
+            TextSpan(
+              text: context.l10n.signupTermsOfService,
+              style: linkStyle,
+              recognizer: _termsRecognizer,
+            ),
+          ],
+          TextSpan(text: context.l10n.signupTermsSuffix),
         ],
       ),
       textAlign: TextAlign.center,

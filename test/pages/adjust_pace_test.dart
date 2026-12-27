@@ -84,7 +84,7 @@ void main() {
     await _pump(tester);
     // Stretch: finish moves out by the 2 days behind (Jan 7 → Jan 9).
     expect(
-      find.textContaining('Finish moves 2 days later · ends Fri, Jan 9'),
+      find.textContaining('Finish moves later · ends Fri, Jan 9'),
       findsOneWidget,
     );
     // Keep the finish: stays Jan 7.
@@ -94,7 +94,7 @@ void main() {
     );
     // Chapters per day: 5 unread chapters at 1 ch/day from Jan 5 -> Jan 9
     expect(
-      find.textContaining('1 chapter a day · ends Fri, Jan 9'),
+      find.textContaining('1 chapter a reading day · ends Fri, Jan 9'),
       findsOneWidget,
     );
     // Begin again: day one becomes today (Jan 5), finish Jan 11.

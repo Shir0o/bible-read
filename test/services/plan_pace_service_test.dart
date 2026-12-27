@@ -58,7 +58,7 @@ void main() {
         adjusted: PlanPace.stretch(
           days: days,
           completedDateIds: {'2026-01-01'},
-          daysBehind: 2,
+          resumeDate: DateTime(2026, 1, 4),
         ),
       );
 

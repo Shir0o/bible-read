@@ -36,42 +36,37 @@ class AppLocalizationsEs extends AppLocalizations {
   String get scheduleItemTileDelete => 'Eliminar';
 
   @override
-  String get rebuildConfirmTitle => '¿Rehacer el calendario?';
-
-  @override
-  String get rebuildConfirmProgressKept =>
-      'Todo lo que el grupo ya leyó sigue marcado: Jeremías 3 seguirá marcado donde quede.';
-
-  @override
-  String get rebuildConfirmCancel => 'Cancelar';
-
-  @override
-  String get rebuildConfirmAccept => 'Rehacer';
-
-  @override
-  String get rebuildConfirmChapterOne => 'el capítulo 1';
-
-  @override
-  String rebuildConfirmLeadIn(String start, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days días',
-      one: '1 día',
-    );
-    return 'El plan empezará en $start y durará $_temp0.';
-  }
+  String get rebuildConfirmTitle => '¿Reprogramar para todos?';
 
   @override
   String rebuildConfirmLeadInFinishing(String start, int days, String finish) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days días',
-      one: '1 día',
+      other: '$days días de lectura',
+      one: '1 día de lectura',
     );
-    return 'El plan empezará en $start y durará $_temp0, hasta el $finish.';
+    return 'El plan continúa en $start, con $_temp0 por delante, hasta el $finish.';
   }
+
+  @override
+  String get rebuildConfirmEveryone =>
+      'Esto cambia las fechas para todos los miembros del grupo.';
+
+  @override
+  String rebuildConfirmProgressKept(String example) {
+    return 'Los días que completaste siguen marcados, como $example. Otros capítulos ya leídos, incluidos los de otros miembros, pueden aparecer sin leer.';
+  }
+
+  @override
+  String get rebuildConfirmProgressAtRisk =>
+      'Los capítulos ya leídos pueden aparecer sin leer después de este cambio.';
+
+  @override
+  String get rebuildConfirmCancel => 'Cancelar';
+
+  @override
+  String get rebuildConfirmAccept => 'Reprogramar';
 
   @override
   String rebuildConfirmOneBookLeaving(int count, String book) {
@@ -92,17 +87,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String rebuildConfirmBooksLeaving(String items, String last) {
     return '$items y $last salen del plan.';
-  }
-
-  @override
-  String rebuildConfirmChaptersLeaving(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count capítulos que el grupo ya había leído dejarán de contar.',
-      one: '1 capítulo que el grupo ya había leído dejará de contar.',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -1465,15 +1449,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journeyReadThroughsSection => 'Lecturas completas';
 
   @override
-  String adjustPaceFinishMovesLater(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count días',
-      one: 'un día',
-    );
-    return 'El final se mueve $_temp0 después';
-  }
+  String get adjustPaceFinishMovesLater => 'El final se mueve más tarde';
 
   @override
   String get adjustPaceFinishStays => 'El final se queda igual';
@@ -1486,7 +1462,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$count capítulos',
       one: '1 capítulo',
     );
-    return '$_temp0 al día';
+    return '$_temp0 por día de lectura';
   }
 
   @override
@@ -1519,9 +1495,9 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count días completados siguen leídos; los capítulos restantes se leen a $perDay por día.',
+          '$count días completados siguen leídos; los capítulos restantes se leen a $perDay por día de lectura.',
       one:
-          '1 día completado sigue leído; los capítulos restantes se leen a $perDay por día.',
+          '1 día completado sigue leído; los capítulos restantes se leen a $perDay por día de lectura.',
     );
     return '$_temp0';
   }
@@ -1543,10 +1519,10 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'los $count días',
-      one: 'el día',
+      other: 'los $count días de lectura atrasados pasan adelante',
+      one: 'el día de lectura atrasado pasa adelante',
     );
-    return 'Quítate la presión: el final se aplaza $_temp0 que llevas de atraso.';
+    return 'Quítate la presión: $_temp0 y el final se aplaza.';
   }
 
   @override
@@ -1554,14 +1530,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adjustPaceKeepFinishBody =>
-      'Ponte al día leyendo un poco más cada día hasta la fecha final.';
+      'Ponte al día leyendo un poco más cada día de lectura hasta la fecha final.';
 
   @override
   String get adjustPaceChaptersTitle => 'Fijar capítulos al día';
 
   @override
   String get adjustPaceChaptersBody =>
-      'Lee un número fijo de capítulos cada día hasta terminar el plan.';
+      'Lee un número fijo de capítulos cada día de lectura hasta terminar el plan.';
 
   @override
   String get adjustPaceBeginAgainTitle => 'Empezar de nuevo';
@@ -2469,13 +2445,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signupClearName => 'Borrar nombre';
 
   @override
-  String get signupTermsPrefix => 'Al crear una cuenta, aceptas nuestros ';
+  String get signupTermsPrefix =>
+      'Al continuar, confirmas que tienes 13 años o más y aceptas nuestros ';
 
   @override
   String get signupTermsOfService => 'Términos del servicio';
 
   @override
-  String get signupTermsAnd => ' y la ';
+  String get signupTermsAnd => ' y ';
 
   @override
   String get signupPrivacyPolicy => 'Política de privacidad';
@@ -2944,4 +2921,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get groupStreakStart => 'Regístrense juntos para empezar una racha';
+
+  @override
+  String get noticeAtCollectionTitle =>
+      'Aviso en el momento de la recopilación: ';
+
+  @override
+  String get noticeAtCollectionBody =>
+      'Recopilamos tu actividad de lectura y datos de diagnóstico para que la app funcione. Si inicias sesión con Google, Apple o correo electrónico, también recibimos tu nombre, tu correo y tu foto de perfil. No vendemos tu información personal. ';
+
+  @override
+  String get createPlanDescriptionSequential =>
+      'Lee la Biblia en orden, de Génesis a Apocalipsis.';
+
+  @override
+  String get createPlanDescriptionPortions =>
+      'Lee cada día porciones del Antiguo y del Nuevo Testamento.';
+
+  @override
+  String get createPlanDescriptionThreeOldOneNew =>
+      'Un calendario equilibrado: 3 capítulos del AT (6 días por semana) y 1 capítulo del NT (5 días por semana).';
+
+  @override
+  String get createPlanDescriptionOldTestament =>
+      'Completa el Antiguo Testamento.';
+
+  @override
+  String get createPlanDescriptionNewTestament =>
+      'Completa el Nuevo Testamento.';
 }

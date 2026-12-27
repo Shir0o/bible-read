@@ -11,11 +11,10 @@
  * Dependencies are injected so the behaviour can be tested without Firebase.
  */
 
-const { calendarParts, shiftDateKey } = require('./caller-reminders');
+const { calendarParts, savedTimeZone, shiftDateKey } = require('./caller-reminders');
+const { messagesFor } = require('./messages');
 
-const DEFAULT_TIME_ZONE = 'UTC';
-
-async function readTimeZone(db, uid) {
+async function readProfile(db, uid) {
   try {
     const profileSnap = await db
       .collection('users')
@@ -23,10 +22,13 @@ async function readTimeZone(db, uid) {
       .collection('private')
       .doc('profile')
       .get();
-    const tz = profileSnap.exists ? profileSnap.data()?.timeZone : undefined;
-    return typeof tz === 'string' && tz.trim() ? tz.trim() : DEFAULT_TIME_ZONE;
+    const profile = profileSnap.exists ? profileSnap.data() : undefined;
+    return {
+      timeZone: savedTimeZone(profile?.timeZone),
+      language: profile?.language,
+    };
   } catch (err) {
-    return DEFAULT_TIME_ZONE;
+    return { timeZone: null };
   }
 }
 
@@ -63,9 +65,15 @@ async function runCallCatchUps({
     const members = membersSnap.docs || [];
     for (const memberDoc of members) {
       const uid = memberDoc.id;
-      const timeZone = await readTimeZone(db, uid);
+      const { timeZone, language } = await readProfile(db, uid);
+      if (!timeZone) continue;
       const local = calendarParts(now, timeZone);
       if (local.hour !== morningHour) continue;
+
+      // Only the morning after a call: yesterday's weekday (Monday = 1) must
+      // have a caller on this Group's roster.
+      const callerUid = schedule[((local.weekday + 5) % 7) + 1]?.callerUid;
+      if (typeof callerUid !== 'string' || !callerUid.trim()) continue;
       const yesterday = shiftDateKey(local.dateKey, -1);
 
       const markerRef = db
@@ -110,9 +118,10 @@ async function runCallCatchUps({
       }
 
       try {
+        const text = messagesFor(language);
         await sendNotification(token, {
-          title: "A gentle invitation",
-          body: "Yesterday's reading is still waiting whenever you're ready to catch up.",
+          title: text.catchUpTitle,
+          body: text.catchUpBody,
           data: { type: 'catchUpReminder', groupId },
         });
         await markerRef.set({

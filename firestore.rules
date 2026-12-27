@@ -235,11 +235,13 @@ service cloud.firestore {
         'fcmTokenUpdatedAt',
         'timeZone',
         'timeZoneUpdatedAt',
+        'language',
         'updatedAt',
       ]) &&
       (!('email' in data) || isOptionalStringOrNull(data.email, 320)) &&
       (!('fcmToken' in data) || isOptionalStringOrNull(data.fcmToken, 4096)) &&
       (!('timeZone' in data) || isOptionalStringOrNull(data.timeZone, 64)) &&
+      (!('language' in data) || isOptionalStringOrNull(data.language, 16)) &&
       (!('emailUpdatedAt' in data) || data.emailUpdatedAt == null || data.emailUpdatedAt is timestamp) &&
       (!('fcmTokenUpdatedAt' in data) || data.fcmTokenUpdatedAt == null || data.fcmTokenUpdatedAt is timestamp) &&
       (!('timeZoneUpdatedAt' in data) || data.timeZoneUpdatedAt == null || data.timeZoneUpdatedAt is timestamp) &&

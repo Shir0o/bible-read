@@ -137,17 +137,35 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get scheduleItemTileDelete;
 
-  /// Title of the dialog confirming a group schedule rebuild.
+  /// Title of the dialog confirming a group Reschedule.
   ///
   /// In en, this message translates to:
-  /// **'Rebuild the schedule?'**
+  /// **'Reschedule for everyone?'**
   String get rebuildConfirmTitle;
 
-  /// Reassurance in the rebuild dialog.
+  /// Reschedule dialog lead-in. start is a reading reference, finish a short date.
   ///
   /// In en, this message translates to:
-  /// **'Everything the group has already read stays marked — Jeremiah 3 will still be ticked wherever it lands.'**
-  String get rebuildConfirmProgressKept;
+  /// **'The plan picks up at {start}, with {days, plural, =1{1 reading day} other{{days} reading days}} left, finishing {finish}.'**
+  String rebuildConfirmLeadInFinishing(String start, int days, String finish);
+
+  /// Who a Reschedule affects.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes the dates for everyone in the group.'**
+  String get rebuildConfirmEveryone;
+
+  /// Read marks when the owner's finished days keep their dates. example is a reading reference.
+  ///
+  /// In en, this message translates to:
+  /// **'Days you finished keep their marks, like {example}. Other chapters already read, including other members\', may show as unread.'**
+  String rebuildConfirmProgressKept(String example);
+
+  /// Read marks when finished days move or nothing is finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters already read may show as unread after this change.'**
+  String get rebuildConfirmProgressAtRisk;
 
   /// Cancel button.
   ///
@@ -155,34 +173,16 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get rebuildConfirmCancel;
 
-  /// Confirm button that rebuilds the schedule.
+  /// Confirm button that applies the Reschedule.
   ///
   /// In en, this message translates to:
-  /// **'Rebuild'**
+  /// **'Reschedule'**
   String get rebuildConfirmAccept;
-
-  /// Where a plan starts when no start reference is set.
-  ///
-  /// In en, this message translates to:
-  /// **'chapter 1'**
-  String get rebuildConfirmChapterOne;
-
-  /// Rebuild dialog lead-in. start is a reading reference.
-  ///
-  /// In en, this message translates to:
-  /// **'The plan will start at {start} and run {days} days.'**
-  String rebuildConfirmLeadIn(String start, int days);
-
-  /// Rebuild dialog lead-in with the finish date (e.g. Sep 1).
-  ///
-  /// In en, this message translates to:
-  /// **'The plan will start at {start} and run {days} days, finishing {finish}.'**
-  String rebuildConfirmLeadInFinishing(String start, int days, String finish);
 
   /// One book losing chapters from the plan.
   ///
   /// In en, this message translates to:
-  /// **'{count} chapters of {book} leave the plan.'**
+  /// **'{count, plural, =1{1 chapter of {book} leaves the plan.} other{{count} chapters of {book} leave the plan.}}'**
   String rebuildConfirmOneBookLeaving(int count, String book);
 
   /// List item: chapters of one book leaving the plan.
@@ -196,12 +196,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{items} and {last} leave the plan.'**
   String rebuildConfirmBooksLeaving(String items, String last);
-
-  /// Read chapters that no longer count after a rebuild.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 chapter the group had already read will no longer count.} other{{count} chapters the group had already read will no longer count.}}'**
-  String rebuildConfirmChaptersLeaving(int count);
 
   /// Pace text when a plan has a single reading.
   ///
@@ -2135,11 +2129,11 @@ abstract class AppLocalizations {
   /// **'Read-throughs'**
   String get journeyReadThroughsSection;
 
-  /// Preview line for the Stretch option.
+  /// Preview line when an option moves the finish later.
   ///
   /// In en, this message translates to:
-  /// **'Finish moves {count, plural, =1{a day} other{{count} days}} later'**
-  String adjustPaceFinishMovesLater(int count);
+  /// **'Finish moves later'**
+  String get adjustPaceFinishMovesLater;
 
   /// Preview line for the Keep the finish option.
   ///
@@ -2150,7 +2144,7 @@ abstract class AppLocalizations {
   /// Preview line for the chapters-per-day option.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 chapter} other{{count} chapters}} a day'**
+  /// **'{count, plural, =1{1 chapter} other{{count} chapters}} a reading day'**
   String adjustPaceChaptersADay(int count);
 
   /// Preview line for the Begin again option.
@@ -2180,7 +2174,7 @@ abstract class AppLocalizations {
   /// Effect of the chapters-per-day option.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a day.} other{{count} completed days stay read; remaining chapters read at {perDay} a day.}}'**
+  /// **'{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a reading day.} other{{count} completed days stay read; remaining chapters read at {perDay} a reading day.}}'**
   String adjustPaceEffectChaptersPerDay(int count, int perDay);
 
   /// Effect of the Begin again option.
@@ -2204,7 +2198,7 @@ abstract class AppLocalizations {
   /// Option description.
   ///
   /// In en, this message translates to:
-  /// **'Take the pressure off: the finish moves out by the {count, plural, =1{day} other{{count} days}} you are behind.'**
+  /// **'Take the pressure off: the {count, plural, =1{reading day} other{{count} reading days}} you are behind move ahead, and the finish moves later.'**
   String adjustPaceStretchBody(int count);
 
   /// Option title.
@@ -2216,7 +2210,7 @@ abstract class AppLocalizations {
   /// Option description.
   ///
   /// In en, this message translates to:
-  /// **'Catch up by reading a little more each day until the end date.'**
+  /// **'Catch up by reading a little more each reading day until the end date.'**
   String get adjustPaceKeepFinishBody;
 
   /// Option title.
@@ -2228,7 +2222,7 @@ abstract class AppLocalizations {
   /// Option description.
   ///
   /// In en, this message translates to:
-  /// **'Read a set number of chapters each day until the plan is complete.'**
+  /// **'Read a set number of chapters each reading day until the plan is complete.'**
   String get adjustPaceChaptersBody;
 
   /// Option title.
@@ -3707,10 +3701,10 @@ abstract class AppLocalizations {
   /// **'Clear name'**
   String get signupClearName;
 
-  /// Start of the terms sentence, before the Terms of Service link (keep the trailing space).
+  /// Start of the age confirmation and terms sentence shown beside sign-in and sign-up buttons, before the Terms of Service link (keep the trailing space).
   ///
   /// In en, this message translates to:
-  /// **'By creating an account, you agree to our '**
+  /// **'By continuing, you confirm you\'re 13 or older and agree to our '**
   String get signupTermsPrefix;
 
   /// Terms of Service link.
@@ -4439,6 +4433,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show up together to start a streak'**
   String get groupStreakStart;
+
+  /// Bold heading of the California Notice at Collection (keep the trailing space).
+  ///
+  /// In en, this message translates to:
+  /// **'Notice at Collection: '**
+  String get noticeAtCollectionTitle;
+
+  /// Body of the Notice at Collection, before the legal links (keep the trailing space).
+  ///
+  /// In en, this message translates to:
+  /// **'We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. '**
+  String get noticeAtCollectionBody;
+
+  /// Saved description of an in-order plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Bible sequentially from Genesis to Revelation.'**
+  String get createPlanDescriptionSequential;
+
+  /// Saved description of a balanced plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Read portions of the Old and New Testaments daily.'**
+  String get createPlanDescriptionPortions;
+
+  /// Saved description of a three Old, one New plan.
+  ///
+  /// In en, this message translates to:
+  /// **'A balanced schedule: 3 OT chapters (6 days/week) and 1 NT chapter (5 days/week).'**
+  String get createPlanDescriptionThreeOldOneNew;
+
+  /// Saved description of an Old Testament plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the Old Testament.'**
+  String get createPlanDescriptionOldTestament;
+
+  /// Saved description of a New Testament plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the New Testament.'**
+  String get createPlanDescriptionNewTestament;
 }
 
 class _AppLocalizationsDelegate

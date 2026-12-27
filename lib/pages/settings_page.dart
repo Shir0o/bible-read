@@ -38,6 +38,7 @@ import '../services/account_linking_service.dart';
 import 'login_page.dart';
 import 'main_page.dart';
 import 'signup_page.dart';
+import '../widgets/legal_consent_line.dart';
 
 Future<void> _deleteFirebaseMessagingToken() async {
   if (Firebase.apps.isEmpty) return;
@@ -556,6 +557,8 @@ class SettingsPageState extends State<SettingsPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const LegalConsentLine(),
+            const SizedBox(height: AppSpacing.gap16),
             if (widget.appleSignInService.isSupported) ...[
               AppleSignInButton(
                 service: widget.appleSignInService,

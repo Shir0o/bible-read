@@ -1,0 +1,80 @@
+name: Deploy Firebase Cloud Functions
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'functions/**'
+      - '.github/workflows/firebase-functions-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Deploys never overlap, and a running one is never cancelled halfway.
+concurrency:
+  group: firebase-functions-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Cloud Functions
+    # workflow_dispatch can be started from any branch; only main may deploy.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install dependencies
+        working-directory: functions
+        run: npm ci
+
+      - name: Test
+        working-directory: functions
+        run: npm test
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      # Pinned because the handling of ADMIN_UID below depends on how this
+      # version treats environment variables already set on live functions.
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools@~16.0.1
+
+      # With no functions/.env, firebase-tools keeps each live function's
+      # environment variables. With one, they are replaced by its contents,
+      # so only write it when there is a value to put in it.
+      - name: Write functions/.env
+        env:
+          # A secret of the same name keeps the value masked in the step log.
+          ADMIN_UID: ${{ secrets.ADMIN_UID || vars.ADMIN_UID }}
+        run: |
+          if [ -z "$ADMIN_UID" ]; then
+            echo "::warning::ADMIN_UID is not set in GitHub. Live functions keep their current value, but a newly created sendSignupNotification will not have one."
+            exit 0
+          fi
+          echo "::add-mask::$ADMIN_UID"
+          if [[ ! "$ADMIN_UID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::ADMIN_UID may only contain letters, digits, '_' and '-'."
+            exit 1
+          fi
+          printf 'ADMIN_UID=%s\n' "$ADMIN_UID" > functions/.env
+
+      # No --force: a deploy that would delete live functions fails instead.
+      - name: Deploy Cloud Functions
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: firebase deploy --only functions --project "$FIREBASE_PROJECT_ID" --non-interactive

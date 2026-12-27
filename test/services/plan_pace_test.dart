@@ -93,7 +93,7 @@ void main() {
       final stretched = PlanPace.stretch(
         days: days,
         completedDateIds: ids,
-        daysBehind: 2,
+        resumeDate: today,
       );
 
       expect(PlanPace.finishOf(stretched), DateTime(2026, 1, 9));
@@ -110,7 +110,7 @@ void main() {
       final stretched = PlanPace.stretch(
         days: days,
         completedDateIds: ids,
-        daysBehind: 2,
+        resumeDate: today,
       );
       final after = CatchUpEngine.forGroupSchedule(
         stretched,
@@ -138,7 +138,7 @@ void main() {
       final stretched = PlanPace.stretch(
         days: days,
         completedDateIds: {},
-        daysBehind: 0,
+        resumeDate: start,
       );
       expect(stretched, days);
     });
@@ -282,7 +282,7 @@ void main() {
       final stretched = PlanPace.stretch(
         days: days,
         completedDateIds: {},
-        daysBehind: 2,
+        resumeDate: DateTime(2026, 1, 3),
       );
       final updated = PlanPace.withAdjustedSchedule(plan, start, stretched);
       // Nothing completed, so stretch shifted day one from Jan 1 to Jan 3 —

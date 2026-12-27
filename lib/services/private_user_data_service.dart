@@ -53,6 +53,15 @@ class PrivateUserDataService {
     }, SetOptions(merge: true));
   }
 
+  /// Saves the app's language so push notifications can be sent in it.
+  Future<void> saveLanguage(String uid, String languageCode) async {
+    if (uid.isEmpty || languageCode.isEmpty) return;
+    await _profileRef(uid).set({
+      'language': languageCode,
+      'updatedAt': Timestamp.now(),
+    }, SetOptions(merge: true));
+  }
+
   Future<void> clearFcmToken(String uid) async {
     if (uid.isEmpty) return;
     final now = Timestamp.now();

@@ -232,6 +232,7 @@ describe('remapGroupProgress', () => {
       await wrapped({
         data: {
           groupId: 'g1',
+          expectedRevision: 1,
           days: [
             { dateId: '2026-09-01', chapters: ['Jeremiah 1'] },
             { dateId: '2026-09-02', chapters: ['Jeremiah 2'] },
@@ -326,7 +327,10 @@ describe('remapGroupProgress', () => {
     await withFirestore(db, async () => {
       const wrapped = functionsTest.wrap(myFunctions.remapGroupProgress);
       await assert.rejects(
-        wrapped({ data: { groupId: 'g1', days }, auth: { uid: 'owner' } }),
+        wrapped({
+          data: { groupId: 'g1', expectedRevision: 1, days },
+          auth: { uid: 'owner' },
+        }),
         (err) => err.code === 'resource-exhausted',
       );
     });
@@ -345,6 +349,7 @@ describe('remapGroupProgress', () => {
       await wrapped({
         data: {
           groupId: 'g1',
+          expectedRevision: 1,
           days: [{ dateId: '2026-09-03', chapters: ['Jeremiah 1'] }],
         },
         auth: { uid: 'owner' },
@@ -384,6 +389,143 @@ describe('remapGroupProgress', () => {
           'should reject malformed day: ' + JSON.stringify(bad),
         );
       }
+    });
+  });
+
+  // Seeds a Group with the `stored` schedule and another member's `ticks`
+  // ([dateId, index]).
+  async function seedGroup(db, { stored, revision, ticks }) {
+    await setDoc(db, 'groups/g1', { ownerUid: 'owner', planConfig: { revision } });
+    await setDoc(db, 'groups/g1/members/owner', { role: 'owner' });
+    await setDoc(db, 'groups/g1/members/alice', { role: 'member' });
+    for (const [dateId, chapters] of stored) {
+      await setDoc(db, `groups/g1/schedule/${dateId}`, { chapters });
+    }
+    for (const [dateId, index] of ticks) {
+      const entry = `groups/g1/progress/${dateId}/entries/alice`;
+      await setDoc(db, entry, { done: true, count: 1, uid: 'alice', dateId });
+      await setDoc(db, `${entry}/items/${index}`, { done: true });
+    }
+    await setDoc(db, 'groups/g1/progressSummary/data/entries/alice', {
+      uid: 'alice',
+      completed: ticks.length,
+    });
+  }
+
+  async function assertRefusedUntouched(db, data) {
+    const before = [...db._docs.entries()];
+    await withFirestore(db, async () => {
+      const wrapped = functionsTest.wrap(myFunctions.remapGroupProgress);
+      await assert.rejects(
+        wrapped({ data: { groupId: 'g1', ...data }, auth: { uid: 'owner' } }),
+        (err) => err.code === 'failed-precondition',
+      );
+    });
+    assert.deepStrictEqual([...db._docs.entries()], before);
+  }
+
+  // Shipped apps rewrite the schedule, then call without expectedRevision.
+  const shippedCalls = {
+    'the schedule is already the requested one': {
+      stored: [['2026-09-03', ['Isaiah 1']], ['2026-09-04', ['Isaiah 2']]],
+      days: [
+        { dateId: '2026-09-03', chapters: ['Isaiah 1'] },
+        { dateId: '2026-09-04', chapters: ['Isaiah 2'] },
+      ],
+    },
+    'the request repeats a dateId (the last write won)': {
+      stored: [['2026-09-03', ['Isaiah 2']]],
+      days: [
+        { dateId: '2026-09-03', chapters: ['Isaiah 1'] },
+        { dateId: '2026-09-03', chapters: ['Isaiah 2'] },
+      ],
+    },
+    'the new schedule has a day without chapters': {
+      stored: [['2026-09-03', []], ['2026-09-04', ['Isaiah 1']]],
+      days: [
+        { dateId: '2026-09-03', chapters: [] },
+        { dateId: '2026-09-04', chapters: ['Isaiah 1'] },
+      ],
+    },
+    'leftover days remain beside the new ones': {
+      stored: [['2026-08-20', ['Micah 1']], ['2026-09-03', ['Isaiah 1']]],
+      days: [{ dateId: '2026-09-03', chapters: ['Isaiah 1'] }],
+    },
+    'a later reschedule already replaced the requested one': {
+      stored: [['2026-09-10', ['Isaiah 1']]],
+      days: [{ dateId: '2026-09-03', chapters: ['Isaiah 1'] }],
+    },
+  };
+  for (const [name, { stored, days }] of Object.entries(shippedCalls)) {
+    it(`refuses a shipped app's call and changes nothing when ${name}`, async () => {
+      const db = new FakeFirestore();
+      // Alice's tick is on a date the reschedule dropped.
+      await seedGroup(db, { stored, revision: 2, ticks: [['2026-09-01', 0]] });
+      await assertRefusedUntouched(db, { days });
+    });
+  }
+
+  it('refuses an expectedRevision that a finished reschedule has overtaken', async () => {
+    const db = new FakeFirestore();
+    await seedGroup(db, {
+      stored: [['2026-09-01', ['Isaiah 2']], ['2026-09-02', ['Isaiah 1']]],
+      revision: 2,
+      ticks: [['2026-09-01', 0]],
+    });
+    await assertRefusedUntouched(db, {
+      expectedRevision: 1,
+      days: [{ dateId: '2026-09-03', chapters: ['Isaiah 1'] }],
+    });
+  });
+
+  // Marks left behind by an earlier, unrepaired reschedule.
+  for (const [name, tick] of [
+    ['date is', ['2026-08-01', 0]],
+    ['chapter position is', ['2026-09-01', 3]],
+  ]) {
+    it(`refuses a current call when a tick's ${name} not in the stored schedule`, async () => {
+      const db = new FakeFirestore();
+      await seedGroup(db, {
+        stored: [['2026-09-01', ['Isaiah 1']]],
+        revision: 1,
+        ticks: [tick],
+      });
+      await assertRefusedUntouched(db, {
+        expectedRevision: 1,
+        days: [{ dateId: '2026-09-03', chapters: ['Isaiah 1'] }],
+      });
+    });
+  }
+
+  it('refuses a current call when a day without chapters is marked done', async () => {
+    const db = new FakeFirestore();
+    await seedGroup(db, { stored: [['2026-09-01', []]], revision: 1, ticks: [] });
+    await setDoc(db, 'groups/g1/progress/2026-09-01/entries/alice', {
+      done: true,
+      uid: 'alice',
+    });
+    await assertRefusedUntouched(db, {
+      expectedRevision: 1,
+      days: [{ dateId: '2026-09-01', chapters: [] }],
+    });
+  });
+
+  it('accepts expectedRevision 0 for a Group that has never been rescheduled', async () => {
+    const db = new FakeFirestore();
+    await setDoc(db, 'groups/g1', { ownerUid: 'owner' });
+    await setDoc(db, 'groups/g1/members/owner', { role: 'owner' });
+    await setDoc(db, 'groups/g1/schedule/2026-09-01', { chapters: ['Isaiah 1'] });
+    await withFirestore(db, async () => {
+      const wrapped = functionsTest.wrap(myFunctions.remapGroupProgress);
+      const result = await wrapped({
+        data: {
+          groupId: 'g1',
+          expectedRevision: 0,
+          days: [{ dateId: '2026-09-02', chapters: ['Isaiah 1'] }],
+        },
+        auth: { uid: 'owner' },
+      });
+      assert.equal(result.revision, 1);
     });
   });
 });

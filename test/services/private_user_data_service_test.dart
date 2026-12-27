@@ -42,6 +42,11 @@ void main() {
     expect(data?['timeZoneUpdatedAt'], isA<Timestamp>());
   });
 
+  test('saveLanguage stores the app language in the private profile', () async {
+    await service.saveLanguage(uid, 'es');
+    expect((await profile()).data()?['language'], 'es');
+  });
+
   test('saveFcmToken and clearFcmToken manage the private token', () async {
     await service.saveFcmToken(uid, 'token-123');
     expect((await profile()).data()?['fcmToken'], 'token-123');

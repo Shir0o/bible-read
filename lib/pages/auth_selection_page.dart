@@ -19,6 +19,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../widgets/auth/auth_background.dart';
 import '../widgets/notice_at_collection.dart';
+import '../widgets/legal_consent_line.dart';
 
 class AuthSelectionPage extends StatefulWidget {
   final FirebaseAuth auth;
@@ -186,7 +187,7 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
                       const SizedBox(height: AppSpacing.gap16),
 
                       // Notice at Collection before social sign-in
-                      const NoticeAtCollection(),
+                      const NoticeAtCollection(showTerms: false),
                       const SizedBox(height: AppSpacing.gap16),
                       if (widget.appleSignInService.isSupported) ...[
                         AppleSignInButton(
@@ -268,6 +269,8 @@ class _AuthSelectionPageState extends State<AuthSelectionPage> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.gap16),
+                      const LegalConsentLine(),
                       const SizedBox(height: AppSpacing.gap32),
 
                       // Login Link
