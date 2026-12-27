@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:firebase_auth/firebase_auth.dart' hide FirebaseException;
 import 'package:flutter/material.dart';
 
 import '../services/error_logger.dart';
@@ -136,6 +137,7 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
         uid: user.uid,
         name: user.displayName ?? '',
         photoUrl: user.photoURL,
+        joinCode: match.code,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -148,6 +150,14 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
       unawaited(ErrorLogger.log(e, st));
       if (!mounted) return;
       setState(() => _joining = false);
+      if (e is FirebaseException && e.code == 'permission-denied') {
+        // The code was replaced after it was looked up.
+        setState(() {
+          _match = null;
+          _error = context.l10n.joinByCodeNotFound;
+        });
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.joinByCodeError)),
       );

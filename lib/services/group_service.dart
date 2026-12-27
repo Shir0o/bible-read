@@ -146,27 +146,34 @@ class GroupService {
     }
   }
 
-  /// Join the group with [groupId] as [uid] directly.
+  /// Join the group with [groupId] as [uid] directly. A private group needs
+  /// its [joinCode].
   Future<void> joinGroup({
     required String groupId,
     required String uid,
     required String name,
     String? photoUrl,
     bool? isPublic,
+    String? joinCode,
   }) =>
       joinGroupDirectly(
         groupId: groupId,
         uid: uid,
         name: name,
         photoUrl: photoUrl,
+        joinCode: joinCode,
       );
 
   /// Directly add [uid] to the group with [groupId].
+  ///
+  /// [joinCode] is stored on the membership because the security rules check
+  /// it there against the group's current code; members can already read both.
   Future<void> joinGroupDirectly({
     required String groupId,
     required String uid,
     required String name,
     String? photoUrl,
+    String? joinCode,
   }) async {
     try {
       final groupRef =
@@ -194,11 +201,15 @@ class GroupService {
       if (photoUrl != null && photoUrl.isNotEmpty) {
         data['photoUrl'] = photoUrl;
       }
+      if (joinCode != null) {
+        data['joinCode'] = joinCode;
+      }
 
       final batch = firestore.batch();
       batch.set(memberRef, data, SetOptions(merge: true));
-      await _ensureMemberCount(groupRef);
-      batch.update(groupRef, {'memberCount': FieldValue.increment(1)});
+      if (await _ensureMemberCount(groupRef) != null) {
+        batch.update(groupRef, {'memberCount': FieldValue.increment(1)});
+      }
 
       // Also delete any existing join request if they had one
       batch.delete(groupRef.collection(GroupCollections.joinRequests).doc(uid));
@@ -264,105 +275,136 @@ class GroupService {
       if (!memberSnap.exists) {
         return;
       }
-      await _ensureMemberCount(groupRef);
-      final batch = firestore.batch();
-      batch.delete(memberRef);
-      batch.update(groupRef, {'memberCount': FieldValue.increment(-1)});
-      await batch.commit();
+      // Only a member may read these, so find them before leaving. Deleting
+      // them afterwards keeps the record if leaving fails.
+      final ownRefs = await _memberRecordRefs(groupRef, uid);
+      await removeMembership(groupId: groupId, uid: uid);
 
-      // Cleanup user's progress summary and per-date entries (best-effort).
+      // Best-effort cleanup.
       try {
-        await groupRef
-            .collection('progressSummary')
-            .doc('data')
-            .collection('entries')
-            .doc(uid)
-            .delete();
-      } catch (_) {}
-      try {
-        // ⚡ Bolt: Use a hybrid approach for cleanup. Start with collectionGroup for efficiency.
-        final entriesSnap = await firestore
-            .collectionGroup('entries')
-            .where('uid', isEqualTo: uid)
-            .where('groupId', isEqualTo: groupId)
-            .get();
-
-        final foundEntryRefs = entriesSnap.docs.map((d) => d.reference).toSet();
-        final allDateSnaps = await groupRef.collection('progress').get();
-
-        final missingDates = allDateSnaps.docs.where((dateDoc) {
-          final entryRef = dateDoc.reference.collection('entries').doc(uid);
-          return !foundEntryRefs.contains(entryRef);
-        }).toList();
-
-        final fallbackSnaps = <DocumentSnapshot<Map<String, dynamic>>>[];
-        if (missingDates.isNotEmpty) {
-          const chunkSize = 30;
-          for (var i = 0; i < missingDates.length; i += chunkSize) {
-            final chunk = missingDates.sublist(
-              i,
-              i + chunkSize > missingDates.length
-                  ? missingDates.length
-                  : i + chunkSize,
-            );
-            final results = await Future.wait(
-              chunk.map(
-                (d) => d.reference
-                    .collection('entries')
-                    .doc(uid)
-                    .get()
-                    .then<DocumentSnapshot<Map<String, dynamic>>?>((s) => s)
-                    .catchError((Object e, StackTrace st) {
-                  _safeLog(e, st);
-                  return null;
-                }),
-              ),
-            );
-            fallbackSnaps.addAll(
-              results.whereType<DocumentSnapshot<Map<String, dynamic>>>(),
-            );
-          }
-        }
-
-        final allRelevantEntrySnaps = [
-          ...entriesSnap.docs,
-          ...fallbackSnaps.where((s) => s.exists),
-        ];
-
-        final refsToDelete = <DocumentReference>[];
-        for (final entrySnap in allRelevantEntrySnaps) {
-          refsToDelete.add(entrySnap.reference);
-        }
-
-        // Fetch items for all found entries in parallel chunks.
-        if (allRelevantEntrySnaps.isNotEmpty) {
-          const chunkSize = 30;
-          for (var i = 0; i < allRelevantEntrySnaps.length; i += chunkSize) {
-            final chunk = allRelevantEntrySnaps.sublist(
-              i,
-              i + chunkSize > allRelevantEntrySnaps.length
-                  ? allRelevantEntrySnaps.length
-                  : i + chunkSize,
-            );
-            final itemSnaps = await Future.wait(
-              chunk.map((d) => d.reference.collection('items').get()),
-            );
-            for (final snap in itemSnaps) {
-              for (final doc in snap.docs) {
-                refsToDelete.add(doc.reference);
-              }
-            }
-          }
-        }
-
-        if (refsToDelete.isNotEmpty) {
-          await _deleteInBatches(refsToDelete);
-        }
-      } catch (_) {}
+        await _deleteInBatches(ownRefs);
+      } catch (e, st) {
+        await _safeLog(e, st);
+      }
     } catch (e, st) {
       await _safeLog(e, st);
       rethrow;
     }
+  }
+
+  /// Deletes [uid]'s membership and counts it out of the group in the same
+  /// write; the security rules refuse a member who does only one of the two.
+  Future<void> removeMembership({
+    required String groupId,
+    required String uid,
+  }) async {
+    final groupRef = firestore.collection(GroupCollections.groups).doc(groupId);
+    final count = await _ensureMemberCount(groupRef);
+    final batch = firestore.batch();
+    batch.delete(groupRef.collection(GroupCollections.members).doc(uid));
+    if (count != null && count > 0) {
+      batch.update(groupRef, {'memberCount': FieldValue.increment(-1)});
+    }
+    await batch.commit();
+  }
+
+  /// Everything [uid] recorded in the group: progress summary, progress
+  /// entries with their items, and daily feed entries. Whatever cannot be read
+  /// is left out, so it never keeps the reader from leaving.
+  Future<List<DocumentReference>> _memberRecordRefs(
+    DocumentReference<Map<String, dynamic>> groupRef,
+    String uid,
+  ) async {
+    final refs = <DocumentReference>[];
+    try {
+      refs.add(
+        groupRef
+            .collection('progressSummary')
+            .doc('data')
+            .collection('entries')
+            .doc(uid),
+      );
+      // ⚡ Bolt: Use a hybrid approach for cleanup. Start with collectionGroup for efficiency.
+      final entriesSnap = await firestore
+          .collectionGroup('entries')
+          .where('uid', isEqualTo: uid)
+          .where('groupId', isEqualTo: groupRef.id)
+          .get();
+
+      final foundEntryRefs = entriesSnap.docs.map((d) => d.reference).toSet();
+      final allDateSnaps = await groupRef.collection('progress').get();
+
+      final missingDates = allDateSnaps.docs.where((dateDoc) {
+        final entryRef = dateDoc.reference.collection('entries').doc(uid);
+        return !foundEntryRefs.contains(entryRef);
+      }).toList();
+
+      final fallbackSnaps = <DocumentSnapshot<Map<String, dynamic>>>[];
+      if (missingDates.isNotEmpty) {
+        const chunkSize = 30;
+        for (var i = 0; i < missingDates.length; i += chunkSize) {
+          final chunk = missingDates.sublist(
+            i,
+            i + chunkSize > missingDates.length
+                ? missingDates.length
+                : i + chunkSize,
+          );
+          final results = await Future.wait(
+            chunk.map(
+              (d) => d.reference
+                  .collection('entries')
+                  .doc(uid)
+                  .get()
+                  .then<DocumentSnapshot<Map<String, dynamic>>?>((s) => s)
+                  .catchError((Object e, StackTrace st) {
+                _safeLog(e, st);
+                return null;
+              }),
+            ),
+          );
+          fallbackSnaps.addAll(
+            results.whereType<DocumentSnapshot<Map<String, dynamic>>>(),
+          );
+        }
+      }
+
+      final allRelevantEntrySnaps = [
+        ...entriesSnap.docs,
+        ...fallbackSnaps.where((s) => s.exists),
+      ];
+
+      for (final entrySnap in allRelevantEntrySnaps) {
+        refs.add(entrySnap.reference);
+      }
+
+      // Fetch items for all found progress entries in parallel chunks. Feed
+      // entries have none, and the rules refuse to look for them there.
+      final progressEntrySnaps = allRelevantEntrySnaps
+          .where((d) => d.reference.path.contains('/progress/'))
+          .toList();
+      if (progressEntrySnaps.isNotEmpty) {
+        const chunkSize = 30;
+        for (var i = 0; i < progressEntrySnaps.length; i += chunkSize) {
+          final chunk = progressEntrySnaps.sublist(
+            i,
+            i + chunkSize > progressEntrySnaps.length
+                ? progressEntrySnaps.length
+                : i + chunkSize,
+          );
+          final itemSnaps = await Future.wait(
+            chunk.map((d) => d.reference.collection('items').get()),
+          );
+          for (final snap in itemSnaps) {
+            for (final doc in snap.docs) {
+              refs.add(doc.reference);
+            }
+          }
+        }
+      }
+    } catch (e, st) {
+      await _safeLog(e, st);
+    }
+    return refs;
   }
 
   /// Promote the member with [uid] to `admin` when requested by [ownerUid].
@@ -436,22 +478,30 @@ class GroupService {
     }
   }
 
-  Future<void> _ensureMemberCount(
+  /// The group's `memberCount`, counting the members first when it is missing.
+  /// Null when there is no count to step: the group is gone, or the caller is
+  /// neither owner nor admin and may not write a missing one.
+  Future<num?> _ensureMemberCount(
     DocumentReference<Map<String, dynamic>> groupRef,
   ) async {
     final groupSnap = await groupRef.get();
     if (!groupSnap.exists) {
-      return;
+      return null;
     }
     final data = groupSnap.data();
     if (data != null && data.containsKey('memberCount')) {
-      return;
+      return data['memberCount'] as num?;
     }
-    final membersSnap =
-        await groupRef.collection(GroupCollections.members).get();
-    await groupRef.set({
-      'memberCount': membersSnap.docs.length,
-    }, SetOptions(merge: true));
+    try {
+      final membersSnap =
+          await groupRef.collection(GroupCollections.members).get();
+      await groupRef.set({
+        'memberCount': membersSnap.docs.length,
+      }, SetOptions(merge: true));
+      return membersSnap.docs.length;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Update or create a [schedule] entry for [groupId].

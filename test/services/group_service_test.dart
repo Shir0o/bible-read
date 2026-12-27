@@ -1539,7 +1539,7 @@ void main() {
 
         verify(
           () => crash.recordError(
-            any(),
+            any(that: isA<Exception>()),
             any(),
             reason: null,
             information: any(named: 'information'),

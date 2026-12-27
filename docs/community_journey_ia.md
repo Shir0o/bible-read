@@ -187,6 +187,8 @@ your first completed book, whatever it is.
 - **Public groups stay**, behind the existing join-request approval gate. The
   approval screen must state the consequence: approving grants the newcomer
   visibility of every member's named Progress.
+  _Superseded: public groups are joined directly, and a join code is enough for
+  a private one. See [groups.md](groups.md)._
 - Real deep links are deferred and tracked in
   [#785](https://github.com/Shir0o/bible-read/issues/785).
 

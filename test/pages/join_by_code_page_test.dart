@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,25 @@ import 'package:bible_read/services/group_service.dart';
 import 'package:bible_read/services/join_code_service.dart';
 import 'package:bible_read/widgets/join_code_keys.dart';
 import '../helpers/stub_vibration_service.dart';
+
+/// Joins the way the rules answer when the code is no longer the group's.
+class _RefusingGroupService extends GroupService {
+  _RefusingGroupService({required super.firestore});
+
+  @override
+  Future<void> joinGroup({
+    required String groupId,
+    required String uid,
+    required String name,
+    String? photoUrl,
+    bool? isPublic,
+    String? joinCode,
+  }) async =>
+      throw FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'permission-denied',
+      );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -102,8 +122,28 @@ void main() {
         .doc('joiner')
         .get();
     expect(member.exists, isTrue);
+    expect(member.data()?['joinCode'], code);
     final group = await firestore.collection('groups').doc(groupId).get();
     expect(group.data()?['memberCount'], 2);
+  });
+
+  testWidgets('a code replaced before joining is reported as unknown',
+      (tester) async {
+    final groupId = await seedCodedGroup();
+    final code = await codeFor(groupId);
+    groupService = _RefusingGroupService(firestore: firestore);
+
+    await pumpPage(tester, code);
+    await tester.tap(find.byKey(JoinCodeKeys.confirmButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        "We couldn't find a group with that code. Check it and try again.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(JoinCodeKeys.previewCard), findsNothing);
   });
 
   testWidgets('entering the code of a group you are already in says so',
