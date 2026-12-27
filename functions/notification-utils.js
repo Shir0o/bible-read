@@ -46,6 +46,23 @@ async function getFcmToken(uid) {
 }
 
 /**
+ * Retrieves the language the user's app last ran in.
+ * @param {string} uid User ID.
+ * @returns {Promise<string|undefined>} language code, or undefined if unknown.
+ */
+async function getLanguage(uid) {
+  try {
+    const snap = await admin.firestore()
+      .collection('users').doc(uid)
+      .collection('private').doc('profile')
+      .get();
+    return snap.data()?.language;
+  } catch (_) {
+    return undefined;
+  }
+}
+
+/**
  * Checks if a notification type is enabled for a user.
  * @param {string} uid User ID.
  * @param {string} type Notification type doc ID.
@@ -120,6 +137,7 @@ function invalidateUserCache(uid) {
 
 module.exports = {
   getFcmToken,
+  getLanguage,
   isNotificationEnabled,
   sendNotification,
   invalidateUserCache,

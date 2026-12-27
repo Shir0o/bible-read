@@ -21,11 +21,17 @@ class UserPreferences {
   /// one reading can be pinned at a time.
   final String? pinnedReadingId;
 
+  /// Whether this reader contributes daily app-open counts to the aggregate
+  /// usage baseline. Defaults to on; setting it false opts out of every usage
+  /// metric, including historical reading totals.
+  final bool usageMeasurementEnabled;
+
   /// Creates a [UserPreferences] instance.
   const UserPreferences({
     this.autoMarkPlanRead = false,
     this.syncPromptAnswered = false,
     this.pinnedReadingId,
+    this.usageMeasurementEnabled = true,
   });
 
   /// Reads preferences from Firestore data.
@@ -34,6 +40,8 @@ class UserPreferences {
       autoMarkPlanRead: data?['autoMarkPlanRead'] as bool? ?? false,
       syncPromptAnswered: data?['syncPromptAnswered'] as bool? ?? false,
       pinnedReadingId: data?['pinnedReadingId'] as String?,
+      usageMeasurementEnabled:
+          data?['usageMeasurementEnabled'] as bool? ?? true,
     );
   }
 
@@ -42,6 +50,7 @@ class UserPreferences {
         'autoMarkPlanRead': autoMarkPlanRead,
         'syncPromptAnswered': syncPromptAnswered,
         'pinnedReadingId': pinnedReadingId,
+        'usageMeasurementEnabled': usageMeasurementEnabled,
       };
 
   /// Creates a copy of this preferences object with the given fields replaced.
@@ -53,6 +62,7 @@ class UserPreferences {
     bool? syncPromptAnswered,
     String? pinnedReadingId,
     bool clearPinnedReadingId = false,
+    bool? usageMeasurementEnabled,
   }) {
     return UserPreferences(
       autoMarkPlanRead: autoMarkPlanRead ?? this.autoMarkPlanRead,
@@ -60,6 +70,8 @@ class UserPreferences {
       pinnedReadingId: clearPinnedReadingId
           ? null
           : (pinnedReadingId ?? this.pinnedReadingId),
+      usageMeasurementEnabled:
+          usageMeasurementEnabled ?? this.usageMeasurementEnabled,
     );
   }
 }

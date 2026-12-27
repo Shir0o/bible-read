@@ -1,55 +1,48 @@
-// Dialog shown on save when a group's plan is about to change in a way that
-// drops books from the schedule. The plan can keep a member's existing ticks
-// alive (Phase 5a/5b remap by chapter reference), but the dialog still has
-// to name what is leaving so the owner makes the call with eyes open.
+// Confirmation shown before an owner's Reschedule rewrites the Group schedule
+// (ADR-0007): it changes dates for people who are not in the room. Triggered by
+// `adjustSharedPace` before anything is written.
 //
-// Triggered from the edit page only when the new plan actually differs and
-// at least one member has progress on a chapter that is no longer in the
-// plan. A trivial save with no real change skips this dialog outright.
+// It describes what the write will keep: schedule documents are keyed by date,
+// so when two adjusted days share a date the later one replaces the earlier.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/bible_books.dart';
 import '../l10n/l10n.dart';
-import '../models/group_plan_config.dart';
 import '../models/group_schedule.dart';
-import '../services/progress_remap.dart';
-import '../services/schedule_generator.dart';
+import '../services/plan_pace.dart';
 import '../theme/app_theme.dart';
 import 'group_plan_keys.dart';
 import 'plan_day_list.dart';
 
-/// Opens the rebuild confirmation. Returns true if the owner confirmed.
+/// Opens the Reschedule confirmation. Returns true if the owner confirmed.
 Future<bool> showRebuildConfirmDialog({
   required BuildContext context,
-  required GroupPlanDraft oldDraft,
-  required GroupPlanDraft newDraft,
+  required List<GroupSchedule> oldDays,
   required List<GroupSchedule> newDays,
-  required ProgressRemap remap,
+  required Set<String> completedDateIds,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     barrierColor: AppColors.of(context).scrim,
     builder: (context) => _RebuildConfirmDialog(
-      oldDraft: oldDraft,
-      newDraft: newDraft,
+      oldDays: oldDays,
       newDays: newDays,
-      remap: remap,
+      completedDateIds: completedDateIds,
     ),
   );
   return result ?? false;
 }
 
 class _RebuildConfirmDialog extends StatelessWidget {
-  final GroupPlanDraft oldDraft;
-  final GroupPlanDraft newDraft;
+  final List<GroupSchedule> oldDays;
   final List<GroupSchedule> newDays;
-  final ProgressRemap remap;
+  final Set<String> completedDateIds;
 
   const _RebuildConfirmDialog({
-    required this.oldDraft,
-    required this.newDraft,
+    required this.oldDays,
     required this.newDays,
-    required this.remap,
+    required this.completedDateIds,
   });
 
   @override
@@ -57,11 +50,30 @@ class _RebuildConfirmDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textTheme = AppTheme.uiTextTheme(theme.textTheme);
-
-    final newPlan = ScheduleGenerator.planFromDraft(newDraft);
-    final totalDroppedRefs = _totalDroppedRefs();
-    final droppedByBook = _aggregateDroppedByBook();
     final l10n = context.l10n;
+
+    final written = {
+      for (final day in newDays) PlanPace.dateId(day.date): day,
+    };
+    final completed = [
+      for (final day in oldDays)
+        if (completedDateIds.contains(PlanPace.dateId(day.date))) day,
+    ]..sort((a, b) => a.date.compareTo(b.date));
+    final read = {for (final day in completed) ...day.chapters};
+    final ahead = [
+      for (final day in written.values)
+        if (day.chapters.any((c) => !read.contains(c))) day,
+    ]..sort((a, b) => a.date.compareTo(b.date));
+
+    // A finished day keeps its mark only if it keeps its date and chapters.
+    final marksKept = completed.every((day) =>
+        listEquals(written[PlanPace.dateId(day.date)]?.chapters, day.chapters));
+    final finishedChapters = [for (final day in completed) ...day.chapters];
+    final example = marksKept && finishedChapters.isNotEmpty
+        ? finishedChapters.first
+        : null;
+
+    final leaving = _leavingByBook(written.values);
 
     return AlertDialog(
       key: GroupPlanKeys.rebuildConfirmDialog,
@@ -70,27 +82,34 @@ class _RebuildConfirmDialog extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _leadIn(context, newPlan),
-              style: textTheme.bodyMedium,
-            ),
+            if (ahead.isNotEmpty) ...[
+              Text(
+                l10n.rebuildConfirmLeadInFinishing(
+                  context.bibleRef(
+                    ahead.first.chapters.firstWhere((c) => !read.contains(c)),
+                  ),
+                  ahead.length,
+                  formatPlanDateShort(ahead.last.date, planDateLocale(context)),
+                ),
+                style: textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.gap12),
+            ],
+            Text(l10n.rebuildConfirmEveryone, style: textTheme.bodyMedium),
             const SizedBox(height: AppSpacing.gap12),
             Text(
-              l10n.rebuildConfirmProgressKept,
+              example == null
+                  ? l10n.rebuildConfirmProgressAtRisk
+                  : l10n.rebuildConfirmProgressKept(context.bibleRef(example)),
               style: textTheme.bodyMedium,
             ),
-            if (droppedByBook.isNotEmpty) ...[
+            if (leaving.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.gap16),
               Text(
-                _booksLeavingLine(context, droppedByBook),
+                _booksLeavingLine(context, leaving),
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.error,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.gap4),
-              Text(
-                _chaptersLeavingLine(l10n, totalDroppedRefs),
-                style: textTheme.bodySmall,
               ),
             ],
           ],
@@ -110,44 +129,18 @@ class _RebuildConfirmDialog extends StatelessWidget {
     );
   }
 
-  String _leadIn(BuildContext context, GeneratedPlan newPlan) {
-    final l10n = context.l10n;
-    final start = newDraft.startRef.isEmpty
-        ? l10n.rebuildConfirmChapterOne
-        : context.bibleRef(newDraft.startRef);
-    final dayCount = newPlan.days.length;
-    final finish = newPlan.finishesOn;
-    if (finish == null) {
-      return l10n.rebuildConfirmLeadIn(start, dayCount);
-    }
-    return l10n.rebuildConfirmLeadInFinishing(
-      start,
-      dayCount,
-      formatPlanDateShort(finish, planDateLocale(context)),
-    );
-  }
-
-  /// Books dropped across the whole group, sorted by chapter count.
-  List<MapEntry<String, int>> _aggregateDroppedByBook() {
+  /// Chapters the new schedule no longer holds, counted per book and sorted
+  /// by count.
+  List<MapEntry<String, int>> _leavingByBook(Iterable<GroupSchedule> written) {
+    final kept = {for (final day in written) ...day.chapters};
     final totals = <String, int>{};
-    remap.droppedByBook.forEach((_, byBook) {
-      byBook.forEach((book, count) {
-        totals.update(book, (n) => n + count, ifAbsent: () => count);
-      });
-    });
-    final entries = totals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return entries;
-  }
-
-  int _totalDroppedRefs() {
-    var total = 0;
-    remap.droppedByBook.forEach((_, byBook) {
-      byBook.forEach((_, count) {
-        total += count;
-      });
-    });
-    return total;
+    for (final ref in {for (final day in oldDays) ...day.chapters}) {
+      if (kept.contains(ref)) continue;
+      final space = ref.lastIndexOf(' ');
+      final book = space <= 0 ? ref : ref.substring(0, space);
+      totals.update(book, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   }
 
   String _booksLeavingLine(
@@ -155,7 +148,6 @@ class _RebuildConfirmDialog extends StatelessWidget {
     List<MapEntry<String, int>> entries,
   ) {
     final l10n = context.l10n;
-    if (entries.isEmpty) return '';
     if (entries.length == 1) {
       final e = entries.first;
       return l10n.rebuildConfirmOneBookLeaving(
@@ -167,10 +159,5 @@ class _RebuildConfirmDialog extends StatelessWidget {
         .toList();
     final last = formatted.removeLast();
     return l10n.rebuildConfirmBooksLeaving(formatted.join(', '), last);
-  }
-
-  String _chaptersLeavingLine(AppLocalizations l10n, int total) {
-    if (total == 0) return '';
-    return l10n.rebuildConfirmChaptersLeaving(total);
   }
 }

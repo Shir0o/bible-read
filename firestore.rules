@@ -53,6 +53,16 @@
 //   - startDate: string | null (optional, YYYY-MM-DD)
 //   - endDate: string | null (optional, YYYY-MM-DD)
 //
+// Collection: metrics/{docId} (server-written aggregate summaries; no client access)
+// Doc: metrics/usage_baseline — weekly totals only, no reader identifiers
+//
+// Subcollection: users/{userId}/app_opens/{YYYY-MM-DD}
+// One document per reader per local day they opened the app; owner-only.
+// Fields:
+//   - opened: bool (true on open)
+//   - date: string (YYYY-MM-DD, same as document id)
+//   - createdAt: timestamp
+//
 // Collection: app_check_errors/{docId} (append-only on create; no client reads/updates/deletes)
 // Fields:
 //   - error: string (required, 1..2000 chars)
@@ -225,11 +235,13 @@ service cloud.firestore {
         'fcmTokenUpdatedAt',
         'timeZone',
         'timeZoneUpdatedAt',
+        'language',
         'updatedAt',
       ]) &&
       (!('email' in data) || isOptionalStringOrNull(data.email, 320)) &&
       (!('fcmToken' in data) || isOptionalStringOrNull(data.fcmToken, 4096)) &&
       (!('timeZone' in data) || isOptionalStringOrNull(data.timeZone, 64)) &&
+      (!('language' in data) || isOptionalStringOrNull(data.language, 16)) &&
       (!('emailUpdatedAt' in data) || data.emailUpdatedAt == null || data.emailUpdatedAt is timestamp) &&
       (!('fcmTokenUpdatedAt' in data) || data.fcmTokenUpdatedAt == null || data.fcmTokenUpdatedAt is timestamp) &&
       (!('timeZoneUpdatedAt' in data) || data.timeZoneUpdatedAt == null || data.timeZoneUpdatedAt is timestamp) &&
@@ -482,6 +494,12 @@ service cloud.firestore {
             (request.auth.uid == userId || request.auth.uid == likerId);
           allow write: if isOwner(likerId);
         }
+      }
+
+      // Daily app-open events (used only for aggregate usage totals);
+      // owner-only, and never shown to anyone else.
+      match /app_opens/{dateKey} {
+        allow read, write: if isOwner(userId);
       }
 
       // Private daily journal entry — never readable by anyone but the owner.
@@ -917,6 +935,11 @@ service cloud.firestore {
     match /experiments/{experimentId} {
       allow read: if isAuthenticated();
       allow write: if false;
+    }
+
+    // 📊 Usage baseline summary (Admin SDK only; holds totals, never readers)
+    match /metrics/{docId} {
+      allow read, write: if false;
     }
 
     // 🍂 Seasonal challenges

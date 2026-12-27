@@ -31,6 +31,7 @@ import '../services/user_preferences_service.dart';
 import '../services/vibration_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/error_logger.dart';
+import '../services/usage_event_service.dart';
 import '../theme/breakpoints.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/check_in_calendar_button.dart';
@@ -168,6 +169,7 @@ class MainPageState extends State<MainPage> {
     );
 
     unawaited(_saveFcmToken());
+    unawaited(_recordAppOpen());
     unawaited(widget.vibrationService.warmUp());
 
     _pages = [
@@ -288,6 +290,7 @@ class MainPageState extends State<MainPage> {
           _isOfflineGuest = false;
         });
       }
+      unawaited(_recordAppOpen());
     } catch (_) {
       // Retain offline guest session until network succeeds.
     }
@@ -301,6 +304,15 @@ class MainPageState extends State<MainPage> {
     MainPage.requestedTab.value = 0;
     if (requested == _selectedIndex) return;
     if (mounted) _onItemTapped(requested);
+  }
+
+  Future<void> _recordAppOpen() async {
+    final user = widget.auth.currentUser;
+    if (user == null) return;
+    await UsageEventService(firestore: widget.firestore).recordAppOpen(
+      uid: user.uid,
+      date: DateTime.now(),
+    );
   }
 
   Future<void> _saveFcmToken() async {
@@ -454,6 +466,7 @@ class MainPageState extends State<MainPage> {
               unawaited(widget.vibrationService.lightImpact());
               try {
                 await widget.auth.signInAnonymously();
+                unawaited(_recordAppOpen());
               } catch (e, st) {
                 ErrorLogger.log(e, st);
                 if (mounted) {

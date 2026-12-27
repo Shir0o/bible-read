@@ -20,6 +20,7 @@ function fakeDb({
   amenEnabled = enabled,
   likeEnabled = enabled,
   member = true,
+  language,
 } = {}) {
   const docRef = (path) => ({
     path,
@@ -30,7 +31,7 @@ function fakeDb({
       if (path === 'users/u2/private/profile') {
         return {
           exists: Boolean(token),
-          data: () => (token ? {fcmToken: token} : {}),
+          data: () => (token ? {fcmToken: token, language} : {}),
         };
       }
       if (path === 'users/u2') {
@@ -130,6 +131,22 @@ describe('sendLikeNotification', () => {
     assert.equal(captured.token, 'token456');
     assert.match(captured.notification.body, /^Alice said Amen/);
     assert.doesNotMatch(captured.notification.body, /Spoofed/);
+  });
+
+  it('writes the notification in the recipient\'s language', async () => {
+    installFirestore(fakeDb({likerName: '', language: 'es'}));
+    let captured;
+    Object.defineProperty(admin, 'messaging', {
+      value: () => ({send: async (msg) => { captured = msg; }}),
+      configurable: true,
+      writable: true,
+    });
+    const wrapped = functionsTest.wrap(myFunctions.sendLikeNotification);
+    await wrapped({data: {ownerUid: 'u2'}, auth: {uid: 'u1'}});
+    assert.deepEqual(captured.notification, {
+      title: '📖 ¡Amén a tu lectura!',
+      body: 'Alguien dijo Amén a tu lectura.',
+    });
   });
 
   it('exits when the amen preference is disabled', async () => {

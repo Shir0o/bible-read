@@ -6,6 +6,7 @@ const { runCallerReminders, calendarParts, reminderBody } = require('../caller-r
 function makeDb({
   groups = {},
   users = {},
+  languages = {},
   members = {},
   schedules = {},
   callSchedules = {},
@@ -84,7 +85,7 @@ function makeDb({
                   const tz = users[uid];
                   return {
                     exists: tz !== undefined,
-                    data: () => (tz !== undefined ? { timeZone: tz } : {}),
+                    data: () => (tz !== undefined ? { timeZone: tz, language: languages[uid] } : {}),
                   };
                 },
               }),
@@ -192,6 +193,22 @@ describe('runCallerReminders', () => {
     });
     assert.deepStrictEqual(d.prefs, [{ uid: 'u1', type: 'callerReminder' }]);
     assert.ok(markers.has('g1/2026-03-04_u1'));
+  });
+
+  it('sends the reminder in the caller\'s language, book names included', async () => {
+    const { db } = makeDb(baseFixture({
+      languages: { u1: 'es' },
+      schedules: { g1: { '2026-03-04': ['1 John 3', 'Song of Songs 2', 'Psalm 23'] } },
+    }));
+    const d = deps();
+
+    await runCallerReminders({ db, now: new Date('2026-03-04T16:10:00Z'), ...d });
+
+    assert.strictEqual(d.sent[0].payload.title, 'Hoy te toca a ti');
+    assert.strictEqual(
+      d.sent[0].payload.body,
+      'Lectura de hoy: 1 Juan 3, Cantares 2, Salmos 23. Toca para ver el texto que puedes compartir.',
+    );
   });
 
   it('never double-sends on a later run the same morning', async () => {
@@ -347,5 +364,21 @@ describe('runCallerReminders', () => {
     });
 
     assert.strictEqual(stats.sent, 1);
+  });
+
+  it('never sends without a valid saved time zone', async () => {
+    for (const users of [{}, { u1: null }, { u1: '  ' }, { u1: 'Not/AZone' }]) {
+      const { db, markers } = makeDb(baseFixture({ users }));
+      const d = deps();
+
+      const stats = await runCallerReminders({
+        db,
+        now: new Date('2026-03-04T08:10:00Z'), // 8am in UTC
+        ...d,
+      });
+
+      assert.deepStrictEqual(stats, { groups: 1, sent: 0, skipped: 0 }, JSON.stringify(users));
+      assert.strictEqual(markers.size, 0);
+    }
   });
 });

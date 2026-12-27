@@ -39,6 +39,7 @@ import '../services/account_linking_service.dart';
 import 'login_page.dart';
 import 'main_page.dart';
 import 'signup_page.dart';
+import '../widgets/legal_consent_line.dart';
 
 Future<void> _deleteFirebaseMessagingToken() async {
   if (kIsWeb || Firebase.apps.isEmpty) return;
@@ -195,17 +196,11 @@ class SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> _updatePreference(bool value) async {
+  Future<void> _savePreferences(UserPreferences newPrefs) async {
     final uid = widget.auth.currentUser?.uid;
     if (uid == null) return;
 
     final oldPrefs = _prefs;
-    // Setting the toggle manually also resolves the one-time prompt, so it
-    // won't pop later when finishing a plan reading.
-    final newPrefs = _prefs.copyWith(
-      autoMarkPlanRead: value,
-      syncPromptAnswered: true,
-    );
     setState(() {
       _prefs = newPrefs;
     });
@@ -223,6 +218,21 @@ class SettingsPageState extends State<SettingsPage> {
         );
       }
     }
+  }
+
+  Future<void> _updatePreference(bool value) async {
+    // Setting the toggle manually also resolves the one-time prompt, so it
+    // won't pop later when finishing a plan reading.
+    await _savePreferences(
+      _prefs.copyWith(
+        autoMarkPlanRead: value,
+        syncPromptAnswered: true,
+      ),
+    );
+  }
+
+  Future<void> _updateUsageMeasurement(bool value) async {
+    await _savePreferences(_prefs.copyWith(usageMeasurementEnabled: value));
   }
 
   Future<void> _toggleNotifPref(NotificationType type, bool value) async {
@@ -564,6 +574,8 @@ class SettingsPageState extends State<SettingsPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const LegalConsentLine(),
+            const SizedBox(height: AppSpacing.gap16),
             if (widget.appleSignInService.isSupported) ...[
               AppleSignInButton(
                 service: widget.appleSignInService,
@@ -810,19 +822,44 @@ class SettingsPageState extends State<SettingsPage> {
                   SkeletonLoader(
                     loading: _prefsLoading,
                     skeleton: const ListRowsSkeleton(
-                      count: 1,
+                      count: 2,
                       showAvatar: false,
                     ),
-                    child: SwitchListTile(
-                      title: Text(context.l10n.settingsAutoMarkTitle),
-                      subtitle: Text(context.l10n.settingsAutoMarkBody),
-                      value: _prefs.autoMarkPlanRead,
-                      onChanged: _updatePreference,
-                      activeThumbColor: colorScheme.primary,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.hPadding,
-                        vertical: AppSpacing.gap4,
-                      ),
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          title: Text(context.l10n.settingsAutoMarkTitle),
+                          subtitle: Text(context.l10n.settingsAutoMarkBody),
+                          value: _prefs.autoMarkPlanRead,
+                          onChanged: _updatePreference,
+                          activeThumbColor: colorScheme.primary,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.hPadding,
+                            vertical: AppSpacing.gap4,
+                          ),
+                        ),
+                        Divider(
+                          height: 1,
+                          indent: AppSpacing.hPadding,
+                          endIndent: AppSpacing.hPadding,
+                          color: colorScheme.outlineVariant,
+                        ),
+                        SwitchListTile(
+                          title: Text(
+                            context.l10n.settingsUsageMeasurementTitle,
+                          ),
+                          subtitle: Text(
+                            context.l10n.settingsUsageMeasurementBody,
+                          ),
+                          value: _prefs.usageMeasurementEnabled,
+                          onChanged: _updateUsageMeasurement,
+                          activeThumbColor: colorScheme.primary,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.hPadding,
+                            vertical: AppSpacing.gap4,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

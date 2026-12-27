@@ -36,34 +36,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduleItemTileDelete => 'Delete';
 
   @override
-  String get rebuildConfirmTitle => 'Rebuild the schedule?';
+  String get rebuildConfirmTitle => 'Reschedule for everyone?';
 
   @override
-  String get rebuildConfirmProgressKept =>
-      'Everything the group has already read stays marked — Jeremiah 3 will still be ticked wherever it lands.';
+  String rebuildConfirmLeadInFinishing(String start, int days, String finish) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days reading days',
+      one: '1 reading day',
+    );
+    return 'The plan picks up at $start, with $_temp0 left, finishing $finish.';
+  }
+
+  @override
+  String get rebuildConfirmEveryone =>
+      'This changes the dates for everyone in the group.';
+
+  @override
+  String rebuildConfirmProgressKept(String example) {
+    return 'Days you finished keep their marks, like $example. Other chapters already read, including other members\', may show as unread.';
+  }
+
+  @override
+  String get rebuildConfirmProgressAtRisk =>
+      'Chapters already read may show as unread after this change.';
 
   @override
   String get rebuildConfirmCancel => 'Cancel';
 
   @override
-  String get rebuildConfirmAccept => 'Rebuild';
-
-  @override
-  String get rebuildConfirmChapterOne => 'chapter 1';
-
-  @override
-  String rebuildConfirmLeadIn(String start, int days) {
-    return 'The plan will start at $start and run $days days.';
-  }
-
-  @override
-  String rebuildConfirmLeadInFinishing(String start, int days, String finish) {
-    return 'The plan will start at $start and run $days days, finishing $finish.';
-  }
+  String get rebuildConfirmAccept => 'Reschedule';
 
   @override
   String rebuildConfirmOneBookLeaving(int count, String book) {
-    return '$count chapters of $book leave the plan.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters of $book leave the plan.',
+      one: '1 chapter of $book leaves the plan.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -74,17 +87,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String rebuildConfirmBooksLeaving(String items, String last) {
     return '$items and $last leave the plan.';
-  }
-
-  @override
-  String rebuildConfirmChaptersLeaving(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count chapters the group had already read will no longer count.',
-      one: '1 chapter the group had already read will no longer count.',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -1419,15 +1421,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journeyReadThroughsSection => 'Read-throughs';
 
   @override
-  String adjustPaceFinishMovesLater(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count days',
-      one: 'a day',
-    );
-    return 'Finish moves $_temp0 later';
-  }
+  String get adjustPaceFinishMovesLater => 'Finish moves later';
 
   @override
   String get adjustPaceFinishStays => 'Finish stays where it is';
@@ -1440,7 +1434,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count chapters',
       one: '1 chapter',
     );
-    return '$_temp0 a day';
+    return '$_temp0 a reading day';
   }
 
   @override
@@ -1472,9 +1466,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count completed days stay read; remaining chapters read at $perDay a day.',
+          '$count completed days stay read; remaining chapters read at $perDay a reading day.',
       one:
-          '1 completed day stays read; remaining chapters read at $perDay a day.',
+          '1 completed day stays read; remaining chapters read at $perDay a reading day.',
     );
     return '$_temp0';
   }
@@ -1496,10 +1490,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days',
-      one: 'day',
+      other: '$count reading days',
+      one: 'reading day',
     );
-    return 'Take the pressure off: the finish moves out by the $_temp0 you are behind.';
+    return 'Take the pressure off: the $_temp0 you are behind move ahead, and the finish moves later.';
   }
 
   @override
@@ -1507,14 +1501,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adjustPaceKeepFinishBody =>
-      'Catch up by reading a little more each day until the end date.';
+      'Catch up by reading a little more each reading day until the end date.';
 
   @override
   String get adjustPaceChaptersTitle => 'Set chapters a day';
 
   @override
   String get adjustPaceChaptersBody =>
-      'Read a set number of chapters each day until the plan is complete.';
+      'Read a set number of chapters each reading day until the plan is complete.';
 
   @override
   String get adjustPaceBeginAgainTitle => 'Begin again';
@@ -2391,7 +2385,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signupClearName => 'Clear name';
 
   @override
-  String get signupTermsPrefix => 'By creating an account, you agree to our ';
+  String get signupTermsPrefix =>
+      'By continuing, you confirm you\'re 13 or older and agree to our ';
 
   @override
   String get signupTermsOfService => 'Terms of Service';
@@ -2495,6 +2490,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAutoMarkBody =>
       'When you finish a reading from a plan, it also counts as showing up for the day. Marking \"I read today\" on its own never moves a plan.';
+
+  @override
+  String get settingsUsageMeasurementTitle => 'Share usage totals';
+
+  @override
+  String get settingsUsageMeasurementBody =>
+      'Sends a daily app-open count so we can measure whether retention changes help. Totals only — never your readings, reflections, or group names.';
 
   @override
   String get settingsNotificationsSection => 'Notifications';
@@ -2864,4 +2866,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupStreakStart => 'Show up together to start a streak';
+
+  @override
+  String get noticeAtCollectionTitle => 'Notice at Collection: ';
+
+  @override
+  String get noticeAtCollectionBody =>
+      'We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. ';
+
+  @override
+  String get createPlanDescriptionSequential =>
+      'Read the Bible sequentially from Genesis to Revelation.';
+
+  @override
+  String get createPlanDescriptionPortions =>
+      'Read portions of the Old and New Testaments daily.';
+
+  @override
+  String get createPlanDescriptionThreeOldOneNew =>
+      'A balanced schedule: 3 OT chapters (6 days/week) and 1 NT chapter (5 days/week).';
+
+  @override
+  String get createPlanDescriptionOldTestament => 'Complete the Old Testament.';
+
+  @override
+  String get createPlanDescriptionNewTestament => 'Complete the New Testament.';
 }

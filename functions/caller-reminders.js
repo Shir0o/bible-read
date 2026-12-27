@@ -10,6 +10,8 @@
  * Dependencies are injected so the behaviour can be tested without Firebase.
  */
 
+const { messagesFor } = require('./messages');
+
 const WEEKDAYS = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 const DEFAULT_TIME_ZONE = 'UTC';
 
@@ -38,12 +40,26 @@ function calendarParts(now, timeZone) {
   }
 }
 
-function reminderBody(chapters) {
+// The saved zone, or null when missing or invalid. Scheduled sends skip those
+// people: guessing UTC would notify them in the middle of the night.
+function savedTimeZone(value) {
+  const zone = typeof value === 'string' ? value.trim() : '';
+  if (!zone) return null;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return zone;
+  } catch (err) {
+    return null;
+  }
+}
+
+function reminderBody(chapters, language) {
+  const text = messagesFor(language);
   const reading = (Array.isArray(chapters) ? chapters : [])
     .filter((chapter) => typeof chapter === 'string' && chapter.trim())
     .join(', ');
-  if (!reading) return 'Tap for the text to share for today’s call.';
-  return `Today's reading: ${reading}. Tap for the text to share.`;
+  if (!reading) return text.callerBodyNoReading;
+  return text.callerBody(text.reference(reading));
 }
 
 function shiftDateKey(dateKey, deltaDays) {
@@ -95,7 +111,9 @@ async function runCallerReminders({
         .collection('private')
         .doc('profile')
         .get();
-      const timeZone = profileSnap.exists ? profileSnap.data()?.timeZone : undefined;
+      const profile = profileSnap.exists ? profileSnap.data() : undefined;
+      const timeZone = savedTimeZone(profile?.timeZone);
+      if (!timeZone) continue;
       const local = calendarParts(now, timeZone);
       if (local.hour !== morningHour) continue;
       if (String(local.weekday) !== String(weekdayKey)) continue;
@@ -130,8 +148,8 @@ async function runCallerReminders({
 
       try {
         await sendNotification(token, {
-          title: "You're the caller today",
-          body: reminderBody(chapters),
+          title: messagesFor(profile?.language).callerTitle,
+          body: reminderBody(chapters, profile?.language),
           data: { type: 'callerReminder', groupId },
         });
         await markerRef.set({
@@ -153,6 +171,7 @@ async function runCallerReminders({
 module.exports = {
   runCallerReminders,
   calendarParts,
+  savedTimeZone,
   reminderBody,
   shiftDateKey,
 };

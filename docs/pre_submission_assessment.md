@@ -136,4 +136,5 @@ Per [`RELEASING.md`](../RELEASING.md), merge the release PR on `main` to trigger
 - [ ] Confirm Data Safety form answers:
   - Account deletion web link: `https://shir0o.github.io/bible-read/delete-account/index.html`
   - In-app deletion: Checked "Yes".
+  - Aggregate usage measurement: update Data safety and App Privacy per `docs/store-privacy-forms.md` before shipping app-open recording.
 - [ ] Promote to **Production** track when ready.

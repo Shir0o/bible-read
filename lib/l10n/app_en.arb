@@ -43,41 +43,13 @@
   "@scheduleItemTileDelete": {
     "description": "Tooltip for deleting a schedule day."
   },
-  "rebuildConfirmTitle": "Rebuild the schedule?",
+  "rebuildConfirmTitle": "Reschedule for everyone?",
   "@rebuildConfirmTitle": {
-    "description": "Title of the dialog confirming a group schedule rebuild."
+    "description": "Title of the dialog confirming a group Reschedule."
   },
-  "rebuildConfirmProgressKept": "Everything the group has already read stays marked — Jeremiah 3 will still be ticked wherever it lands.",
-  "@rebuildConfirmProgressKept": {
-    "description": "Reassurance in the rebuild dialog."
-  },
-  "rebuildConfirmCancel": "Cancel",
-  "@rebuildConfirmCancel": {
-    "description": "Cancel button."
-  },
-  "rebuildConfirmAccept": "Rebuild",
-  "@rebuildConfirmAccept": {
-    "description": "Confirm button that rebuilds the schedule."
-  },
-  "rebuildConfirmChapterOne": "chapter 1",
-  "@rebuildConfirmChapterOne": {
-    "description": "Where a plan starts when no start reference is set."
-  },
-  "rebuildConfirmLeadIn": "The plan will start at {start} and run {days} days.",
-  "@rebuildConfirmLeadIn": {
-    "description": "Rebuild dialog lead-in. start is a reading reference.",
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "rebuildConfirmLeadInFinishing": "The plan will start at {start} and run {days} days, finishing {finish}.",
+  "rebuildConfirmLeadInFinishing": "The plan picks up at {start}, with {days, plural, =1{1 reading day} other{{days} reading days}} left, finishing {finish}.",
   "@rebuildConfirmLeadInFinishing": {
-    "description": "Rebuild dialog lead-in with the finish date (e.g. Sep 1).",
+    "description": "Reschedule dialog lead-in. start is a reading reference, finish a short date.",
     "placeholders": {
       "start": {
         "type": "String"
@@ -90,7 +62,32 @@
       }
     }
   },
-  "rebuildConfirmOneBookLeaving": "{count} chapters of {book} leave the plan.",
+  "rebuildConfirmEveryone": "This changes the dates for everyone in the group.",
+  "@rebuildConfirmEveryone": {
+    "description": "Who a Reschedule affects."
+  },
+  "rebuildConfirmProgressKept": "Days you finished keep their marks, like {example}. Other chapters already read, including other members', may show as unread.",
+  "@rebuildConfirmProgressKept": {
+    "description": "Read marks when the owner's finished days keep their dates. example is a reading reference.",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "rebuildConfirmProgressAtRisk": "Chapters already read may show as unread after this change.",
+  "@rebuildConfirmProgressAtRisk": {
+    "description": "Read marks when finished days move or nothing is finished."
+  },
+  "rebuildConfirmCancel": "Cancel",
+  "@rebuildConfirmCancel": {
+    "description": "Cancel button."
+  },
+  "rebuildConfirmAccept": "Reschedule",
+  "@rebuildConfirmAccept": {
+    "description": "Confirm button that applies the Reschedule."
+  },
+  "rebuildConfirmOneBookLeaving": "{count, plural, =1{1 chapter of {book} leaves the plan.} other{{count} chapters of {book} leave the plan.}}",
   "@rebuildConfirmOneBookLeaving": {
     "description": "One book losing chapters from the plan.",
     "placeholders": {
@@ -123,15 +120,6 @@
       },
       "last": {
         "type": "String"
-      }
-    }
-  },
-  "rebuildConfirmChaptersLeaving": "{count, plural, =1{1 chapter the group had already read will no longer count.} other{{count} chapters the group had already read will no longer count.}}",
-  "@rebuildConfirmChaptersLeaving": {
-    "description": "Read chapters that no longer count after a rebuild.",
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -1714,20 +1702,15 @@
   "@journeyReadThroughsSection": {
     "description": "Path tab section title."
   },
-  "adjustPaceFinishMovesLater": "Finish moves {count, plural, =1{a day} other{{count} days}} later",
+  "adjustPaceFinishMovesLater": "Finish moves later",
   "@adjustPaceFinishMovesLater": {
-    "description": "Preview line for the Stretch option.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+    "description": "Preview line when an option moves the finish later."
   },
   "adjustPaceFinishStays": "Finish stays where it is",
   "@adjustPaceFinishStays": {
     "description": "Preview line for the Keep the finish option."
   },
-  "adjustPaceChaptersADay": "{count, plural, =1{1 chapter} other{{count} chapters}} a day",
+  "adjustPaceChaptersADay": "{count, plural, =1{1 chapter} other{{count} chapters}} a reading day",
   "@adjustPaceChaptersADay": {
     "description": "Preview line for the chapters-per-day option.",
     "placeholders": {
@@ -1765,7 +1748,7 @@
       }
     }
   },
-  "adjustPaceEffectChaptersPerDay": "{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a day.} other{{count} completed days stay read; remaining chapters read at {perDay} a day.}}",
+  "adjustPaceEffectChaptersPerDay": "{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a reading day.} other{{count} completed days stay read; remaining chapters read at {perDay} a reading day.}}",
   "@adjustPaceEffectChaptersPerDay": {
     "description": "Effect of the chapters-per-day option.",
     "placeholders": {
@@ -1794,7 +1777,7 @@
   "@adjustPaceStretchTitle": {
     "description": "Option title."
   },
-  "adjustPaceStretchBody": "Take the pressure off: the finish moves out by the {count, plural, =1{day} other{{count} days}} you are behind.",
+  "adjustPaceStretchBody": "Take the pressure off: the {count, plural, =1{reading day} other{{count} reading days}} you are behind move ahead, and the finish moves later.",
   "@adjustPaceStretchBody": {
     "description": "Option description.",
     "placeholders": {
@@ -1807,7 +1790,7 @@
   "@adjustPaceKeepFinishTitle": {
     "description": "Option title."
   },
-  "adjustPaceKeepFinishBody": "Catch up by reading a little more each day until the end date.",
+  "adjustPaceKeepFinishBody": "Catch up by reading a little more each reading day until the end date.",
   "@adjustPaceKeepFinishBody": {
     "description": "Option description."
   },
@@ -1815,7 +1798,7 @@
   "@adjustPaceChaptersTitle": {
     "description": "Option title."
   },
-  "adjustPaceChaptersBody": "Read a set number of chapters each day until the plan is complete.",
+  "adjustPaceChaptersBody": "Read a set number of chapters each reading day until the plan is complete.",
   "@adjustPaceChaptersBody": {
     "description": "Option description."
   },
@@ -3021,9 +3004,9 @@
   "@signupClearName": {
     "description": "Tooltip to clear the name field."
   },
-  "signupTermsPrefix": "By creating an account, you agree to our ",
+  "signupTermsPrefix": "By continuing, you confirm you're 13 or older and agree to our ",
   "@signupTermsPrefix": {
-    "description": "Start of the terms sentence, before the Terms of Service link (keep the trailing space)."
+    "description": "Start of the age confirmation and terms sentence shown beside sign-in and sign-up buttons, before the Terms of Service link (keep the trailing space)."
   },
   "signupTermsOfService": "Terms of Service",
   "@signupTermsOfService": {
@@ -3156,6 +3139,14 @@
   "settingsAutoMarkBody": "When you finish a reading from a plan, it also counts as showing up for the day. Marking \"I read today\" on its own never moves a plan.",
   "@settingsAutoMarkBody": {
     "description": "Explanation of the auto-mark preference. The quoted text is the home page's daily check-in button."
+  },
+  "settingsUsageMeasurementTitle": "Share usage totals",
+  "@settingsUsageMeasurementTitle": {
+    "description": "Title of the usage-measurement opt-out switch."
+  },
+  "settingsUsageMeasurementBody": "Sends a daily app-open count so we can measure whether retention changes help. Totals only — never your readings, reflections, or group names.",
+  "@settingsUsageMeasurementBody": {
+    "description": "Explanation of the usage-measurement opt-out switch."
   },
   "settingsNotificationsSection": "Notifications",
   "@settingsNotificationsSection": {
@@ -3576,5 +3567,33 @@
   "groupStreakStart": "Show up together to start a streak",
   "@groupStreakStart": {
     "description": "Gentle Group Streak copy when there is no current streak yet."
+  },
+  "noticeAtCollectionTitle": "Notice at Collection: ",
+  "@noticeAtCollectionTitle": {
+    "description": "Bold heading of the California Notice at Collection (keep the trailing space)."
+  },
+  "noticeAtCollectionBody": "We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. ",
+  "@noticeAtCollectionBody": {
+    "description": "Body of the Notice at Collection, before the legal links (keep the trailing space)."
+  },
+  "createPlanDescriptionSequential": "Read the Bible sequentially from Genesis to Revelation.",
+  "@createPlanDescriptionSequential": {
+    "description": "Saved description of an in-order plan."
+  },
+  "createPlanDescriptionPortions": "Read portions of the Old and New Testaments daily.",
+  "@createPlanDescriptionPortions": {
+    "description": "Saved description of a balanced plan."
+  },
+  "createPlanDescriptionThreeOldOneNew": "A balanced schedule: 3 OT chapters (6 days/week) and 1 NT chapter (5 days/week).",
+  "@createPlanDescriptionThreeOldOneNew": {
+    "description": "Saved description of a three Old, one New plan."
+  },
+  "createPlanDescriptionOldTestament": "Complete the Old Testament.",
+  "@createPlanDescriptionOldTestament": {
+    "description": "Saved description of an Old Testament plan."
+  },
+  "createPlanDescriptionNewTestament": "Complete the New Testament.",
+  "@createPlanDescriptionNewTestament": {
+    "description": "Saved description of a New Testament plan."
   }
 }

@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../widgets/legal_consent_line.dart';
 
 class LoginPage extends StatefulWidget {
   final FirebaseAuth auth;
@@ -526,6 +527,10 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.gap16),
+
+                      // Age confirmation and terms, ahead of every button
+                      const LegalConsentLine(),
                       const SizedBox(height: AppSpacing.gap16),
 
                       // Login Button

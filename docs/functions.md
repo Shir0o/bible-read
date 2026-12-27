@@ -39,13 +39,21 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Firestore:** Recursively deletes `users/{uid}` (including `private/profile`), deletes empty owned Groups or transfers ownership to a remaining member, removes owned `custom_plans`, feedback, `friendCodes`, and collection-group `entries`, `members`, `joinRequests`, and `likes` authored by the user, then invalidates the in-memory notification cache entry for the user.
 * **Returns:** `void`.
 
+## remapGroupProgress
+
+* **Type:** HTTPS callable (App Check enforced), Group owner or admin only.
+* **Input:** `groupId`, `days` (the new schedule as `{ dateId, chapters }`), and `expectedRevision` (the Group's `planConfig.revision`, or `0` when it has none, read together with the old schedule).
+* **Order:** Call it *instead of* rewriting `groups/{groupId}/schedule` first. It writes the new schedule itself, moves every member's ticks to the day that now holds the same chapter, and bumps the revision.
+* **Refusal:** Throws `failed-precondition` and changes nothing when `expectedRevision` is missing or is not the stored revision, or when any tick points at a date or chapter position the stored schedule does not have. Older apps rewrite the schedule before calling and never send `expectedRevision`, so they are always refused and use their client-side fallback.
+* **Testing:** `functions/test/remapGroupProgress.test.js`.
+
 ## sendCallerReminders
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
-* **Firestore:** Queries Groups with `callRemindersEnabled == true` and reads each Group's weekday roster from `groups/{groupId}/private/callSchedule` (falling back to a legacy root `callSchedule` field until migration removes it). Uses the caller's private profile `timeZone` (falling back to UTC) to find their local weekday and only acts during the 8am caller-local hour. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
+* **Firestore:** Queries Groups with `callRemindersEnabled == true` and reads each Group's weekday roster from `groups/{groupId}/private/callSchedule` (falling back to a legacy root `callSchedule` field until migration removes it). Uses the caller's private profile `timeZone` to find their local weekday and only acts during the 8am caller-local hour. A caller with no saved or valid `timeZone` is not reminded, and is not counted in `skipped`. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
 * **Dedupe:** Writes `groups/{groupId}/callerReminders/{localDate}_{callerUid}` after a send so the four 8am runs deliver once per Group, caller, and day.
 * **Push:** Sends **You're the caller today** with today's Reading (`Today's reading: … Tap for the text to share.`) and `data: { type: 'callerReminder', groupId }`. Missing tokens are skipped silently.
-* **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, timezone conversion, preference opt-out, membership, missing tokens, and dedupe.
+* **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, language, timezone conversion, missing or invalid timezones, preference opt-out, membership, missing tokens, and dedupe.
 
 ## markCallAttendees
 
@@ -56,13 +64,21 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Returns:** `{ marked, alreadyMarked, skipped }` uid lists.
 * **Testing:** `functions/test/call-checkin.test.js` covers chapter parsing, opt-in enforcement, one-step writes, idempotency, Coverage/Read-Through/Milestone detection, and validation errors.
 
+## computeUsageBaseline
+
+* **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs Mondays at 03:00 UTC.
+* **Firestore:** Readers are the union of Firebase Auth `listUsers` accounts (including anonymous guest readers) and `users/{uid}` profiles. Reads each reader's `settings/general` (`usageMeasurementEnabled === false` opts the reader out of every metric), `reading/*` documents with `read === true`, and `app_opens/*` documents with `opened === true`. Account creation time comes from Firebase Auth (falling back to `users/{uid}.createdAt` when present). Writes one totals-only summary to `metrics/usage_baseline`.
+* **Metrics:** `readersOpened`, `readersShownUp`, `daysShownUp`, `daysShownUpPerReader`, `newReaders`, and 1/2/4/8-week new-reader retention per complete Monday-based week, plus `appOpensSince`, `completedWeeks`, `trackedWeeks`, and `baselineReady` (two full tracked weeks). Weeks before app-open tracking starts report `readersOpened: null` while keeping reading-derived metrics.
+* **Privacy:** The summary contains totals only — no uid, name, email, Reflection, or Group name. Firestore rules deny all client reads and writes; read it with `node functions/read-usage-baseline.js`.
+* **Testing:** `functions/test/usage-baseline.test.js` covers each metric, opt-out exclusion, retention horizons, tracking boundaries, the two-week readiness gate, totals-only output, and the Firestore loader/store path. `firestore-tests/test/usage-baseline.rules.test.js` covers owner-only app opens and denied client access to the summary. See `docs/usage-baseline.md`.
+
 ## sendCallCatchUps
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
-* **Firestore:** Queries Groups with `callRemindersEnabled == true` and a non-empty caller roster (`private/callSchedule`, legacy root fallback). For each member, uses their private profile `timeZone` (falling back to UTC) and acts at 9am member-local time. Skips members whose `groups/{gid}/progress/{yesterday}/entries/{uid}` or `groups/{gid}/read_log/{yesterday}/entries/{uid}` already exists, dates without a scheduled Reading, and disabled `users/{uid}/notificationPrefs/catchUpReminder` or missing FCM tokens.
+* **Firestore:** Queries Groups with `callRemindersEnabled == true` and a non-empty caller roster (`private/callSchedule`, legacy root fallback). For each member, uses their private profile `timeZone`, acts at 9am member-local time, and only when the roster has a caller for yesterday's member-local weekday. A member with no saved or valid `timeZone`, or whose profile cannot be read, is not invited, and is not counted in `skipped`. Skips members whose `groups/{gid}/progress/{yesterday}/entries/{uid}` or `groups/{gid}/read_log/{yesterday}/entries/{uid}` already exists, dates without a scheduled Reading, and disabled `users/{uid}/notificationPrefs/catchUpReminder` or missing FCM tokens.
 * **Dedupe:** Writes `users/{uid}/catchUpReminders/{yesterday}` after a send so a member in several Groups gets one invitation per day.
 * **Push:** Sends **A gentle invitation** (`Yesterday's reading is still waiting whenever you're ready to catch up.`) and `data: { type: 'catchUpReminder', groupId }`. Nobody else sees it.
-* **Testing:** `functions/test/call-catch-ups.test.js` covers the 9am member-local window, timezone conversion, preference opt-out, marked members, missing Reading/tokens, and cross-Group dedupe.
+* **Testing:** `functions/test/call-catch-ups.test.js` covers the 9am member-local window, call days, timezone conversion, missing or invalid timezones, preference opt-out, marked members, missing Reading/tokens, and cross-Group dedupe.
 
 ## awardConsistencyBadges
 
@@ -125,10 +141,21 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 ## Deployment
 
-Deploy Cloud Functions from the repository root or the `functions/` directory:
+Pushes to `main` that change `functions/**` deploy automatically through [`firebase-functions-deploy.yml`](../.github/workflows/firebase-functions-deploy.yml), which runs the tests first. It can also be run by hand from the Actions tab (`main` only). Manual fallback, from the repository root:
 
 ```
-firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge,functions:sendCallerReminders,functions:markCallAttendees,functions:sendCallCatchUps
+firebase deploy --only functions --project <id>
 ```
 
+The workflow never passes `--force`, so it fails if a live function no longer exists in the source. Check `firebase functions:list --project <id>`, then remove the old one with `firebase functions:delete <name> --region <region>`. It also fails after deploying if Artifact Registry has no cleanup policy; set one once with `firebase functions:artifacts:setpolicy`.
 
+### ADMIN_UID
+
+Set it as a GitHub Actions repository variable named `ADMIN_UID` (or a secret of the same name, to keep it out of the step log). The workflow writes it to `functions/.env`. Once a `.env` file is used, environment variables set on a live function but missing from that file are removed. Without the GitHub value, no file is written and live values are kept, but a newly created function gets none. For a manual deploy, put `ADMIN_UID=<uid>` in `functions/.env` (git-ignored).
+
+### Deploy service account
+
+The workflow signs in through Workload Identity Federation as the `GCP_SERVICE_ACCOUNT` repository variable. That account needs:
+
+* On the project: Cloud Functions Admin, Cloud Run Admin, Cloud Scheduler Admin, Service Usage Admin, Artifact Registry Reader and Firebase Viewer.
+* Service Account User on `<id>@appspot.gserviceaccount.com` (1st gen functions) and `<project-number>-compute@developer.gserviceaccount.com` (2nd gen functions).

@@ -37,8 +37,7 @@ Finder _noticeFinder() {
     final texts = _spansOf(widget).map((s) => s.text).toSet();
     return texts
             .any((t) => t != null && t.startsWith('Notice at Collection')) &&
-        texts.contains('Privacy Policy') &&
-        texts.contains('Terms of Service');
+        texts.contains('Privacy Policy');
   });
 }
 
@@ -140,8 +139,8 @@ void main() {
       expect(_noticeFinder(), findsOneWidget);
 
       final spans = _spansOf(tester.widget<RichText>(_noticeFinder()));
-      final termsSpan = spans.firstWhere((s) => s.text == 'Terms of Service');
-      expect(termsSpan.recognizer, isA<TapGestureRecognizer>());
+      // The terms link lives in the 13+ line below the buttons instead.
+      expect(spans.map((s) => s.text), isNot(contains('Terms of Service')));
 
       final privacySpan = spans.firstWhere((s) => s.text == 'Privacy Policy');
       expect(privacySpan.recognizer, isA<TapGestureRecognizer>());

@@ -475,6 +475,11 @@ Future<void> _syncPrivateDataOnSignIn([FirebaseMessaging? messaging]) async {
       } catch (e, st) {
         ErrorLogger.log(e, st);
       }
+      try {
+        await privateData.saveLanguage(user.uid, deviceL10n().localeName);
+      } catch (e, st) {
+        ErrorLogger.log(e, st);
+      }
     }
   });
 }
