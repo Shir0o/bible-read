@@ -27,6 +27,7 @@ The current notification types map to icons, copy, and navigation targets as fol
 | `seasonalChallenge` | `Icons.eco` | "Seasonal challenge reward ready" | Seasonal Challenges page |
 | `friend` | `Icons.person_add` | "Someone added you as a friend" | Circle tab |
 | `callerReminder` | `Icons.record_voice_over` | "You're the caller today" | Home (caller card) |
+| `catchUpReminder` | `Icons.menu_book_outlined` | "A gentle invitation" | None |
 
 ### Seasonal challenge notifications
 
@@ -40,7 +41,8 @@ the Seasonal Challenges page so the reward details are easy to review later.
 ### Caller reminders
 
 The `callerReminder` preference controls the morning reminder sent to the
-caller assigned to the day's weekday roster in a Group's `callSchedule`. It is
+caller assigned to the day's weekday roster in the member-only
+`groups/{groupId}/private/callSchedule` document. It is
 toggled under **Caller reminders** in notification settings and defaults to on.
 Callers can turn it off without leaving the roster; opting out is part of the
 experiment's measurement (see `sendCallerReminders` in `docs/functions.md`).
@@ -49,6 +51,17 @@ The caller card records per-reader `open`, `share`, and `copy` events under
 `groups/{gid}/callerActivity` so the experiment can measure app opens on call
 days and how often the text is shared; the `callerReminder` preference doc
 records how many callers turn the reminder off.
+
+### Call catch-up invitations
+
+The `catchUpReminder` preference controls the private, gentle invitation sent
+the morning after a Group's call to a member whose Reading for that day is
+still unmarked (neither a Group progress entry nor a `read_log` entry). It is
+toggled under **Catch-up reminders** in notification settings and defaults to
+on. `sendCallCatchUps` runs every 15 minutes and acts at 9am in each member's
+saved timezone, sending once per member per day (marker
+`users/{uid}/catchUpReminders/{date}`) even when the member belongs to several
+Groups with calls. Nobody else sees the invitation.
 
 ### NotificationService
 

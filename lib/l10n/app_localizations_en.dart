@@ -2626,6 +2626,59 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get callerCheckInTitle => 'Who was on the call?';
+
+  @override
+  String get callerCheckInSubtitle =>
+      'Mark today\'s Reading for people who agreed to caller check-in. They can undo it.';
+
+  @override
+  String get callerCheckInMarked => 'Already marked';
+
+  @override
+  String get callerCheckInAction => 'Mark reading';
+
+  @override
+  String callerCheckInSubmit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mark reading for $count people',
+      one: 'Mark reading for 1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String callerCheckInDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reading marked for $count people',
+      one: 'Reading marked for 1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get callerCheckInFailed =>
+      'Could not mark today\'s Reading. Try again.';
+
+  @override
+  String get groupMembersCallerCheckInTitle => 'Caller check-in';
+
+  @override
+  String get groupMembersCallerCheckInSubtitle =>
+      'Let your Group\'s caller mark today\'s Reading for you after the call. You can undo it anytime.';
+
+  @override
+  String get groupMembersCallerCheckInFailed =>
+      'Could not update caller check-in. Try again.';
+
+  @override
+  String get settingsCatchUpReminders => 'Catch-up reminders';
+
+  @override
   String get settingsPrivacySection => 'Privacy & support';
 
   @override

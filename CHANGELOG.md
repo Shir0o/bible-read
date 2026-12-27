@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.48.0](https://github.com/Shir0o/bible-read/compare/v1.47.0...v1.48.0) (2026-12-27)
+
+
+### Features
+
+* **experiments:** add remote switches for experiments (closes [#1161](https://github.com/Shir0o/bible-read/issues/1161)) ([#1178](https://github.com/Shir0o/bible-read/issues/1178)) ([7e4a235](https://github.com/Shir0o/bible-read/commit/7e4a235936f37c3233d78db12a9e10df87697c93))
+
+## [1.47.0](https://github.com/Shir0o/bible-read/compare/v1.46.2...v1.47.0) (2026-12-27)
+
+
+### Features
+
+* **groups:** caller check-in for call attendees ([#1176](https://github.com/Shir0o/bible-read/issues/1176)) ([bb91b60](https://github.com/Shir0o/bible-read/commit/bb91b60a92f30d09b2afd6d49f50ba2b2e629baa))
+
+## [1.46.2](https://github.com/Shir0o/bible-read/compare/v1.46.1...v1.46.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **groups:** move callSchedule to member-only private document (closes [#1170](https://github.com/Shir0o/bible-read/issues/1170)) ([#1174](https://github.com/Shir0o/bible-read/issues/1174)) ([7f1890b](https://github.com/Shir0o/bible-read/commit/7f1890b65a1aca3bea6c1eb0bb765ae5f8815d91))
+
 ## [1.46.1](https://github.com/Shir0o/bible-read/compare/v1.46.0...v1.46.1) (2026-12-27)
 
 

@@ -56,6 +56,19 @@ describe('groups/{groupId} document', () => {
     );
   });
 
+  it('denies creating a group that carries a callSchedule', async () => {
+    const dave = await asUser('dave');
+    await assertFails(
+      dave.doc('groups/g-dave-schedule').set({
+        ownerUid: 'dave',
+        isPublic: false,
+        callSchedule: {
+          '3': { time: '19:00', callerUid: 'dave' },
+        },
+      }),
+    );
+  });
+
   it('lets the owner update, and denies other members', async () => {
     const owner = await asUser('owner');
     const alice = await asUser('alice');
@@ -152,6 +165,26 @@ describe('groups/{groupId}/members', () => {
   it('denies member deletes by non-admins', async () => {
     const alice = await asUser('alice');
     await assertFails(alice.doc(`groups/${PRIVATE_GROUP}/members/admin-user`).delete());
+  });
+
+  it('lets a member set their own caller check-in agreement', async () => {
+    const alice = await asUser('alice');
+    const path = `groups/${PRIVATE_GROUP}/members/alice`;
+    await assertSucceeds(alice.doc(path).update({ callerCheckIn: true }));
+    await assertFails(alice.doc(path).update({ callerCheckIn: 'yes' }));
+  });
+
+  it('denies owners and admins changing another member\'s caller check-in agreement', async () => {
+    const owner = await asUser('owner');
+    const admin = await asUser('admin-user');
+    const alice = await asUser('alice');
+    const path = `groups/${PRIVATE_GROUP}/members/alice`;
+    await assertSucceeds(alice.doc(path).update({ callerCheckIn: true }));
+    await assertFails(owner.doc(path).update({ callerCheckIn: false }));
+    await assertFails(admin.doc(path).update({ callerCheckIn: false }));
+    await assertSucceeds(alice.doc(path).update({ callerCheckIn: false }));
+    await assertFails(owner.doc(path).update({ callerCheckIn: true }));
+    await assertFails(admin.doc(path).update({ callerCheckIn: true }));
   });
 });
 
@@ -410,30 +443,154 @@ describe('groups/{groupId}/callerActivity', () => {
     await assertFails(alice.doc(OPEN_EVENT).delete());
   });
 
-  it('lets the owner or an admin save the Group call schedule, not a member', async () => {
+  it('denies writing a callSchedule onto the root group document', async () => {
     const owner = await asUser('owner');
     const admin = await asUser('admin-user');
     const alice = await asUser('alice');
     const schedule = {
       '3': { time: '19:00', callerUid: 'alice' },
     };
-    await assertSucceeds(
-      owner.doc(`groups/${CALL_GROUP}`).update({
-        callSchedule: schedule,
-        callRemindersEnabled: true,
-      }),
+    await assertFails(
+      owner.doc(`groups/${CALL_GROUP}`).update({ callSchedule: schedule }),
     );
-    await assertSucceeds(
+    await assertFails(
       admin.doc(`groups/${CALL_GROUP}`).update({
         callSchedule: schedule,
         callRemindersEnabled: true,
       }),
     );
+    await assertSucceeds(
+      owner.doc(`groups/${CALL_GROUP}`).update({ callRemindersEnabled: true }),
+    );
     await assertFails(
-      alice.doc(`groups/${CALL_GROUP}`).update({
-        callSchedule: schedule,
-        callRemindersEnabled: true,
+      alice.doc(`groups/${CALL_GROUP}`).update({ callSchedule: schedule }),
+    );
+  });
+});
+
+describe('groups/{groupId}/private/callSchedule and legacy root callSchedule', () => {
+  const GROUP = 'g-call-schedule';
+  const NO_LEGACY = 'g-call-nolegacy';
+  const LEGACY = 'g-legacy-call';
+  const roster = {
+    '3': { time: '19:00', callerUid: 'alice' },
+  };
+
+  before(async () => {
+    await seedGroup(GROUP, 'owner', false);
+    await seed(`groups/${GROUP}/members/alice`, { uid: 'alice', role: 'member' });
+    await seed(`groups/${GROUP}/members/admin-user`, {
+      uid: 'admin-user',
+      role: 'admin',
+    });
+    await seedGroup(NO_LEGACY, 'owner', false);
+    await seed(`groups/${NO_LEGACY}/members/alice`, {
+      uid: 'alice',
+      role: 'member',
+    });
+    await seedGroup(LEGACY, 'owner', true);
+    await seed(`groups/${LEGACY}/members/alice`, {
+      uid: 'alice',
+      role: 'member',
+    });
+  });
+
+  it('lets owners and admins write the roster and members read it', async () => {
+    const owner = await asUser('owner');
+    const admin = await asUser('admin-user');
+    const alice = await asUser('alice');
+    const bob = await asUser('bob');
+    const path = `groups/${GROUP}/private/callSchedule`;
+
+    await assertSucceeds(owner.doc(path).set(roster));
+    await assertSucceeds(alice.doc(path).get());
+    await assertSucceeds(
+      admin.doc(path).set({ '4': { time: '20:00', callerUid: 'admin-user' } }),
+    );
+    await assertFails(bob.doc(path).get());
+    await assertFails(bob.doc(path).set(roster));
+    await assertFails(alice.doc(path).set(roster));
+  });
+
+  it('rejects malformed rosters and malformed slots', async () => {
+    const owner = await asUser('owner');
+    const path = `groups/${GROUP}/private/callSchedule`;
+
+    await assertFails(owner.doc(path).set({ '8': { time: '19:00', callerUid: 'a' } }));
+    await assertFails(
+      owner.doc(path).set({ '3': { time: '25:00', callerUid: 'a' } }),
+    );
+    await assertFails(
+      owner.doc(path).set({ '3': { time: '19:00', callerUid: '' } }),
+    );
+    await assertFails(
+      owner.doc(path).set({
+        '3': { time: '19:00', callerUid: 'a', extra: true },
       }),
     );
+    await assertFails(
+      owner.doc(path).set({
+        '3': { time: '19:00', callerUid: 'a' },
+        extra: true,
+      }),
+    );
+  });
+
+  it('denies a plain member creating a roster without a legacy root value', async () => {
+    const alice = await asUser('alice');
+    await assertFails(
+      alice.doc(`groups/${NO_LEGACY}/private/callSchedule`).set(roster),
+    );
+  });
+
+  it('denies non-members reading a group document carrying a legacy root callSchedule', async () => {
+    await seed(`groups/${LEGACY}`, { callSchedule: roster });
+    const bob = await asUser('bob');
+    const alice = await asUser('alice');
+    const owner = await asUser('owner');
+
+    await assertFails(bob.doc(`groups/${LEGACY}`).get());
+    await assertSucceeds(alice.doc(`groups/${LEGACY}`).get());
+    await assertSucceeds(owner.doc(`groups/${LEGACY}`).get());
+  });
+
+  it('lets a member migrate the legacy root roster in one atomic batch', async () => {
+    await seed(`groups/${LEGACY}`, {
+      ownerUid: 'owner',
+      isPublic: true,
+      name: LEGACY,
+      callSchedule: roster,
+    });
+    const alice = await asUser('alice');
+    const batch = alice.batch();
+    batch.set(alice.doc(`groups/${LEGACY}/private/callSchedule`), roster);
+    batch.set(alice.doc(`groups/${LEGACY}`), {
+      ownerUid: 'owner',
+      isPublic: true,
+      name: LEGACY,
+    });
+    await assertSucceeds(batch.commit());
+
+    const bob = await asUser('bob');
+    await assertSucceeds(bob.doc(`groups/${LEGACY}`).get());
+    await assertFails(bob.doc(`groups/${LEGACY}/private/callSchedule`).get());
+  });
+
+  it('denies a member copying a value that differs from the legacy root roster', async () => {
+    const OTHER = 'g-legacy-call-other';
+    await seedGroup(OTHER, 'owner', true);
+    await seed(`groups/${OTHER}/members/alice`, { uid: 'alice', role: 'member' });
+    await seed(`groups/${OTHER}`, { callSchedule: roster });
+    const alice = await asUser('alice');
+    const batch = alice.batch();
+    batch.set(alice.doc(`groups/${OTHER}/private/callSchedule`), {
+      '4': { time: '20:00', callerUid: 'alice' },
+    });
+    batch.set(alice.doc(`groups/${OTHER}`), {
+      ownerUid: 'owner',
+      isPublic: true,
+      name: OTHER,
+    });
+    await assertFails(batch.commit());
   });
 });

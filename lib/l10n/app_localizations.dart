@@ -4140,6 +4140,72 @@ abstract class AppLocalizations {
   /// **'Reading: {reading}\nOpen Bible Read: {link}'**
   String callerCalendarDetails(String reading, String link);
 
+  /// Heading above the caller's attendance picker on the Today caller card.
+  ///
+  /// In en, this message translates to:
+  /// **'Who was on the call?'**
+  String get callerCheckInTitle;
+
+  /// Explanation under the attendance picker heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark today\'s Reading for people who agreed to caller check-in. They can undo it.'**
+  String get callerCheckInSubtitle;
+
+  /// Shown on a member who has already marked today's Reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Already marked'**
+  String get callerCheckInMarked;
+
+  /// Label on the caller check-in button before anyone is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark reading'**
+  String get callerCheckInAction;
+
+  /// Button that marks today's Reading for everyone selected on the caller card.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Mark reading for 1 person} other{Mark reading for {count} people}}'**
+  String callerCheckInSubmit(int count);
+
+  /// Confirmation after the caller marks attendees' Reading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Reading marked for 1 person} other{Reading marked for {count} people}}'**
+  String callerCheckInDone(int count);
+
+  /// SnackBar shown when caller check-in fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mark today\'s Reading. Try again.'**
+  String get callerCheckInFailed;
+
+  /// Title of the member-facing switch agreeing to be marked by the Group's caller.
+  ///
+  /// In en, this message translates to:
+  /// **'Caller check-in'**
+  String get groupMembersCallerCheckInTitle;
+
+  /// Explanation of the member-facing caller check-in agreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Let your Group\'s caller mark today\'s Reading for you after the call. You can undo it anytime.'**
+  String get groupMembersCallerCheckInSubtitle;
+
+  /// SnackBar shown when saving the caller check-in agreement fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update caller check-in. Try again.'**
+  String get groupMembersCallerCheckInFailed;
+
+  /// Switch for a private next-morning invitation to catch up when a Group Reading was left unmarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch-up reminders'**
+  String get settingsCatchUpReminders;
+
   /// Settings section title.
   ///
   /// In en, this message translates to:

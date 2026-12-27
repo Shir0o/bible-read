@@ -49,6 +49,15 @@ function reminderBody(chapters, language) {
   return text.callerBody(text.reference(reading));
 }
 
+function shiftDateKey(dateKey, deltaDays) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  date.setUTCDate(date.getUTCDate() + deltaDays);
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${date.getUTCFullYear()}-${month}-${day}`;
+}
+
 async function runCallerReminders({
   db,
   now,
@@ -67,10 +76,14 @@ async function runCallerReminders({
   for (const doc of groupsSnap.docs) {
     const groupId = doc.id;
     const data = doc.data() || {};
-    const schedule = data.callSchedule;
+    const groupRef = doc.ref || db.collection('groups').doc(groupId);
+    const privateSnap = await groupRef
+      .collection('private')
+      .doc('callSchedule')
+      .get();
+    const schedule = privateSnap.exists ? privateSnap.data() : data.callSchedule;
     if (!schedule || typeof schedule !== 'object') continue;
     stats.groups += 1;
-    const groupRef = doc.ref || db.collection('groups').doc(groupId);
 
     for (const [weekdayKey, slot] of Object.entries(schedule)) {
       const callerUid = slot && typeof slot === 'object' ? slot.callerUid : null;
@@ -145,4 +158,5 @@ module.exports = {
   runCallerReminders,
   calendarParts,
   reminderBody,
+  shiftDateKey,
 };

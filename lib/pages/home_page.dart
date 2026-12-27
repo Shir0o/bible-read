@@ -1101,7 +1101,7 @@ class _HomePageState extends State<HomePage>
     final today = widget.dateProvider();
     final cards = <Widget>[];
     for (final reading in _readingsSnapshot.groupReadings) {
-      final slot = reading.group.callSchedule.slotForDate(today);
+      final slot = reading.callSchedule.slotForDate(today);
       if (slot == null || slot.callerUid != uid) continue;
       cards.add(
         CallerTodayCard(

@@ -83,6 +83,9 @@ const MESSAGES = {
     callerBody: (reading) =>
       `Today's reading: ${reading}. Tap for the text to share.`,
     callerBodyNoReading: 'Tap for the text to share for today’s call.',
+    catchUpTitle: 'A gentle invitation',
+    catchUpBody:
+      "Yesterday's reading is still waiting whenever you're ready to catch up.",
     reference: (text) => text,
   },
   es: {
@@ -96,6 +99,9 @@ const MESSAGES = {
       `Lectura de hoy: ${reading}. Toca para ver el texto que puedes compartir.`,
     callerBodyNoReading:
       'Toca para ver el texto que puedes compartir para la llamada de hoy.',
+    catchUpTitle: 'Una invitación amable',
+    catchUpBody:
+      'La lectura de ayer sigue aquí para cuando quieras ponerte al día.',
     reference: (text) => text.replace(ENGLISH_BOOK, (book) => SPANISH_BOOKS[book]),
   },
 };
