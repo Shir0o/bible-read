@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.2](https://github.com/Shir0o/bible-read/compare/v1.46.1...v1.46.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **groups:** move callSchedule to member-only private document (closes [#1170](https://github.com/Shir0o/bible-read/issues/1170)) ([#1174](https://github.com/Shir0o/bible-read/issues/1174)) ([7f1890b](https://github.com/Shir0o/bible-read/commit/7f1890b65a1aca3bea6c1eb0bb765ae5f8815d91))
+
 ## [1.46.1](https://github.com/Shir0o/bible-read/compare/v1.46.0...v1.46.1) (2026-12-27)
 
 
