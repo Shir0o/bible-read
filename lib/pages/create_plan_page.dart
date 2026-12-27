@@ -602,15 +602,15 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   String _generateDescription() {
     switch (_selectedType) {
       case PlanType.sequential:
-        return 'Read the Bible sequentially from Genesis to Revelation.';
+        return context.l10n.createPlanDescriptionSequential;
       case PlanType.portions:
-        return 'Read portions of the Old and New Testaments daily.';
+        return context.l10n.createPlanDescriptionPortions;
       case PlanType.threeOldOneNew:
-        return 'A balanced schedule: 3 OT chapters (6 days/week) and 1 NT chapter (5 days/week).';
+        return context.l10n.createPlanDescriptionThreeOldOneNew;
       case PlanType.otOnly:
-        return 'Complete the Old Testament.';
+        return context.l10n.createPlanDescriptionOldTestament;
       case PlanType.ntOnly:
-        return 'Complete the New Testament.';
+        return context.l10n.createPlanDescriptionNewTestament;
     }
   }
 

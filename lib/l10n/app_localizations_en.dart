@@ -2391,7 +2391,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signupClearName => 'Clear name';
 
   @override
-  String get signupTermsPrefix => 'By creating an account, you agree to our ';
+  String get signupTermsPrefix =>
+      'By continuing, you confirm you\'re 13 or older and agree to our ';
 
   @override
   String get signupTermsOfService => 'Terms of Service';
@@ -2858,4 +2859,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupStreakStart => 'Show up together to start a streak';
+
+  @override
+  String get noticeAtCollectionTitle => 'Notice at Collection: ';
+
+  @override
+  String get noticeAtCollectionBody =>
+      'We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. ';
+
+  @override
+  String get createPlanDescriptionSequential =>
+      'Read the Bible sequentially from Genesis to Revelation.';
+
+  @override
+  String get createPlanDescriptionPortions =>
+      'Read portions of the Old and New Testaments daily.';
+
+  @override
+  String get createPlanDescriptionThreeOldOneNew =>
+      'A balanced schedule: 3 OT chapters (6 days/week) and 1 NT chapter (5 days/week).';
+
+  @override
+  String get createPlanDescriptionOldTestament => 'Complete the Old Testament.';
+
+  @override
+  String get createPlanDescriptionNewTestament => 'Complete the New Testament.';
 }

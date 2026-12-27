@@ -602,9 +602,9 @@
   "signupSubtitle": "Únete a un grupo para empezar a leer juntos.",
   "signupFullName": "Nombre completo",
   "signupClearName": "Borrar nombre",
-  "signupTermsPrefix": "Al crear una cuenta, aceptas nuestros ",
+  "signupTermsPrefix": "Al continuar, confirmas que tienes 13 años o más y aceptas nuestros ",
   "signupTermsOfService": "Términos del servicio",
-  "signupTermsAnd": " y la ",
+  "signupTermsAnd": " y ",
   "signupPrivacyPolicy": "Política de privacidad",
   "signupTermsSuffix": ".",
   "signupCreateAccount": "Crear cuenta",
@@ -721,5 +721,12 @@
   "communityFeedFinishedWholeBibleMe": "Terminaste toda la Biblia",
   "groupStreakLabel": "Racha del grupo",
   "groupStreakDays": "{count, plural, =1{1 día juntos} other{{count} días juntos}}",
-  "groupStreakStart": "Regístrense juntos para empezar una racha"
+  "groupStreakStart": "Regístrense juntos para empezar una racha",
+  "noticeAtCollectionTitle": "Aviso en el momento de la recopilación: ",
+  "noticeAtCollectionBody": "Recopilamos tu actividad de lectura y datos de diagnóstico para que la app funcione. Si inicias sesión con Google, Apple o correo electrónico, también recibimos tu nombre, tu correo y tu foto de perfil. No vendemos tu información personal. ",
+  "createPlanDescriptionSequential": "Lee la Biblia en orden, de Génesis a Apocalipsis.",
+  "createPlanDescriptionPortions": "Lee cada día porciones del Antiguo y del Nuevo Testamento.",
+  "createPlanDescriptionThreeOldOneNew": "Un calendario equilibrado: 3 capítulos del AT (6 días por semana) y 1 capítulo del NT (5 días por semana).",
+  "createPlanDescriptionOldTestament": "Completa el Antiguo Testamento.",
+  "createPlanDescriptionNewTestament": "Completa el Nuevo Testamento."
 }

@@ -2469,13 +2469,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signupClearName => 'Borrar nombre';
 
   @override
-  String get signupTermsPrefix => 'Al crear una cuenta, aceptas nuestros ';
+  String get signupTermsPrefix =>
+      'Al continuar, confirmas que tienes 13 años o más y aceptas nuestros ';
 
   @override
   String get signupTermsOfService => 'Términos del servicio';
 
   @override
-  String get signupTermsAnd => ' y la ';
+  String get signupTermsAnd => ' y ';
 
   @override
   String get signupPrivacyPolicy => 'Política de privacidad';
@@ -2937,4 +2938,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get groupStreakStart => 'Regístrense juntos para empezar una racha';
+
+  @override
+  String get noticeAtCollectionTitle =>
+      'Aviso en el momento de la recopilación: ';
+
+  @override
+  String get noticeAtCollectionBody =>
+      'Recopilamos tu actividad de lectura y datos de diagnóstico para que la app funcione. Si inicias sesión con Google, Apple o correo electrónico, también recibimos tu nombre, tu correo y tu foto de perfil. No vendemos tu información personal. ';
+
+  @override
+  String get createPlanDescriptionSequential =>
+      'Lee la Biblia en orden, de Génesis a Apocalipsis.';
+
+  @override
+  String get createPlanDescriptionPortions =>
+      'Lee cada día porciones del Antiguo y del Nuevo Testamento.';
+
+  @override
+  String get createPlanDescriptionThreeOldOneNew =>
+      'Un calendario equilibrado: 3 capítulos del AT (6 días por semana) y 1 capítulo del NT (5 días por semana).';
+
+  @override
+  String get createPlanDescriptionOldTestament =>
+      'Completa el Antiguo Testamento.';
+
+  @override
+  String get createPlanDescriptionNewTestament =>
+      'Completa el Nuevo Testamento.';
 }

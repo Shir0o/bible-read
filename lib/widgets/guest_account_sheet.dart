@@ -18,6 +18,7 @@ import '../theme/app_theme.dart';
 import 'animated_page_route.dart';
 import 'app_bottom_sheet.dart';
 import 'auth/apple_sign_in_button.dart';
+import 'legal_consent_line.dart';
 
 /// Displays the Sanctuary Liturgy modal sheet prompting guest readers to sign in
 /// or link an account when accessing social surfaces.
@@ -223,7 +224,9 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
               height: 1.45,
             ),
           ),
-          const SizedBox(height: AppSpacing.gap24),
+          const SizedBox(height: AppSpacing.gap16),
+          const LegalConsentLine(),
+          const SizedBox(height: AppSpacing.gap16),
           if (widget.appleSignInService.isSupported) ...[
             AppleSignInButton(
               service: widget.appleSignInService,

@@ -3021,9 +3021,9 @@
   "@signupClearName": {
     "description": "Tooltip to clear the name field."
   },
-  "signupTermsPrefix": "By creating an account, you agree to our ",
+  "signupTermsPrefix": "By continuing, you confirm you're 13 or older and agree to our ",
   "@signupTermsPrefix": {
-    "description": "Start of the terms sentence, before the Terms of Service link (keep the trailing space)."
+    "description": "Start of the age confirmation and terms sentence shown beside sign-in and sign-up buttons, before the Terms of Service link (keep the trailing space)."
   },
   "signupTermsOfService": "Terms of Service",
   "@signupTermsOfService": {
@@ -3568,5 +3568,33 @@
   "groupStreakStart": "Show up together to start a streak",
   "@groupStreakStart": {
     "description": "Gentle Group Streak copy when there is no current streak yet."
+  },
+  "noticeAtCollectionTitle": "Notice at Collection: ",
+  "@noticeAtCollectionTitle": {
+    "description": "Bold heading of the California Notice at Collection (keep the trailing space)."
+  },
+  "noticeAtCollectionBody": "We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. ",
+  "@noticeAtCollectionBody": {
+    "description": "Body of the Notice at Collection, before the legal links (keep the trailing space)."
+  },
+  "createPlanDescriptionSequential": "Read the Bible sequentially from Genesis to Revelation.",
+  "@createPlanDescriptionSequential": {
+    "description": "Saved description of an in-order plan."
+  },
+  "createPlanDescriptionPortions": "Read portions of the Old and New Testaments daily.",
+  "@createPlanDescriptionPortions": {
+    "description": "Saved description of a balanced plan."
+  },
+  "createPlanDescriptionThreeOldOneNew": "A balanced schedule: 3 OT chapters (6 days/week) and 1 NT chapter (5 days/week).",
+  "@createPlanDescriptionThreeOldOneNew": {
+    "description": "Saved description of a three Old, one New plan."
+  },
+  "createPlanDescriptionOldTestament": "Complete the Old Testament.",
+  "@createPlanDescriptionOldTestament": {
+    "description": "Saved description of an Old Testament plan."
+  },
+  "createPlanDescriptionNewTestament": "Complete the New Testament.",
+  "@createPlanDescriptionNewTestament": {
+    "description": "Saved description of a New Testament plan."
   }
 }

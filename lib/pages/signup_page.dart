@@ -14,13 +14,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../legal_links.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter/gestures.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/auth/auth_background.dart';
+import '../widgets/legal_consent_line.dart';
 
 class SignupPage extends StatefulWidget {
   final FirebaseAuth auth;
@@ -55,25 +53,11 @@ class _SignupPageState extends State<SignupPage> {
   bool _loading = false;
   bool _isGoogleSigningIn = false;
 
-  late TapGestureRecognizer _termsRecognizer;
-  late TapGestureRecognizer _privacyRecognizer;
-
-  @override
-  void initState() {
-    super.initState();
-    _termsRecognizer = TapGestureRecognizer()
-      ..onTap = () => _launchUrl(LegalLinks.terms);
-    _privacyRecognizer = TapGestureRecognizer()
-      ..onTap = () => _launchUrl(LegalLinks.privacy);
-  }
-
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
-    _termsRecognizer.dispose();
-    _privacyRecognizer.dispose();
     super.dispose();
   }
 
@@ -117,11 +101,6 @@ class _SignupPageState extends State<SignupPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.signupFormFailed)),
     );
-  }
-
-  Future<void> _launchUrl(String url) async {
-    final uri = Uri.parse(url);
-    await launchUrl(uri);
   }
 
   Future<void> _submit() async {
@@ -438,43 +417,12 @@ class _SignupPageState extends State<SignupPage> {
                       ),
                     ),
 
-                    // Terms
+                    // Age confirmation and terms
                     const SizedBox(height: AppSpacing.gap8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.gap4),
-                      // Text.rich (not RichText) so the line follows the
-                      // system text size.
-                      child: Text.rich(
-                        TextSpan(
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: context.l10n.signupTermsPrefix,
-                            ),
-                            TextSpan(
-                              text: context.l10n.signupTermsOfService,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: colorScheme.primary,
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: _termsRecognizer,
-                            ),
-                            TextSpan(text: context.l10n.signupTermsAnd),
-                            TextSpan(
-                              text: context.l10n.signupPrivacyPolicy,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: colorScheme.primary,
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: _privacyRecognizer,
-                            ),
-                            TextSpan(text: context.l10n.signupTermsSuffix),
-                          ],
-                        ),
-                      ),
+                    const Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: AppSpacing.gap4),
+                      child: LegalConsentLine(textAlign: TextAlign.start),
                     ),
 
                     const SizedBox(height: AppSpacing.gap32),

@@ -3707,10 +3707,10 @@ abstract class AppLocalizations {
   /// **'Clear name'**
   String get signupClearName;
 
-  /// Start of the terms sentence, before the Terms of Service link (keep the trailing space).
+  /// Start of the age confirmation and terms sentence shown beside sign-in and sign-up buttons, before the Terms of Service link (keep the trailing space).
   ///
   /// In en, this message translates to:
-  /// **'By creating an account, you agree to our '**
+  /// **'By continuing, you confirm you\'re 13 or older and agree to our '**
   String get signupTermsPrefix;
 
   /// Terms of Service link.
@@ -4427,6 +4427,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show up together to start a streak'**
   String get groupStreakStart;
+
+  /// Bold heading of the California Notice at Collection (keep the trailing space).
+  ///
+  /// In en, this message translates to:
+  /// **'Notice at Collection: '**
+  String get noticeAtCollectionTitle;
+
+  /// Body of the Notice at Collection, before the legal links (keep the trailing space).
+  ///
+  /// In en, this message translates to:
+  /// **'We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. '**
+  String get noticeAtCollectionBody;
+
+  /// Saved description of an in-order plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Bible sequentially from Genesis to Revelation.'**
+  String get createPlanDescriptionSequential;
+
+  /// Saved description of a balanced plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Read portions of the Old and New Testaments daily.'**
+  String get createPlanDescriptionPortions;
+
+  /// Saved description of a three Old, one New plan.
+  ///
+  /// In en, this message translates to:
+  /// **'A balanced schedule: 3 OT chapters (6 days/week) and 1 NT chapter (5 days/week).'**
+  String get createPlanDescriptionThreeOldOneNew;
+
+  /// Saved description of an Old Testament plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the Old Testament.'**
+  String get createPlanDescriptionOldTestament;
+
+  /// Saved description of a New Testament plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the New Testament.'**
+  String get createPlanDescriptionNewTestament;
 }
 
 class _AppLocalizationsDelegate
