@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.49.0](https://github.com/Shir0o/bible-read/compare/v1.48.0...v1.49.0) (2026-12-27)
+
+
+### Features
+
+* **experiments:** measure weekly usage baseline (closes [#1160](https://github.com/Shir0o/bible-read/issues/1160)) ([#1182](https://github.com/Shir0o/bible-read/issues/1182)) ([32aadc3](https://github.com/Shir0o/bible-read/commit/32aadc394e28796ac1cd4374274239cabbf63cf8))
+
 ## [1.48.0](https://github.com/Shir0o/bible-read/compare/v1.47.0...v1.48.0) (2026-12-27)
 
 
