@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.0](https://github.com/Shir0o/bible-read/compare/v1.45.0...v1.46.0) (2026-12-27)
+
+
+### Features
+
+* **groups:** add group streak to Circle tab (closes [#1164](https://github.com/Shir0o/bible-read/issues/1164)) ([#1168](https://github.com/Shir0o/bible-read/issues/1168)) ([e3ec2b7](https://github.com/Shir0o/bible-read/commit/e3ec2b712ee2c71a9859d04f2b126447c5d47498))
+
 ## [1.45.0](https://github.com/Shir0o/bible-read/compare/v1.44.10...v1.45.0) (2026-12-27)
 
 
