@@ -1,0 +1,363 @@
+/// The real app with made-up data, for looking at web pages without Firebase.
+/// Never shipped. `tool/web_screenshot.js` builds it and takes screenshots; to
+/// click through it yourself:
+///
+///     flutter run -d chrome -t tool/web_preview.dart
+///
+/// The URL picks the scenario:
+///   ?as=member  Sam Rivera, two readings behind, in the group Morning Light
+///   ?as=caller  the same, and Sam leads today's group call
+///   ?as=new     signed in, with no plan and no group yet
+///   ?as=guest   reading without an account
+///   ?as=out     signed out
+///   &read=1     today is already read
+///   &lang=es    in Spanish
+/// Changes last until the page is reloaded. Anything that needs a Cloud
+/// Function, such as sending a nudge, fails here.
+library;
+
+import 'package:bible_read/main.dart';
+import 'package:bible_read/models/group_call_schedule.dart';
+import 'package:bible_read/models/group_plan_config.dart';
+import 'package:bible_read/models/group_schedule.dart';
+import 'package:bible_read/models/lap_coverage.dart';
+import 'package:bible_read/models/read_through.dart';
+import 'package:bible_read/models/reading_plan.dart';
+import 'package:bible_read/models/reading_plan_progress.dart';
+import 'package:bible_read/models/schedule_mode.dart';
+import 'package:bible_read/pages/join_by_code_page.dart';
+import 'package:bible_read/services/catch_up_engine.dart';
+import 'package:bible_read/services/group_service.dart';
+import 'package:bible_read/services/locale_service.dart';
+import 'package:bible_read/services/reference_parser.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:mocktail/mocktail.dart' show Fake;
+
+const _sam = 'sam';
+const _groupId = 'morning-light';
+const _circle = {
+  _sam: 'Sam Rivera',
+  'elias': 'Elias',
+  'naomi': 'Naomi',
+  'ruth': 'Ruth',
+  'lydia': 'Lydia',
+};
+
+/// The mock's default photo is a picture on someone else's server.
+// ignore: must_be_immutable
+class _User extends MockUser {
+  _User({super.uid, super.isAnonymous, super.displayName, super.email});
+
+  @override
+  String? get photoURL => null;
+}
+
+class _NoMessaging extends Fake implements FirebaseMessaging {}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  WidgetsApp.debugAllowBannerOverride = false;
+  final query = Uri.base.queryParameters;
+  final scenario = query['as'] ?? 'member';
+  if (query['lang'] case final lang?) {
+    await LocaleService.set(Locale(lang));
+  }
+
+  final guest = scenario == 'guest';
+  final auth = MockFirebaseAuth(
+    signedIn: scenario != 'out',
+    mockUser: _User(
+      uid: _sam,
+      isAnonymous: guest,
+      displayName: guest ? null : _circle[_sam],
+      email: guest ? null : 'sam@example.com',
+    ),
+  );
+  final firestore = FakeFirebaseFirestore();
+  await _Seeder(firestore, readToday: query['read'] == '1').seed(scenario);
+
+  useWebUrls();
+  SemanticsBinding.instance.ensureSemantics();
+  // Invite links, wired as in main.dart: /f/?as=member#c=K7M4QD
+  incomingLinkHandler = IncomingLinkHandler(
+    auth: auth,
+    pageBuilder: (code) => JoinByCodePage(
+      initialCode: code,
+      groupService: GroupService(firestore: firestore),
+      auth: auth,
+    ),
+  );
+  final url = Uri.base;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    auth.authStateChanges().listen((user) {
+      if (user != null) incomingLinkHandler.onSignedIn();
+    });
+    incomingLinkHandler.handleUri(url);
+  });
+  runApp(
+    MyApp(
+      appCheckFailed: false,
+      firestore: firestore,
+      auth: auth,
+      messaging: _NoMessaging(),
+    ),
+  );
+}
+
+class _Seeder {
+  _Seeder(this.db, {required this.readToday});
+
+  final FirebaseFirestore db;
+  final bool readToday;
+  final DateTime today = DateUtils.dateOnly(DateTime.now());
+
+  DocumentReference<Map<String, dynamic>> get _user =>
+      db.collection('users').doc(_sam);
+  DocumentReference<Map<String, dynamic>> get _group =>
+      db.collection('groups').doc(_groupId);
+
+  Future<void> seed(String scenario) async {
+    if (scenario == 'out') return;
+    if (readToday) await _markRead(today);
+    if (scenario == 'guest') return _seedPlan();
+    await _user.set({'displayName': _circle[_sam]});
+    await _user.collection('settings').doc('general').set({
+      'syncPromptAnswered': true,
+      'autoMarkPlanRead': true,
+      'pinnedReadingId': 'plan:bible-in-a-year',
+    });
+    if (scenario == 'new') return;
+    await _seedPlan();
+    await _seedDaysRead();
+    await _seedLibrary();
+    await _seedGroup();
+    if (scenario == 'caller') {
+      await _group.collection('private').doc('callSchedule').set({
+        '${today.weekday}': const CallerSlot(
+          time: TimeOfDay(hour: 7, minute: 30),
+          callerUid: _sam,
+        ).toMap(),
+      });
+    }
+  }
+
+  /// Four Old Testament chapters and one New every weekday. Today is reading
+  /// 214 of 260 and the two before it are missed.
+  Future<void> _seedPlan() async {
+    const todayIndex = 213;
+    List<String> chapters(Iterable<String> books) => [
+          for (final book in books)
+            for (var c = 1; c <= ReferenceParser.chapterCount(book)!; c++)
+              '$book $c',
+        ];
+    final old = chapters(ReferenceParser.allBooks.take(39));
+    final newer = chapters(ReferenceParser.allBooks.skip(39));
+
+    final dates = _readingDays(before: todayIndex, after: 46);
+    final start = dates.first;
+    final plan = ReadingPlan(
+      id: 'bible-in-a-year',
+      title: 'Bible in a Year',
+      description: 'Four Old Testament chapters and one New, every weekday',
+      durationDays: dates.length,
+      tags: const [],
+      schedule: [
+        for (final (i, date) in dates.indexed)
+          ReadingPlanDay(
+            day: _daysBetween(start, date) + 1,
+            readings: [...old.skip(i * 4).take(4), newer[i]],
+          ),
+      ],
+    );
+    await db.collection('custom_plans').doc(plan.id).set({
+      ...plan.toJson(),
+      'userId': _sam,
+    });
+    final progress = UserPlanProgress(
+      planId: plan.id,
+      userId: _sam,
+      startDate: start,
+      completedDays: [
+        for (final day in plan.schedule.take(todayIndex - 2)) day.day,
+      ],
+    );
+    await _user
+        .collection('plan_progress')
+        .doc(plan.id)
+        .set(progress.toFirestore());
+  }
+
+  /// A 23-day streak up to yesterday.
+  Future<void> _seedDaysRead() async {
+    for (var i = 1; i <= 23; i++) {
+      await _markRead(_shift(-i));
+    }
+  }
+
+  Future<void> _markRead(DateTime day) =>
+      _user.collection('reading').doc(CatchUpEngine.dateId(day)).set({
+        'read': true,
+        'timestamp': Timestamp.fromDate(day.add(const Duration(hours: 7))),
+      });
+
+  /// Once through the whole Bible and a second time through the New
+  /// Testament, now up to Ezekiel and Hebrews.
+  Future<void> _seedLibrary() async {
+    var coverage = LapCoverage.empty;
+    final books = ReferenceParser.allBooks;
+    coverage = coverage.plus({
+      for (final book in [
+        ...books.take(26),
+        ...books.skip(39).take(18),
+      ])
+        book: {
+          for (var c = 1; c <= ReferenceParser.chapterCount(book)!; c++) c,
+        },
+    });
+    await _user
+        .collection('read_through_state')
+        .doc('current')
+        .set(coverage.toMap());
+
+    Future<void> finished(String id, ReadThroughScope scope, int daysAgo) =>
+        _user.collection('read_throughs').doc(id).set({
+          ...ReadThrough(
+            id: id,
+            scope: scope,
+            completedAt: _shift(-daysAgo),
+            source: ReadThroughSource.backfilled,
+            celebrated: true,
+            pairedOtId: scope == ReadThroughScope.wholeBible ? 'ot1' : null,
+            pairedNtId: scope == ReadThroughScope.wholeBible ? 'nt1' : null,
+          ).toFirestore(),
+        });
+    await finished('ot1', ReadThroughScope.oldTestament, 420);
+    await finished('nt1', ReadThroughScope.newTestament, 420);
+    await finished('whole1', ReadThroughScope.wholeBible, 420);
+    await finished('nt2', ReadThroughScope.newTestament, 90);
+  }
+
+  /// Morning Light reads a chapter of Luke every weekday; today is Luke 14.
+  Future<void> _seedGroup() async {
+    final dates = _readingDays(before: 13, after: 10);
+    await _group.set({
+      'name': 'Morning Light',
+      'ownerUid': 'elias',
+      'memberCount': _circle.length,
+      'isPublic': false,
+      'planConfig': GroupPlanDraft(
+        books: const ['Luke'],
+        startRef: 'Luke 1',
+        mode: ScheduleMode.chaptersPerDay,
+        chaptersPerDay: 1,
+        startDate: dates.first,
+        endDate: dates.last,
+        weekdays: const [1, 2, 3, 4, 5],
+        bookBoundary: false,
+        dayOverrides: const {},
+      ).toFirestore(),
+    });
+    await _group.collection('private').doc('code').set({'code': 'K7M4QD'});
+    await db.collection('joinCodes').doc('K7M4QD').set({'groupId': _groupId});
+    for (final MapEntry(key: uid, value: name) in _circle.entries) {
+      await _group.collection('members').doc(uid).set({
+        'uid': uid,
+        'name': name,
+        'role': uid == 'elias' ? 'owner' : 'member',
+        'joinedAt': Timestamp.fromDate(dates.first),
+        'callerCheckIn': uid == 'naomi' || uid == 'ruth',
+      });
+    }
+
+    for (final (i, date) in dates.indexed) {
+      final dateId = CatchUpEngine.dateId(date);
+      final reading = GroupSchedule(date: date, chapters: ['Luke ${i + 1}']);
+      await _group
+          .collection('schedule')
+          .doc(dateId)
+          .set(reading.toFirestore());
+      if (date.isAfter(today)) continue;
+      final isToday = date == today;
+      for (final uid in _circle.keys) {
+        // Today only some have read; Lydia read just the first few days.
+        if (isToday && !['elias', 'naomi', 'ruth'].contains(uid)) continue;
+        if (uid == 'lydia' && i > 3) continue;
+        final entry = _group
+            .collection('progress')
+            .doc(dateId)
+            .collection('entries')
+            .doc(uid);
+        await entry.set({
+          'uid': uid,
+          'groupId': _groupId,
+          'dateId': dateId,
+          'count': 1,
+          'done': true,
+        });
+        await entry.collection('items').doc('0').set({'done': true});
+      }
+    }
+
+    // The feed: who showed up, over the last twelve days.
+    for (var i = 0; i < 12; i++) {
+      final day = _shift(-i);
+      for (final (n, uid) in ['elias', 'naomi', 'ruth'].indexed) {
+        if (uid == 'ruth' && i.isOdd) continue;
+        final entry = _group
+            .collection('read_log')
+            .doc(CatchUpEngine.dateId(day))
+            .collection('entries')
+            .doc(uid);
+        await entry.set({
+          'uid': uid,
+          'groupId': _groupId,
+          'dateId': CatchUpEngine.dateId(day),
+          'name': _circle[uid],
+          'timestamp':
+              Timestamp.fromDate(day.add(Duration(hours: 6, minutes: 12 * n))),
+          if (uid == 'naomi' && i == 1)
+            'milestone': {
+              'scope': ReadThroughScope.newTestament.id,
+              'lapNumber': 1,
+            },
+        });
+        if (n == 0) {
+          await entry.collection('likes').doc('ruth').set({
+            'uid': 'ruth',
+            'name': 'Ruth',
+            'timestamp': Timestamp.fromDate(day),
+          });
+        }
+      }
+    }
+  }
+
+  DateTime _shift(int days) =>
+      DateTime(today.year, today.month, today.day + days);
+
+  static int _daysBetween(DateTime a, DateTime b) =>
+      DateTime.utc(b.year, b.month, b.day)
+          .difference(DateTime.utc(a.year, a.month, a.day))
+          .inDays;
+
+  /// Weekdays around today: [before] of them, today, then [after] more. Today
+  /// is always one, so the sample looks the same at the weekend.
+  List<DateTime> _readingDays({required int before, required int after}) {
+    List<DateTime> walk(int count, int step) {
+      final days = <DateTime>[];
+      for (var offset = step; days.length < count; offset += step) {
+        final day = _shift(offset);
+        if (day.weekday <= DateTime.friday) days.add(day);
+      }
+      return days;
+    }
+
+    return [...walk(before, -1).reversed, today, ...walk(after, 1)];
+  }
+}
