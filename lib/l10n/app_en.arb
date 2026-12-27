@@ -3182,6 +3182,139 @@
   "@settingsNudges": {
     "description": "Switch for notifications when someone nudges you."
   },
+  "settingsCallerReminders": "Caller reminders",
+  "@settingsCallerReminders": {
+    "description": "Switch for morning reminders when the reader is the day's caller."
+  },
+  "editGroupCallSchedule": "Caller reminders",
+  "@editGroupCallSchedule": {
+    "description": "Group settings tile opening the weekday caller roster."
+  },
+  "editGroupCallScheduleDetail": "Set a caller and time for each weekday",
+  "@editGroupCallScheduleDetail": {
+    "description": "Subtitle for the caller roster tile in Group settings."
+  },
+  "callScheduleTitle": "Caller reminders",
+  "@callScheduleTitle": {
+    "description": "Title of the weekday caller roster page."
+  },
+  "callScheduleIntro": "Choose a caller and call time for each weekday. That caller gets a morning reminder and a ready-to-share message on their day.",
+  "@callScheduleIntro": {
+    "description": "Explanation at the top of the weekday caller roster page."
+  },
+  "callScheduleWeekdayMonday": "Monday",
+  "callScheduleWeekdayTuesday": "Tuesday",
+  "callScheduleWeekdayWednesday": "Wednesday",
+  "callScheduleWeekdayThursday": "Thursday",
+  "callScheduleWeekdayFriday": "Friday",
+  "callScheduleWeekdaySaturday": "Saturday",
+  "callScheduleWeekdaySunday": "Sunday",
+  "callScheduleCallerLabel": "Caller",
+  "@callScheduleCallerLabel": {
+    "description": "Label for the member picker on a weekday row."
+  },
+  "callScheduleNoCaller": "No caller",
+  "@callScheduleNoCaller": {
+    "description": "Picker option for a weekday with no assigned caller."
+  },
+  "callScheduleTimeLabel": "Call time",
+  "@callScheduleTimeLabel": {
+    "description": "Label for the time picker on a weekday row."
+  },
+  "callScheduleSave": "Save schedule",
+  "@callScheduleSave": {
+    "description": "Save button on the caller roster page."
+  },
+  "callScheduleSaved": "Caller schedule saved",
+  "@callScheduleSaved": {
+    "description": "Confirmation after saving the caller roster."
+  },
+  "callScheduleSaveFailed": "Failed to save caller schedule",
+  "@callScheduleSaveFailed": {
+    "description": "Error shown when saving the caller roster fails."
+  },
+  "callScheduleMembersLoadFailed": "Failed to load group members",
+  "@callScheduleMembersLoadFailed": {
+    "description": "Error shown when the member list cannot be read."
+  },
+  "callerCardTitle": "You're the caller today",
+  "@callerCardTitle": {
+    "description": "Title of the Home card shown to today's caller."
+  },
+  "callerCardSubtitle": "{group} · {time}",
+  "@callerCardSubtitle": {
+    "description": "Group name and call time under the caller card title.",
+    "placeholders": {
+      "group": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "callerCardMessageLabel": "Message to share",
+  "@callerCardMessageLabel": {
+    "description": "Label above the editable share message on the caller card."
+  },
+  "callerNoReadingToday": "No reading scheduled today",
+  "@callerNoReadingToday": {
+    "description": "Shown on the caller card when today has no scheduled reading."
+  },
+  "callerShareMessage": "Today {group} is reading {reading}. Our call is at {time}. Open Bible Read: {link}",
+  "@callerShareMessage": {
+    "description": "Default share message for the day's caller.",
+    "placeholders": {
+      "group": {"type": "String"},
+      "reading": {"type": "String"},
+      "time": {"type": "String"},
+      "link": {"type": "String"}
+    }
+  },
+  "callerShareMessageNoReading": "{group}'s call is at {time}. Open Bible Read: {link}",
+  "@callerShareMessageNoReading": {
+    "description": "Default share message when today has no scheduled reading.",
+    "placeholders": {
+      "group": {"type": "String"},
+      "time": {"type": "String"},
+      "link": {"type": "String"}
+    }
+  },
+  "callerCardCopy": "Copy text",
+  "@callerCardCopy": {
+    "description": "Button that copies the caller's message."
+  },
+  "callerCardShare": "Share",
+  "@callerCardShare": {
+    "description": "Button that opens the share sheet with the caller's message."
+  },
+  "callerCardCalendar": "Add to calendar",
+  "@callerCardCalendar": {
+    "description": "Button that offers a calendar link for the caller's day."
+  },
+  "callerCardCopied": "Text copied",
+  "@callerCardCopied": {
+    "description": "Confirmation after copying the caller's message."
+  },
+  "callerCardShareFailed": "Could not open sharing",
+  "@callerCardShareFailed": {
+    "description": "Error shown when the share sheet cannot open."
+  },
+  "callerCardCalendarFailed": "Could not open calendar",
+  "@callerCardCalendarFailed": {
+    "description": "Error shown when the calendar link cannot open."
+  },
+  "callerCalendarTitle": "{group} Bible reading call",
+  "@callerCalendarTitle": {
+    "description": "Title of the calendar event for the caller's day.",
+    "placeholders": {
+      "group": {"type": "String"}
+    }
+  },
+  "callerCalendarDetails": "Reading: {reading}\nOpen Bible Read: {link}",
+  "@callerCalendarDetails": {
+    "description": "Description of the calendar event for the caller's day.",
+    "placeholders": {
+      "reading": {"type": "String"},
+      "link": {"type": "String"}
+    }
+  },
   "settingsPrivacySection": "Privacy & support",
   "@settingsPrivacySection": {
     "description": "Settings section title."

@@ -2514,6 +2514,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsNudges => 'Nudges';
 
   @override
+  String get settingsCallerReminders => 'Caller reminders';
+
+  @override
+  String get editGroupCallSchedule => 'Caller reminders';
+
+  @override
+  String get editGroupCallScheduleDetail =>
+      'Set a caller and time for each weekday';
+
+  @override
+  String get callScheduleTitle => 'Caller reminders';
+
+  @override
+  String get callScheduleIntro =>
+      'Choose a caller and call time for each weekday. That caller gets a morning reminder and a ready-to-share message on their day.';
+
+  @override
+  String get callScheduleWeekdayMonday => 'Monday';
+
+  @override
+  String get callScheduleWeekdayTuesday => 'Tuesday';
+
+  @override
+  String get callScheduleWeekdayWednesday => 'Wednesday';
+
+  @override
+  String get callScheduleWeekdayThursday => 'Thursday';
+
+  @override
+  String get callScheduleWeekdayFriday => 'Friday';
+
+  @override
+  String get callScheduleWeekdaySaturday => 'Saturday';
+
+  @override
+  String get callScheduleWeekdaySunday => 'Sunday';
+
+  @override
+  String get callScheduleCallerLabel => 'Caller';
+
+  @override
+  String get callScheduleNoCaller => 'No caller';
+
+  @override
+  String get callScheduleTimeLabel => 'Call time';
+
+  @override
+  String get callScheduleSave => 'Save schedule';
+
+  @override
+  String get callScheduleSaved => 'Caller schedule saved';
+
+  @override
+  String get callScheduleSaveFailed => 'Failed to save caller schedule';
+
+  @override
+  String get callScheduleMembersLoadFailed => 'Failed to load group members';
+
+  @override
+  String get callerCardTitle => 'You\'re the caller today';
+
+  @override
+  String callerCardSubtitle(String group, String time) {
+    return '$group · $time';
+  }
+
+  @override
+  String get callerCardMessageLabel => 'Message to share';
+
+  @override
+  String get callerNoReadingToday => 'No reading scheduled today';
+
+  @override
+  String callerShareMessage(
+      String group, String reading, String time, String link) {
+    return 'Today $group is reading $reading. Our call is at $time. Open Bible Read: $link';
+  }
+
+  @override
+  String callerShareMessageNoReading(String group, String time, String link) {
+    return '$group\'s call is at $time. Open Bible Read: $link';
+  }
+
+  @override
+  String get callerCardCopy => 'Copy text';
+
+  @override
+  String get callerCardShare => 'Share';
+
+  @override
+  String get callerCardCalendar => 'Add to calendar';
+
+  @override
+  String get callerCardCopied => 'Text copied';
+
+  @override
+  String get callerCardShareFailed => 'Could not open sharing';
+
+  @override
+  String get callerCardCalendarFailed => 'Could not open calendar';
+
+  @override
+  String callerCalendarTitle(String group) {
+    return '$group Bible reading call';
+  }
+
+  @override
+  String callerCalendarDetails(String reading, String link) {
+    return 'Reading: $reading\nOpen Bible Read: $link';
+  }
+
+  @override
   String get settingsPrivacySection => 'Privacy & support';
 
   @override

@@ -319,3 +319,121 @@ describe('groups/{groupId}/progressSummary', () => {
     );
   });
 });
+
+describe('groups/{groupId}/callerActivity', () => {
+  const CALL_GROUP = 'g-call';
+  const OPEN_EVENT = `groups/${CALL_GROUP}/callerActivity/2026-03-04_alice_open`;
+
+  before(async () => {
+    await seedGroup(CALL_GROUP, 'owner', false);
+    await seed(`groups/${CALL_GROUP}/members/alice`, { uid: 'alice', role: 'member' });
+    await seed(`groups/${CALL_GROUP}/members/admin-user`, { uid: 'admin-user', role: 'admin' });
+  });
+
+  it('lets a member record their own open and share events', async () => {
+    const alice = await asUser('alice');
+    await assertSucceeds(
+      alice.doc(OPEN_EVENT).set({
+        uid: 'alice',
+        type: 'open',
+        date: '2026-03-04',
+        createdAt: new Date(),
+      }),
+    );
+    await assertSucceeds(
+      alice.doc(`groups/${CALL_GROUP}/callerActivity/share-1`).set({
+        uid: 'alice',
+        type: 'share',
+        date: '2026-03-04',
+        createdAt: new Date(),
+      }),
+    );
+    await assertSucceeds(
+      alice.doc(`groups/${CALL_GROUP}/callerActivity/copy-1`).set({
+        uid: 'alice',
+        type: 'copy',
+        date: '2026-03-04',
+        createdAt: new Date(),
+      }),
+    );
+  });
+
+  it('denies spoofed, malformed, and outsider events', async () => {
+    const alice = await asUser('alice');
+    const carol = await asUser('carol');
+    await assertFails(
+      alice.doc(`groups/${CALL_GROUP}/callerActivity/2026-03-04_owner_open`).set({
+        uid: 'owner',
+        type: 'open',
+        date: '2026-03-04',
+      }),
+    );
+    await assertFails(
+      alice.doc(`groups/${CALL_GROUP}/callerActivity/bad-type`).set({
+        uid: 'alice',
+        type: 'other',
+        date: '2026-03-04',
+      }),
+    );
+    await assertFails(
+      alice.doc(`groups/${CALL_GROUP}/callerActivity/extra-field`).set({
+        uid: 'alice',
+        type: 'share',
+        date: '2026-03-04',
+        email: 'alice@example.com',
+      }),
+    );
+    await assertFails(
+      carol.doc(`groups/${CALL_GROUP}/callerActivity/carol-event`).set({
+        uid: 'carol',
+        type: 'share',
+        date: '2026-03-04',
+      }),
+    );
+  });
+
+  it('lets only the owner or an admin read activity, and denies deletes', async () => {
+    const alice = await asUser('alice');
+    const owner = await asUser('owner');
+    const admin = await asUser('admin-user');
+    const carol = await asUser('carol');
+
+    await seed(OPEN_EVENT, {
+      uid: 'alice',
+      type: 'open',
+      date: '2026-03-04',
+    });
+    await assertSucceeds(owner.doc(OPEN_EVENT).get());
+    await assertSucceeds(admin.doc(OPEN_EVENT).get());
+    await assertFails(alice.doc(OPEN_EVENT).get());
+    await assertFails(carol.doc(OPEN_EVENT).get());
+    await assertFails(alice.doc(OPEN_EVENT).delete());
+  });
+
+  it('lets the owner or an admin save the Group call schedule, not a member', async () => {
+    const owner = await asUser('owner');
+    const admin = await asUser('admin-user');
+    const alice = await asUser('alice');
+    const schedule = {
+      '3': { time: '19:00', callerUid: 'alice' },
+    };
+    await assertSucceeds(
+      owner.doc(`groups/${CALL_GROUP}`).update({
+        callSchedule: schedule,
+        callRemindersEnabled: true,
+      }),
+    );
+    await assertSucceeds(
+      admin.doc(`groups/${CALL_GROUP}`).update({
+        callSchedule: schedule,
+        callRemindersEnabled: true,
+      }),
+    );
+    await assertFails(
+      alice.doc(`groups/${CALL_GROUP}`).update({
+        callSchedule: schedule,
+        callRemindersEnabled: true,
+      }),
+    );
+  });
+});

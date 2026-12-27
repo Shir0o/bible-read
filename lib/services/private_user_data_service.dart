@@ -42,6 +42,17 @@ class PrivateUserDataService {
     }, SetOptions(merge: true));
   }
 
+  Future<void> saveTimeZone(String uid, String timeZone) async {
+    final normalized = timeZone.trim();
+    if (uid.isEmpty || normalized.isEmpty) return;
+    final now = Timestamp.now();
+    await _profileRef(uid).set({
+      'timeZone': normalized,
+      'timeZoneUpdatedAt': now,
+      'updatedAt': now,
+    }, SetOptions(merge: true));
+  }
+
   Future<void> clearFcmToken(String uid) async {
     if (uid.isEmpty) return;
     final now = Timestamp.now();

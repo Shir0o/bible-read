@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firebase_options.dart';
@@ -417,6 +418,12 @@ Future<void> _setupMessaging() async {
       final token = await messaging.getToken();
       if (token != null) {
         await privateData.saveFcmToken(user.uid, token);
+      }
+      try {
+        final tz = await FlutterTimezone.getLocalTimezone();
+        await privateData.saveTimeZone(user.uid, tz.identifier);
+      } catch (e, st) {
+        ErrorLogger.log(e, st);
       }
     }
   });

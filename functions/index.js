@@ -8,6 +8,8 @@
  */
 
 const { onCall } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { runCallerReminders } = require("./caller-reminders");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
@@ -332,7 +334,7 @@ exports.cleanupDeletedUser = functions.auth.user().onDelete(async (user) => {
     }
   }
 
-  for (const collectionId of ['entries', 'members', 'joinRequests', 'likes']) {
+  for (const collectionId of ['entries', 'members', 'joinRequests', 'likes', 'callerActivity']) {
     try {
       const snap = await db
         .collectionGroup(collectionId)
@@ -879,6 +881,23 @@ function remapProgress({ oldDays, newDays, completedByDate }) {
 
 // Create and deploy your first functions
 // https://firebase.google.com/docs/functions/get-started
+
+// Morning reminder for the day's caller: runs every 15 minutes and sends at
+// 8am in the caller's saved timezone, deduped per Group/caller/day.
+exports.sendCallerReminders = onSchedule(
+  { region: "us-central1", schedule: "every 15 minutes", timeZone: "UTC" },
+  async () => {
+    const stats = await runCallerReminders({
+      db: admin.firestore(),
+      now: new Date(),
+      sendNotification,
+      getFcmToken,
+      isNotificationEnabled,
+      logger: functions.logger,
+    });
+    functions.logger.info("sendCallerReminders finished", stats);
+  }
+);
 
 // exports.helloWorld = onRequest((request, response) => {
 //   logger.info("Hello logs!", {structuredData: true});

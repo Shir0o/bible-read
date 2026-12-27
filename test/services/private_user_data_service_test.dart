@@ -34,6 +34,14 @@ void main() {
     expect(user.exists, isFalse);
   });
 
+  test('saveTimeZone stores the IANA timezone in the private profile',
+      () async {
+    await service.saveTimeZone(uid, 'America/Los_Angeles');
+    final data = (await profile()).data();
+    expect(data?['timeZone'], 'America/Los_Angeles');
+    expect(data?['timeZoneUpdatedAt'], isA<Timestamp>());
+  });
+
   test('saveFcmToken and clearFcmToken manage the private token', () async {
     await service.saveFcmToken(uid, 'token-123');
     expect((await profile()).data()?['fcmToken'], 'token-123');
