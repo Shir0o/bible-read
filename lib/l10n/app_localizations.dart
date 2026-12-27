@@ -3335,10 +3335,10 @@ abstract class AppLocalizations {
   /// **'View Profile'**
   String get profileSummaryViewProfile;
 
-  /// Shown when Firebase App Check fails.
+  /// Shown when the server refuses an action because Firebase App Check could not verify the app.
   ///
   /// In en, this message translates to:
-  /// **'App verification failed. Please reinstall or check your device.'**
+  /// **'Bible Read couldn’t be verified, so this didn’t go through. Check your connection and try again.'**
   String get appCheckErrorMessage;
 
   /// Tooltip of the menu icon button.

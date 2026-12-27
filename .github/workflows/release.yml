@@ -2,7 +2,8 @@ name: Release
 
 # Triggered when release-please pushes a version tag (e.g. v1.25.0).
 # Builds a signed APK + AAB (each carrying the derived versionCode from
-# the tag), attaches both to the GitHub Release, and uploads the AAB
+# the tag), opens the signed build on an emulator, attaches both to the
+# GitHub Release, and uploads the AAB
 # to the Play Console internal testing track via fastlane supply.
 # Production promotion stays a manual Play Console click.
 on:
@@ -162,6 +163,16 @@ jobs:
           echo "aab=$AAB" >> "$GITHUB_OUTPUT"
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
           echo "Located AAB=$AAB and APK=$APK"
+
+      - name: Allow hardware acceleration for the emulator
+        run: sudo chmod 666 /dev/kvm
+
+      # Nothing below runs unless the signed build opens, so a build that can't
+      # get past launch is neither attached to the release nor sent to Play.
+      - name: Open the signed APK on an emulator
+        env:
+          APK: ${{ steps.locate.outputs.apk }}
+        run: scripts/android_launch_check.sh "$APK"
 
       - name: Check if release artifacts are already attached (idempotency)
         id: check-existing

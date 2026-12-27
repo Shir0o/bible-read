@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'app_check_service.dart';
+
 /// Signature for calling the `sendNudgeNotification` Cloud Function.
 typedef SendNudgeNotificationFn = Future<NudgeResult> Function({
   required String fromUid,
@@ -46,10 +48,12 @@ class NudgeService {
     final callable = FirebaseFunctions.instanceFor(
       region: 'us-central1',
     ).httpsCallable('sendNudgeNotification');
-    final result = await callable.call<Map<String, dynamic>>({
-      'toUid': toUid,
-      'fromName': fromName,
-    });
+    final result = await AppCheckService.instance.guard(
+      () => callable.call<Map<String, dynamic>>({
+        'toUid': toUid,
+        'fromName': fromName,
+      }),
+    );
     final data = result.data;
     if (data['alreadyRead'] == true) {
       return NudgeResult.alreadyRead;

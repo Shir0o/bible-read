@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'app_check_service.dart';
 import 'error_logger.dart';
 
 /// Result of a caller marking attendees' Reading for a Group's call day.
@@ -61,8 +62,9 @@ class CallCheckinService {
             ((data) async {
               final f = functions ??
                   FirebaseFunctions.instanceFor(region: 'us-central1');
-              final response =
-                  await f.httpsCallable('markCallAttendees').call(data);
+              final response = await AppCheckService.instance.guard(
+                () => f.httpsCallable('markCallAttendees').call(data),
+              );
               return response.data;
             });
 

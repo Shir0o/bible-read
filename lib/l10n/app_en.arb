@@ -2768,9 +2768,9 @@
   "@profileSummaryViewProfile": {
     "description": "Affordance."
   },
-  "appCheckErrorMessage": "App verification failed. Please reinstall or check your device.",
+  "appCheckErrorMessage": "Bible Read couldn’t be verified, so this didn’t go through. Check your connection and try again.",
   "@appCheckErrorMessage": {
-    "description": "Shown when Firebase App Check fails."
+    "description": "Shown when the server refuses an action because Firebase App Check could not verify the app."
   },
   "menuButtonTooltip": "Menu",
   "@menuButtonTooltip": {

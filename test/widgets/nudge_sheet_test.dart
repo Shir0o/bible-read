@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:bible_read/services/app_check_service.dart';
 import 'package:bible_read/services/nudge_service.dart';
 import 'package:bible_read/widgets/nudge_sheet.dart';
 
@@ -93,5 +94,32 @@ void main() {
 
     expect(find.textContaining('already nudged Mona'), findsOneWidget);
     expect(find.text('Nudge sent to Mona'), findsNothing);
+  });
+
+  testWidgets('a refused app check says so and can be sent again', (
+    tester,
+  ) async {
+    var sends = 0;
+    await tester.pumpWidget(
+      _host(
+        onSend: (m) async {
+          sends++;
+          if (sends == 1) throw const AppCheckRefusedException();
+          return NudgeResult.sent;
+        },
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send nudge'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('couldn’t be verified'), findsOneWidget);
+
+    await tester.tap(find.text('Send nudge'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nudge sent to Mona'), findsOneWidget);
   });
 }

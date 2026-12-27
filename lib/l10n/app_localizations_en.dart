@@ -2197,7 +2197,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appCheckErrorMessage =>
-      'App verification failed. Please reinstall or check your device.';
+      'Bible Read couldn’t be verified, so this didn’t go through. Check your connection and try again.';
 
   @override
   String get menuButtonTooltip => 'Menu';

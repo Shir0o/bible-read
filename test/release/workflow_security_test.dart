@@ -197,6 +197,16 @@ void main() {
     );
   });
 
+  test('the release opens the Android build before anything is published', () {
+    final release = allWorkflows.firstWhere((w) => w.name == 'release.yml');
+    final launch = release.text.indexOf('scripts/android_launch_check.sh');
+    final attach = release.text.indexOf('action-gh-release@');
+    final upload = release.text.indexOf('fastlane play_upload');
+    expect(launch, greaterThan(0));
+    expect(attach, greaterThan(launch));
+    expect(upload, greaterThan(launch));
+  });
+
   test('mounted credentials are removed by a step that runs even on failure',
       () {
     final release = allWorkflows.firstWhere((w) => w.name == 'release.yml');
