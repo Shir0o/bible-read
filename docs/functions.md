@@ -125,10 +125,21 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 ## Deployment
 
-Deploy Cloud Functions from the repository root or the `functions/` directory:
+Pushes to `main` that change `functions/**` deploy automatically through [`firebase-functions-deploy.yml`](../.github/workflows/firebase-functions-deploy.yml), which runs the tests first. It can also be run by hand from the Actions tab (`main` only). Manual fallback, from the repository root:
 
 ```
-firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge,functions:sendCallerReminders,functions:markCallAttendees,functions:sendCallCatchUps
+firebase deploy --only functions --project <id>
 ```
 
+The workflow never passes `--force`, so it fails if a live function no longer exists in the source. Check `firebase functions:list --project <id>`, then remove the old one with `firebase functions:delete <name> --region <region>`. It also fails after deploying if Artifact Registry has no cleanup policy; set one once with `firebase functions:artifacts:setpolicy`.
 
+### ADMIN_UID
+
+Set it as a GitHub Actions repository variable named `ADMIN_UID` (or a secret of the same name, to keep it out of the step log). The workflow writes it to `functions/.env`. Once a `.env` file is used, environment variables set on a live function but missing from that file are removed. Without the GitHub value, no file is written and live values are kept, but a newly created function gets none. For a manual deploy, put `ADMIN_UID=<uid>` in `functions/.env` (git-ignored).
+
+### Deploy service account
+
+The workflow signs in through Workload Identity Federation as the `GCP_SERVICE_ACCOUNT` repository variable. That account needs:
+
+* On the project: Cloud Functions Admin, Cloud Run Admin, Cloud Scheduler Admin, Service Usage Admin, Artifact Registry Reader and Firebase Viewer.
+* Service Account User on `<id>@appspot.gserviceaccount.com` (1st gen functions) and `<project-number>-compute@developer.gserviceaccount.com` (2nd gen functions).

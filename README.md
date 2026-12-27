@@ -86,13 +86,7 @@ works and how to clear stored images.
 
 ### Signup Notification Setup
 
-The Cloud Function `sendSignupNotification` sends a push notification to the user specified by `ADMIN_UID` whenever a new account is created. Set `ADMIN_UID` using Firebase Functions config before deploying:
-
-```bash
-firebase functions:config:set admin_uid="<your-admin-uid>"
-```
-
-Deploy the functions after setting the value so the admin receives signup alerts.
+The Cloud Function `sendSignupNotification` sends a push notification to the user specified by `ADMIN_UID` whenever a new account is created. It reads `ADMIN_UID` from the environment; see [Deployment](docs/functions.md#deployment) for how to set it.
 
 ## Customizing Colors
 
