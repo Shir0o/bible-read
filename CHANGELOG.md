@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.46.1](https://github.com/Shir0o/bible-read/compare/v1.46.0...v1.46.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **ios:** update SwiftPM lockfile for Firebase 13.3.0 ([#1171](https://github.com/Shir0o/bible-read/issues/1171)) ([1d55ee9](https://github.com/Shir0o/bible-read/commit/1d55ee9c9ba9aa135b47419f1585c59e12845f36))
+* **ui:** respect dark mode and raise contrast in check-in flow ([#1172](https://github.com/Shir0o/bible-read/issues/1172)) ([5bf47b3](https://github.com/Shir0o/bible-read/commit/5bf47b36a846072cafbdf7396c6840bd5242059d))
+
 ## [1.46.0](https://github.com/Shir0o/bible-read/compare/v1.45.0...v1.46.0) (2026-12-27)
 
 
