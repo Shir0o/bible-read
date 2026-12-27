@@ -61,7 +61,7 @@ void main() {
 
     // Start the app
     await tester.pumpWidget(
-      MyApp(appCheckFailed: false, firestore: firestore, auth: auth),
+      MyApp(firestore: firestore, auth: auth),
     );
     await tester.pumpAndSettle();
 
@@ -196,7 +196,7 @@ void main() {
     final auth = MockFirebaseAuth();
 
     await tester.pumpWidget(
-      MyApp(appCheckFailed: false, firestore: firestore, auth: auth),
+      MyApp(firestore: firestore, auth: auth),
     );
     await tester.pumpAndSettle();
 
@@ -224,7 +224,7 @@ void main() {
     final auth = MockFirebaseAuth(mockUser: guestUser, signedIn: true);
 
     await tester.pumpWidget(
-      MyApp(appCheckFailed: false, firestore: firestore, auth: auth),
+      MyApp(firestore: firestore, auth: auth),
     );
     await tester.pumpAndSettle();
 

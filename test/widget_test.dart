@@ -31,7 +31,7 @@ void main() {
 
   testWidgets('Main page loads', (WidgetTester tester) async {
     await mockNetworkImagesFor(() async {
-      await tester.pumpWidget(const MyApp(appCheckFailed: false));
+      await tester.pumpWidget(const MyApp());
       await tester.pumpAndSettle();
 
       // Verify that MainPage is shown.

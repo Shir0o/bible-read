@@ -537,36 +537,6 @@ void main() {
     expect(state.selectedIndex, 0); // Blocked by auth, stays at 0
   });
 
-  testWidgets('_onItemTapped exits without vibration when blocked', (
-    tester,
-  ) async {
-    final vibration = _RecordingVibrationService();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MainPage(
-          appCheckFailed: true,
-          firestore: FakeFirebaseFirestore(),
-          auth: MockFirebaseAuth(),
-          vibrationService: vibration,
-          messaging: FakeFirebaseMessaging(null),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    await tester.pump(const Duration(milliseconds: 500));
-
-    final state =
-        tester.state(find.byType(MainPage, skipOffstage: false)) as dynamic;
-    vibration.getIndex = () => state.selectedIndex;
-
-    state.onItemTapped(1);
-    await tester.pump();
-
-    expect(vibration.lightCount, 0);
-    expect(state.selectedIndex, 0); // Should remain 0 as navigation is blocked
-  });
-
   /*
   testWidgets('attemptSilentSignIn runs during initState', (tester) async {
     fakePlatform.user = GoogleSignInUserData(
@@ -702,63 +672,6 @@ void main() {
         .get();
     expect(privateDoc.data()?['fcmToken'], 'test_token');
   });
-  testWidgets('shows error page when appCheckFailed is true', (tester) async {
-    final auth = MockFirebaseAuth(
-      mockUser: MockUser(uid: 'u1'),
-      signedIn: true,
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MainPage(
-          auth: auth,
-          appCheckFailed: true,
-          vibrationService: _RecordingVibrationService(),
-        ),
-      ),
-    );
-
-    await tester.pump();
-
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.textContaining('App verification failed'), findsOneWidget);
-    expect(find.byType(ResponsiveScaffold), findsNothing);
-  });
-
-  testWidgets('ignores navigation when App Check fails', (tester) async {
-    final auth = MockFirebaseAuth(
-      mockUser: MockUser(uid: 'u1'),
-      signedIn: true,
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MainPage(
-          auth: auth,
-          appCheckFailed: true,
-          vibrationService: _RecordingVibrationService(),
-        ),
-      ),
-    );
-
-    await tester.pump();
-
-    await tester.pump(const Duration(milliseconds: 500));
-
-    // Verify the error page is shown.
-    expect(find.textContaining('App verification failed'), findsOneWidget);
-
-    // Record the state and attempt to select the Feed destination.
-    final state =
-        tester.state(find.byType(MainPage, skipOffstage: false)) as dynamic;
-    expect(state.selectedIndex, equals(0));
-    state.onItemTapped(1);
-    await tester.pump();
-
-    // Navigation should have no effect.
-    expect(find.textContaining('App verification failed'), findsOneWidget);
-    expect(state.selectedIndex, equals(0));
-  });
-
   testWidgets('signing out returns to profile and restricts navigation', (
     tester,
   ) async {

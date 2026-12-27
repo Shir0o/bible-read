@@ -7,6 +7,7 @@ import 'package:bible_read/l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import 'app_bottom_sheet.dart';
 
+import '../services/app_check_service.dart';
 import '../services/nudge_service.dart';
 import '../services/vibration_service.dart';
 
@@ -108,11 +109,13 @@ class _NudgeSheetState extends State<_NudgeSheet> {
         _sending = false;
         _sent = true;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = context.l10n.nudgeSendFailed;
+        _error = e is AppCheckRefusedException
+            ? context.l10n.appCheckErrorMessage
+            : context.l10n.nudgeSendFailed;
       });
     }
   }

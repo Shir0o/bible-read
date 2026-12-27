@@ -11,6 +11,7 @@ import '../models/group_call_schedule.dart';
 import '../models/circle_member.dart';
 import '../models/group_invite.dart';
 import '../models/group_member_role.dart';
+import 'app_check_service.dart';
 import 'circle_service.dart';
 import 'error_logger.dart';
 import 'group_collections.dart';
@@ -2556,16 +2557,18 @@ class GroupService {
     try {
       final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('remapGroupProgress');
-      await callable.call({
-        'groupId': groupId,
-        'days': [
-          for (final day in newDays)
-            {
-              'dateId': dateId(day.date),
-              'chapters': day.chapters,
-            },
-        ],
-      });
+      await AppCheckService.instance.guard(
+        () => callable.call({
+          'groupId': groupId,
+          'days': [
+            for (final day in newDays)
+              {
+                'dateId': dateId(day.date),
+                'chapters': day.chapters,
+              },
+          ],
+        }),
+      );
       return true;
     } catch (e, st) {
       await _safeLog(e, st);

@@ -16,6 +16,9 @@ avd="launch-check"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 export PATH="$sdk/cmdline-tools/latest/bin:$sdk/platform-tools:$sdk/emulator:$PATH"
 work="$(mktemp -d)"
+# avdmanager and the emulator disagree on the default folder on CI runners.
+export ANDROID_AVD_HOME="$work/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 emulator_pid=""
 
 cleanup() {
