@@ -36,10 +36,9 @@ class JoinCodeMatch {
 /// than a query. Older builds wrote the code on the group document; that
 /// legacy field is moved here the first time a member opens Share code.
 ///
-/// A code is a low-friction invite, not an authorisation token: it grants
-/// exactly what group membership grants. Redemption honours the group's own
-/// gate — public groups join directly, private groups create a join request
-/// for the owner to approve.
+/// Holding a group's current code is enough to join it, private groups
+/// included: joining sends the code and the security rules check it. A
+/// regenerated code stops working.
 class JoinCodeService {
   /// Firestore collection holding code → group lookups.
   static const String collection = 'joinCodes';
@@ -240,7 +239,8 @@ class JoinCodeService {
   }
 
   /// Resolves raw user input to the group it redeems to, or null when the
-  /// code is malformed, unknown, or its group no longer exists. Normalises
+  /// code is malformed, unknown, or its group is gone, deleted or archived —
+  /// which the security rules do not let anyone join by code. Normalises
   /// the input first: case, spaces and dashes are ignored.
   Future<JoinCodeMatch?> resolve(String raw, String viewerUid) async {
     final code = normalize(raw);
@@ -255,6 +255,8 @@ class JoinCodeService {
     final groupRef = firestore.collection(GroupCollections.groups).doc(groupId);
     final groupSnap = await groupRef.get();
     if (!groupSnap.exists) return null;
+    final group = Group.fromFirestore(groupSnap);
+    if (group.deletedAt != null || group.isArchived) return null;
 
     final memberSnap = await groupRef
         .collection(GroupCollections.members)
@@ -262,7 +264,7 @@ class JoinCodeService {
         .get();
     return JoinCodeMatch(
       code: code,
-      group: Group.fromFirestore(groupSnap),
+      group: group,
       isMember: memberSnap.exists,
     );
   }
