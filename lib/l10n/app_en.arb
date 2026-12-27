@@ -43,41 +43,13 @@
   "@scheduleItemTileDelete": {
     "description": "Tooltip for deleting a schedule day."
   },
-  "rebuildConfirmTitle": "Rebuild the schedule?",
+  "rebuildConfirmTitle": "Reschedule for everyone?",
   "@rebuildConfirmTitle": {
-    "description": "Title of the dialog confirming a group schedule rebuild."
+    "description": "Title of the dialog confirming a group Reschedule."
   },
-  "rebuildConfirmProgressKept": "Everything the group has already read stays marked — Jeremiah 3 will still be ticked wherever it lands.",
-  "@rebuildConfirmProgressKept": {
-    "description": "Reassurance in the rebuild dialog."
-  },
-  "rebuildConfirmCancel": "Cancel",
-  "@rebuildConfirmCancel": {
-    "description": "Cancel button."
-  },
-  "rebuildConfirmAccept": "Rebuild",
-  "@rebuildConfirmAccept": {
-    "description": "Confirm button that rebuilds the schedule."
-  },
-  "rebuildConfirmChapterOne": "chapter 1",
-  "@rebuildConfirmChapterOne": {
-    "description": "Where a plan starts when no start reference is set."
-  },
-  "rebuildConfirmLeadIn": "The plan will start at {start} and run {days} days.",
-  "@rebuildConfirmLeadIn": {
-    "description": "Rebuild dialog lead-in. start is a reading reference.",
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "rebuildConfirmLeadInFinishing": "The plan will start at {start} and run {days} days, finishing {finish}.",
+  "rebuildConfirmLeadInFinishing": "The plan picks up at {start}, with {days, plural, =1{1 reading day} other{{days} reading days}} left, finishing {finish}.",
   "@rebuildConfirmLeadInFinishing": {
-    "description": "Rebuild dialog lead-in with the finish date (e.g. Sep 1).",
+    "description": "Reschedule dialog lead-in. start is a reading reference, finish a short date.",
     "placeholders": {
       "start": {
         "type": "String"
@@ -90,7 +62,32 @@
       }
     }
   },
-  "rebuildConfirmOneBookLeaving": "{count} chapters of {book} leave the plan.",
+  "rebuildConfirmEveryone": "This changes the dates for everyone in the group.",
+  "@rebuildConfirmEveryone": {
+    "description": "Who a Reschedule affects."
+  },
+  "rebuildConfirmProgressKept": "Days you finished keep their marks, like {example}. Other chapters already read, including other members', may show as unread.",
+  "@rebuildConfirmProgressKept": {
+    "description": "Read marks when the owner's finished days keep their dates. example is a reading reference.",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "rebuildConfirmProgressAtRisk": "Chapters already read may show as unread after this change.",
+  "@rebuildConfirmProgressAtRisk": {
+    "description": "Read marks when finished days move or nothing is finished."
+  },
+  "rebuildConfirmCancel": "Cancel",
+  "@rebuildConfirmCancel": {
+    "description": "Cancel button."
+  },
+  "rebuildConfirmAccept": "Reschedule",
+  "@rebuildConfirmAccept": {
+    "description": "Confirm button that applies the Reschedule."
+  },
+  "rebuildConfirmOneBookLeaving": "{count, plural, =1{1 chapter of {book} leaves the plan.} other{{count} chapters of {book} leave the plan.}}",
   "@rebuildConfirmOneBookLeaving": {
     "description": "One book losing chapters from the plan.",
     "placeholders": {
@@ -123,15 +120,6 @@
       },
       "last": {
         "type": "String"
-      }
-    }
-  },
-  "rebuildConfirmChaptersLeaving": "{count, plural, =1{1 chapter the group had already read will no longer count.} other{{count} chapters the group had already read will no longer count.}}",
-  "@rebuildConfirmChaptersLeaving": {
-    "description": "Read chapters that no longer count after a rebuild.",
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },

@@ -137,17 +137,35 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get scheduleItemTileDelete;
 
-  /// Title of the dialog confirming a group schedule rebuild.
+  /// Title of the dialog confirming a group Reschedule.
   ///
   /// In en, this message translates to:
-  /// **'Rebuild the schedule?'**
+  /// **'Reschedule for everyone?'**
   String get rebuildConfirmTitle;
 
-  /// Reassurance in the rebuild dialog.
+  /// Reschedule dialog lead-in. start is a reading reference, finish a short date.
   ///
   /// In en, this message translates to:
-  /// **'Everything the group has already read stays marked — Jeremiah 3 will still be ticked wherever it lands.'**
-  String get rebuildConfirmProgressKept;
+  /// **'The plan picks up at {start}, with {days, plural, =1{1 reading day} other{{days} reading days}} left, finishing {finish}.'**
+  String rebuildConfirmLeadInFinishing(String start, int days, String finish);
+
+  /// Who a Reschedule affects.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes the dates for everyone in the group.'**
+  String get rebuildConfirmEveryone;
+
+  /// Read marks when the owner's finished days keep their dates. example is a reading reference.
+  ///
+  /// In en, this message translates to:
+  /// **'Days you finished keep their marks, like {example}. Other chapters already read, including other members\', may show as unread.'**
+  String rebuildConfirmProgressKept(String example);
+
+  /// Read marks when finished days move or nothing is finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters already read may show as unread after this change.'**
+  String get rebuildConfirmProgressAtRisk;
 
   /// Cancel button.
   ///
@@ -155,34 +173,16 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get rebuildConfirmCancel;
 
-  /// Confirm button that rebuilds the schedule.
+  /// Confirm button that applies the Reschedule.
   ///
   /// In en, this message translates to:
-  /// **'Rebuild'**
+  /// **'Reschedule'**
   String get rebuildConfirmAccept;
-
-  /// Where a plan starts when no start reference is set.
-  ///
-  /// In en, this message translates to:
-  /// **'chapter 1'**
-  String get rebuildConfirmChapterOne;
-
-  /// Rebuild dialog lead-in. start is a reading reference.
-  ///
-  /// In en, this message translates to:
-  /// **'The plan will start at {start} and run {days} days.'**
-  String rebuildConfirmLeadIn(String start, int days);
-
-  /// Rebuild dialog lead-in with the finish date (e.g. Sep 1).
-  ///
-  /// In en, this message translates to:
-  /// **'The plan will start at {start} and run {days} days, finishing {finish}.'**
-  String rebuildConfirmLeadInFinishing(String start, int days, String finish);
 
   /// One book losing chapters from the plan.
   ///
   /// In en, this message translates to:
-  /// **'{count} chapters of {book} leave the plan.'**
+  /// **'{count, plural, =1{1 chapter of {book} leaves the plan.} other{{count} chapters of {book} leave the plan.}}'**
   String rebuildConfirmOneBookLeaving(int count, String book);
 
   /// List item: chapters of one book leaving the plan.
@@ -196,12 +196,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{items} and {last} leave the plan.'**
   String rebuildConfirmBooksLeaving(String items, String last);
-
-  /// Read chapters that no longer count after a rebuild.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 chapter the group had already read will no longer count.} other{{count} chapters the group had already read will no longer count.}}'**
-  String rebuildConfirmChaptersLeaving(int count);
 
   /// Pace text when a plan has a single reading.
   ///

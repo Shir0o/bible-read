@@ -15,6 +15,7 @@ import '../services/plan_pace_service.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/plan_day_list.dart';
+import '../widgets/rebuild_confirm_dialog.dart';
 import '../widgets/schedule_preview.dart';
 import '../widgets/sub_header.dart';
 
@@ -804,7 +805,8 @@ Future<bool> adjustPersonalPace(
   }
 }
 
-/// Owner action: adjusts the Group schedule for every member.
+/// Owner action: adjusts the Group schedule for every member, once the owner
+/// confirms.
 Future<bool> adjustSharedPace(
   BuildContext context, {
   required FirebaseFirestore firestore,
@@ -869,6 +871,15 @@ Future<bool> adjustSharedPace(
           ),
         ),
     };
+
+    if (!context.mounted) return false;
+    final confirmed = await showRebuildConfirmDialog(
+      context: context,
+      oldDays: schedule,
+      newDays: adjusted,
+      completedDateIds: completedDateIds,
+    );
+    if (!confirmed) return false;
 
     final revision = await paceService.rescheduleGroup(
       uid: uid,

@@ -36,34 +36,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduleItemTileDelete => 'Delete';
 
   @override
-  String get rebuildConfirmTitle => 'Rebuild the schedule?';
+  String get rebuildConfirmTitle => 'Reschedule for everyone?';
 
   @override
-  String get rebuildConfirmProgressKept =>
-      'Everything the group has already read stays marked — Jeremiah 3 will still be ticked wherever it lands.';
+  String rebuildConfirmLeadInFinishing(String start, int days, String finish) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days reading days',
+      one: '1 reading day',
+    );
+    return 'The plan picks up at $start, with $_temp0 left, finishing $finish.';
+  }
+
+  @override
+  String get rebuildConfirmEveryone =>
+      'This changes the dates for everyone in the group.';
+
+  @override
+  String rebuildConfirmProgressKept(String example) {
+    return 'Days you finished keep their marks, like $example. Other chapters already read, including other members\', may show as unread.';
+  }
+
+  @override
+  String get rebuildConfirmProgressAtRisk =>
+      'Chapters already read may show as unread after this change.';
 
   @override
   String get rebuildConfirmCancel => 'Cancel';
 
   @override
-  String get rebuildConfirmAccept => 'Rebuild';
-
-  @override
-  String get rebuildConfirmChapterOne => 'chapter 1';
-
-  @override
-  String rebuildConfirmLeadIn(String start, int days) {
-    return 'The plan will start at $start and run $days days.';
-  }
-
-  @override
-  String rebuildConfirmLeadInFinishing(String start, int days, String finish) {
-    return 'The plan will start at $start and run $days days, finishing $finish.';
-  }
+  String get rebuildConfirmAccept => 'Reschedule';
 
   @override
   String rebuildConfirmOneBookLeaving(int count, String book) {
-    return '$count chapters of $book leave the plan.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters of $book leave the plan.',
+      one: '1 chapter of $book leaves the plan.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -74,17 +87,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String rebuildConfirmBooksLeaving(String items, String last) {
     return '$items and $last leave the plan.';
-  }
-
-  @override
-  String rebuildConfirmChaptersLeaving(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count chapters the group had already read will no longer count.',
-      one: '1 chapter the group had already read will no longer count.',
-    );
-    return '$_temp0';
   }
 
   @override
