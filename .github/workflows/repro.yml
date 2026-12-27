@@ -1,0 +1,19 @@
+name: Launch repro (temporary)
+on: push
+permissions:
+  contents: read
+jobs:
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: [v1.44.9, v1.48.0]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ matrix.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: gh release download "$TAG" --pattern '*.apk' --output app.apk && sudo chmod 666 /dev/kvm
+      - run: scripts/android_launch_check.sh app.apk
