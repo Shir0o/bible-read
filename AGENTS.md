@@ -79,7 +79,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 See full standards in [Shir0o/.github/docs/standards/legal-compliance.md](https://github.com/Shir0o/.github/blob/main/docs/standards/legal-compliance.md).
 
 Before introducing new features, enforce these gates:
-- **COPPA (Age Gating)**: If collecting personal info or public user sign-ups, require a neutral age check. Never collect PII from under-13 users without parental consent.
+- **COPPA (Age)**: The app is for a general audience, not directed at children. Do not ask for a birthday or age at sign-up. Every place an account can be created or signed in to (email, Google, Apple) must show, beside the button: "By continuing, you confirm you're 13 or older and agree to our Terms of Service and Privacy Policy." If we learn a user is under 13, delete their account and data. Revisit this if a feature is aimed at children, or to use app-store age signals where state law requires them.
 - **CIPA / Wiretapping (Session Replay)**: Do not add session recording/replay scripts (Clarity, FullStory, LogRocket) without explicit opt-in. Mask all input fields at the capture layer.
 - **CAN-SPAM (Emails)**: Every email template must include a valid physical postal address and a working 1-click unsubscribe/opt-out mechanism.
 - **California ARL (Subscriptions)**: Auto-renewal terms, recurring price, and cancel instructions must appear right next to the checkout/subscribe button.
