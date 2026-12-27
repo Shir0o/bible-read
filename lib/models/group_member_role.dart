@@ -17,12 +17,17 @@ class GroupMemberRole {
   /// Role within the group: `owner`, `admin`, or `member`.
   final String role;
 
+  /// Whether this member agreed to let the Group's caller mark their Reading
+  /// after a call. The member sets this on their own roster entry.
+  final bool callerCheckIn;
+
   /// Creates a [GroupMemberRole].
   const GroupMemberRole({
     required this.uid,
     required this.role,
     this.name,
     this.photoUrl,
+    this.callerCheckIn = false,
   });
 
   /// Reads a [GroupMemberRole] from a member document.
@@ -37,6 +42,7 @@ class GroupMemberRole {
       role: (data['role'] as String?) ?? 'member',
       name: (name != null && name.isNotEmpty) ? name : null,
       photoUrl: (photoUrl != null && photoUrl.isNotEmpty) ? photoUrl : null,
+      callerCheckIn: data['callerCheckIn'] == true,
     );
   }
 

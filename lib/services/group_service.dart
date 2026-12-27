@@ -1547,6 +1547,26 @@ class GroupService {
     });
   }
 
+  /// Sets whether [uid] agreed to let the Group's caller mark their Reading
+  /// after a call. The security rules allow only the member to change this.
+  Future<void> setCallerCheckIn({
+    required String groupId,
+    required String uid,
+    required bool enabled,
+  }) async {
+    try {
+      await firestore
+          .collection(GroupCollections.groups)
+          .doc(groupId)
+          .collection(GroupCollections.members)
+          .doc(uid)
+          .set({'callerCheckIn': enabled}, SetOptions(merge: true));
+    } catch (e, st) {
+      await _safeLog(e, st);
+      rethrow;
+    }
+  }
+
   /// Stream of pending invitations for [groupId], most recent first.
   Stream<List<GroupInvite>> pendingInvites(String groupId) {
     return firestore

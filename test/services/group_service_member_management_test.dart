@@ -60,6 +60,27 @@ void main() {
       expect(members.first.name, 'Olivia');
     });
 
+    test('setCallerCheckIn merge-writes the member agreement', () async {
+      await service.setCallerCheckIn(
+        groupId: 'g1',
+        uid: 'u2',
+        enabled: true,
+      );
+      final doc =
+          await groupRef.collection(GroupCollections.members).doc('u2').get();
+      expect(doc.data()?['callerCheckIn'], isTrue);
+      expect(doc.data()?['role'], 'member');
+
+      await service.setCallerCheckIn(
+        groupId: 'g1',
+        uid: 'u2',
+        enabled: false,
+      );
+      final cleared =
+          await groupRef.collection(GroupCollections.members).doc('u2').get();
+      expect(cleared.data()?['callerCheckIn'], isFalse);
+    });
+
     test('pendingInvites streams invites newest first', () async {
       await groupRef.collection(GroupCollections.invites).doc('a').set({
         'recipientUid': 'a',

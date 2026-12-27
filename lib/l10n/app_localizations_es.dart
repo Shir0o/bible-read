@@ -2709,6 +2709,59 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get callerCheckInTitle => '¿Quién estuvo en la llamada?';
+
+  @override
+  String get callerCheckInSubtitle =>
+      'Marca la lectura de hoy para quienes aceptaron el registro por el responsable. Pueden deshacerlo.';
+
+  @override
+  String get callerCheckInMarked => 'Ya marcada';
+
+  @override
+  String get callerCheckInAction => 'Marcar lectura';
+
+  @override
+  String callerCheckInSubmit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Marcar lectura para $count personas',
+      one: 'Marcar lectura para 1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String callerCheckInDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lectura marcada para $count personas',
+      one: 'Lectura marcada para 1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get callerCheckInFailed =>
+      'No se pudo marcar la lectura de hoy. Inténtalo de nuevo.';
+
+  @override
+  String get groupMembersCallerCheckInTitle => 'Registro por el responsable';
+
+  @override
+  String get groupMembersCallerCheckInSubtitle =>
+      'Deja que el responsable de tu grupo marque la lectura de hoy por ti después de la llamada. Puedes deshacerlo cuando quieras.';
+
+  @override
+  String get groupMembersCallerCheckInFailed =>
+      'No se pudo actualizar el registro por el responsable. Inténtalo de nuevo.';
+
+  @override
+  String get settingsCatchUpReminders => 'Recordatorios para ponerse al día';
+
+  @override
   String get settingsPrivacySection => 'Privacidad y ayuda';
 
   @override

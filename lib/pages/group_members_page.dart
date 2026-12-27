@@ -62,6 +62,7 @@ class GroupMembersPage extends StatefulWidget {
 
 class _GroupMembersPageState extends State<GroupMembersPage> {
   late final DateTime _date;
+  final Map<String, bool> _callerCheckInOverrides = {};
 
   @override
   void initState() {
@@ -70,6 +71,66 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
   }
 
   String? get _myUid => widget.auth.currentUser?.uid;
+
+  Future<void> _toggleCallerCheckIn(
+    String uid,
+    bool enabled,
+    bool previous,
+  ) async {
+    unawaited(widget.vibrationService.lightImpact());
+    setState(() => _callerCheckInOverrides[uid] = enabled);
+    try {
+      await widget.groupService.setCallerCheckIn(
+        groupId: widget.group.id,
+        uid: uid,
+        enabled: enabled,
+      );
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+      if (!mounted) return;
+      setState(() => _callerCheckInOverrides[uid] = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.groupMembersCallerCheckInFailed)),
+      );
+    }
+  }
+
+  Widget _buildCallerCheckInCard(List<GroupMemberRole> roster) {
+    final uid = _myUid;
+    if (uid == null) return const SizedBox.shrink();
+    final me = roster.where((m) => m.uid == uid).firstOrNull;
+    if (me == null) return const SizedBox.shrink();
+    final enabled = _callerCheckInOverrides[uid] ?? me.callerCheckIn;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Material(
+      color: colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.rInset),
+        side: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SwitchListTile(
+        key: const Key('group-members-caller-checkin'),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.gap12,
+          vertical: AppSpacing.gap4,
+        ),
+        title: Text(
+          context.l10n.groupMembersCallerCheckInTitle,
+          style: theme.textTheme.titleMedium,
+        ),
+        subtitle: Text(
+          context.l10n.groupMembersCallerCheckInSubtitle,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        value: enabled,
+        onChanged: (value) => _toggleCallerCheckIn(uid, value, enabled),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +193,8 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
           padding: const EdgeInsets.all(AppSpacing.gap16),
           children: [
             _buildRoster(roster, readByUid),
+            const SizedBox(height: AppSpacing.gap12),
+            _buildCallerCheckInCard(roster),
             const SizedBox(height: AppSpacing.gap12),
             _buildInviteRow(),
             const SizedBox(height: AppSpacing.gap20),

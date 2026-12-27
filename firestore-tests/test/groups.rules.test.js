@@ -166,6 +166,26 @@ describe('groups/{groupId}/members', () => {
     const alice = await asUser('alice');
     await assertFails(alice.doc(`groups/${PRIVATE_GROUP}/members/admin-user`).delete());
   });
+
+  it('lets a member set their own caller check-in agreement', async () => {
+    const alice = await asUser('alice');
+    const path = `groups/${PRIVATE_GROUP}/members/alice`;
+    await assertSucceeds(alice.doc(path).update({ callerCheckIn: true }));
+    await assertFails(alice.doc(path).update({ callerCheckIn: 'yes' }));
+  });
+
+  it('denies owners and admins changing another member\'s caller check-in agreement', async () => {
+    const owner = await asUser('owner');
+    const admin = await asUser('admin-user');
+    const alice = await asUser('alice');
+    const path = `groups/${PRIVATE_GROUP}/members/alice`;
+    await assertSucceeds(alice.doc(path).update({ callerCheckIn: true }));
+    await assertFails(owner.doc(path).update({ callerCheckIn: false }));
+    await assertFails(admin.doc(path).update({ callerCheckIn: false }));
+    await assertSucceeds(alice.doc(path).update({ callerCheckIn: false }));
+    await assertFails(owner.doc(path).update({ callerCheckIn: true }));
+    await assertFails(admin.doc(path).update({ callerCheckIn: true }));
+  });
 });
 
 describe('groups/{groupId}/invites', () => {

@@ -58,6 +58,14 @@ _Avoid_: Conversion, account upgrade, account migration
 A named set of readers reading a single shared schedule together, with an owner and members.
 _Avoid_: Team, cohort, and "circle" *as a name for a Group* — a Circle is a different thing (below)
 
+**Caller**:
+The member responsible for starting a Group's call on a given weekday, chosen in the Group's weekday caller roster.
+_Avoid_: Host
+
+**Call check-in**:
+The caller marking the day's Reading for the members who were on the call, in one step, after the call. Only members who agreed beforehand can be marked for themselves; they can undo it by unmarking their Reading.
+_Avoid_: Attendance, roll call
+
 **Circle**:
 Everyone a reader shares at least one Group with. A reader in two Groups appears in their Circle once.
 _Avoid_: Contact, follower
@@ -77,7 +85,7 @@ _Avoid_: Like, heart, encouragement (as a noun for the reaction)
 ### Read-throughs
 
 **Coverage**:
-The set of Bible chapters a reader has marked in the current Lap, unioned across group schedules and personal reading plans. Coverage is the signal a Read-Through is detected from. Each reader's coverage only ever changes through their own marking — a Group schedule is a shared assignment, never shared marking.
+The set of Bible chapters a reader has marked in the current Lap, unioned across group schedules and personal reading plans. Coverage is the signal a Read-Through is detected from. Each reader's coverage only ever changes through their own marking — a Group schedule is a shared assignment, never shared marking — or, for a member who agreed beforehand to Call check-in, through their Group's caller marking the day's Reading for them.
 _Avoid_: Progress (already overloaded with plan-day and group-member progress)
 
 **Scope**:

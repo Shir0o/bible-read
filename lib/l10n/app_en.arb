@@ -3315,6 +3315,56 @@
       "link": {"type": "String"}
     }
   },
+  "callerCheckInTitle": "Who was on the call?",
+  "@callerCheckInTitle": {
+    "description": "Heading above the caller's attendance picker on the Today caller card."
+  },
+  "callerCheckInSubtitle": "Mark today's Reading for people who agreed to caller check-in. They can undo it.",
+  "@callerCheckInSubtitle": {
+    "description": "Explanation under the attendance picker heading."
+  },
+  "callerCheckInMarked": "Already marked",
+  "@callerCheckInMarked": {
+    "description": "Shown on a member who has already marked today's Reading."
+  },
+  "callerCheckInAction": "Mark reading",
+  "@callerCheckInAction": {
+    "description": "Label on the caller check-in button before anyone is selected."
+  },
+  "callerCheckInSubmit": "{count, plural, =1{Mark reading for 1 person} other{Mark reading for {count} people}}",
+  "@callerCheckInSubmit": {
+    "description": "Button that marks today's Reading for everyone selected on the caller card.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "callerCheckInDone": "{count, plural, =1{Reading marked for 1 person} other{Reading marked for {count} people}}",
+  "@callerCheckInDone": {
+    "description": "Confirmation after the caller marks attendees' Reading.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "callerCheckInFailed": "Could not mark today's Reading. Try again.",
+  "@callerCheckInFailed": {
+    "description": "SnackBar shown when caller check-in fails."
+  },
+  "groupMembersCallerCheckInTitle": "Caller check-in",
+  "@groupMembersCallerCheckInTitle": {
+    "description": "Title of the member-facing switch agreeing to be marked by the Group's caller."
+  },
+  "groupMembersCallerCheckInSubtitle": "Let your Group's caller mark today's Reading for you after the call. You can undo it anytime.",
+  "@groupMembersCallerCheckInSubtitle": {
+    "description": "Explanation of the member-facing caller check-in agreement."
+  },
+  "groupMembersCallerCheckInFailed": "Could not update caller check-in. Try again.",
+  "@groupMembersCallerCheckInFailed": {
+    "description": "SnackBar shown when saving the caller check-in agreement fails."
+  },
+  "settingsCatchUpReminders": "Catch-up reminders",
+  "@settingsCatchUpReminders": {
+    "description": "Switch for a private next-morning invitation to catch up when a Group Reading was left unmarked."
+  },
   "settingsPrivacySection": "Privacy & support",
   "@settingsPrivacySection": {
     "description": "Settings section title."

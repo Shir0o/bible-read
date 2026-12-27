@@ -46,6 +46,15 @@ function reminderBody(chapters) {
   return `Today's reading: ${reading}. Tap for the text to share.`;
 }
 
+function shiftDateKey(dateKey, deltaDays) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  date.setUTCDate(date.getUTCDate() + deltaDays);
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${date.getUTCFullYear()}-${month}-${day}`;
+}
+
 async function runCallerReminders({
   db,
   now,
@@ -145,4 +154,5 @@ module.exports = {
   runCallerReminders,
   calendarParts,
   reminderBody,
+  shiftDateKey,
 };

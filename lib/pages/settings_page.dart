@@ -900,6 +900,21 @@ class SettingsPageState extends State<SettingsPage> {
                     onChanged: (v) =>
                         _toggleNotifPref(NotificationType.callerReminder, v),
                   ),
+                  Divider(
+                    height: 1,
+                    indent: AppSpacing.hPadding,
+                    endIndent: AppSpacing.hPadding,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.hPadding,
+                    ),
+                    title: Text(context.l10n.settingsCatchUpReminders),
+                    value: _notifPrefs[NotificationType.catchUpReminder],
+                    onChanged: (v) =>
+                        _toggleNotifPref(NotificationType.catchUpReminder, v),
+                  ),
                 ],
               ),
             ),
