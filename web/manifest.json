@@ -1,12 +1,13 @@
 {
-    "name": "bible_read",
-    "short_name": "bible_read",
-    "start_url": ".",
+    "name": "Bible Read",
+    "short_name": "Bible Read",
+    "description": "Read the Bible day by day, on your own or with a group.",
+    "lang": "en",
+    "start_url": "/",
+    "scope": "/",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F4F0E8",
+    "theme_color": "#F4F0E8",
     "prefer_related_applications": false,
     "icons": [
         {
