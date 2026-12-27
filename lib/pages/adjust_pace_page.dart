@@ -191,7 +191,11 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
         return PlanPace.stretch(
           days: days,
           completedDateIds: widget.completedDateIds,
-          daysBehind: widget.daysBehind,
+          resumeDate: PlanPace.resumeDate(
+            days,
+            widget.completedDateIds,
+            today: widget.today,
+          ),
         );
       case PaceOption.keepFinish:
         return PlanPace.redistribute(
@@ -234,9 +238,13 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
   String _previewLine(BuildContext context, PaceOption option) {
     final l10n = context.l10n;
     final finish = _previewFinish(option);
+    final previous = PlanPace.finishOf(widget.days);
+    final finishLine =
+        finish != null && previous != null && finish.isAfter(previous)
+            ? l10n.adjustPaceFinishMovesLater
+            : l10n.adjustPaceFinishStays;
     final base = switch (option) {
-      PaceOption.stretch => l10n.adjustPaceFinishMovesLater(widget.daysBehind),
-      PaceOption.keepFinish => l10n.adjustPaceFinishStays,
+      PaceOption.stretch || PaceOption.keepFinish => finishLine,
       PaceOption.chaptersPerDay => l10n.adjustPaceChaptersADay(_chaptersPerDay),
       PaceOption.beginAgain => l10n.adjustPaceDayOneToday,
     };
@@ -750,7 +758,7 @@ Future<bool> adjustPersonalPace(
           adjusted: PlanPace.stretch(
             days: days,
             completedDateIds: completed,
-            daysBehind: behind,
+            resumeDate: PlanPace.resumeDate(days, completed, today: today),
           ),
         );
       case PaceOption.keepFinish:
@@ -840,7 +848,11 @@ Future<bool> adjustSharedPace(
       PaceOption.stretch => PlanPace.stretch(
           days: schedule,
           completedDateIds: completedDateIds,
-          daysBehind: daysBehind,
+          resumeDate: PlanPace.resumeDate(
+            schedule,
+            completedDateIds,
+            today: today,
+          ),
         ),
       PaceOption.keepFinish => PlanPace.redistribute(
           days: schedule,

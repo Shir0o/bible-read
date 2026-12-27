@@ -1421,15 +1421,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journeyReadThroughsSection => 'Read-throughs';
 
   @override
-  String adjustPaceFinishMovesLater(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count days',
-      one: 'a day',
-    );
-    return 'Finish moves $_temp0 later';
-  }
+  String get adjustPaceFinishMovesLater => 'Finish moves later';
 
   @override
   String get adjustPaceFinishStays => 'Finish stays where it is';
@@ -1442,7 +1434,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count chapters',
       one: '1 chapter',
     );
-    return '$_temp0 a day';
+    return '$_temp0 a reading day';
   }
 
   @override
@@ -1474,9 +1466,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count completed days stay read; remaining chapters read at $perDay a day.',
+          '$count completed days stay read; remaining chapters read at $perDay a reading day.',
       one:
-          '1 completed day stays read; remaining chapters read at $perDay a day.',
+          '1 completed day stays read; remaining chapters read at $perDay a reading day.',
     );
     return '$_temp0';
   }
@@ -1498,10 +1490,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days',
-      one: 'day',
+      other: '$count reading days',
+      one: 'reading day',
     );
-    return 'Take the pressure off: the finish moves out by the $_temp0 you are behind.';
+    return 'Take the pressure off: the $_temp0 you are behind move ahead, and the finish moves later.';
   }
 
   @override
@@ -1509,14 +1501,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adjustPaceKeepFinishBody =>
-      'Catch up by reading a little more each day until the end date.';
+      'Catch up by reading a little more each reading day until the end date.';
 
   @override
   String get adjustPaceChaptersTitle => 'Set chapters a day';
 
   @override
   String get adjustPaceChaptersBody =>
-      'Read a set number of chapters each day until the plan is complete.';
+      'Read a set number of chapters each reading day until the plan is complete.';
 
   @override
   String get adjustPaceBeginAgainTitle => 'Begin again';

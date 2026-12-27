@@ -1449,15 +1449,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journeyReadThroughsSection => 'Lecturas completas';
 
   @override
-  String adjustPaceFinishMovesLater(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count días',
-      one: 'un día',
-    );
-    return 'El final se mueve $_temp0 después';
-  }
+  String get adjustPaceFinishMovesLater => 'El final se mueve más tarde';
 
   @override
   String get adjustPaceFinishStays => 'El final se queda igual';
@@ -1470,7 +1462,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$count capítulos',
       one: '1 capítulo',
     );
-    return '$_temp0 al día';
+    return '$_temp0 por día de lectura';
   }
 
   @override
@@ -1503,9 +1495,9 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count días completados siguen leídos; los capítulos restantes se leen a $perDay por día.',
+          '$count días completados siguen leídos; los capítulos restantes se leen a $perDay por día de lectura.',
       one:
-          '1 día completado sigue leído; los capítulos restantes se leen a $perDay por día.',
+          '1 día completado sigue leído; los capítulos restantes se leen a $perDay por día de lectura.',
     );
     return '$_temp0';
   }
@@ -1527,10 +1519,10 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'los $count días',
-      one: 'el día',
+      other: 'los $count días de lectura atrasados pasan adelante',
+      one: 'el día de lectura atrasado pasa adelante',
     );
-    return 'Quítate la presión: el final se aplaza $_temp0 que llevas de atraso.';
+    return 'Quítate la presión: $_temp0 y el final se aplaza.';
   }
 
   @override
@@ -1538,14 +1530,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adjustPaceKeepFinishBody =>
-      'Ponte al día leyendo un poco más cada día hasta la fecha final.';
+      'Ponte al día leyendo un poco más cada día de lectura hasta la fecha final.';
 
   @override
   String get adjustPaceChaptersTitle => 'Fijar capítulos al día';
 
   @override
   String get adjustPaceChaptersBody =>
-      'Lee un número fijo de capítulos cada día hasta terminar el plan.';
+      'Lee un número fijo de capítulos cada día de lectura hasta terminar el plan.';
 
   @override
   String get adjustPaceBeginAgainTitle => 'Empezar de nuevo';

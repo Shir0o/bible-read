@@ -1702,20 +1702,15 @@
   "@journeyReadThroughsSection": {
     "description": "Path tab section title."
   },
-  "adjustPaceFinishMovesLater": "Finish moves {count, plural, =1{a day} other{{count} days}} later",
+  "adjustPaceFinishMovesLater": "Finish moves later",
   "@adjustPaceFinishMovesLater": {
-    "description": "Preview line for the Stretch option.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+    "description": "Preview line when an option moves the finish later."
   },
   "adjustPaceFinishStays": "Finish stays where it is",
   "@adjustPaceFinishStays": {
     "description": "Preview line for the Keep the finish option."
   },
-  "adjustPaceChaptersADay": "{count, plural, =1{1 chapter} other{{count} chapters}} a day",
+  "adjustPaceChaptersADay": "{count, plural, =1{1 chapter} other{{count} chapters}} a reading day",
   "@adjustPaceChaptersADay": {
     "description": "Preview line for the chapters-per-day option.",
     "placeholders": {
@@ -1753,7 +1748,7 @@
       }
     }
   },
-  "adjustPaceEffectChaptersPerDay": "{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a day.} other{{count} completed days stay read; remaining chapters read at {perDay} a day.}}",
+  "adjustPaceEffectChaptersPerDay": "{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a reading day.} other{{count} completed days stay read; remaining chapters read at {perDay} a reading day.}}",
   "@adjustPaceEffectChaptersPerDay": {
     "description": "Effect of the chapters-per-day option.",
     "placeholders": {
@@ -1782,7 +1777,7 @@
   "@adjustPaceStretchTitle": {
     "description": "Option title."
   },
-  "adjustPaceStretchBody": "Take the pressure off: the finish moves out by the {count, plural, =1{day} other{{count} days}} you are behind.",
+  "adjustPaceStretchBody": "Take the pressure off: the {count, plural, =1{reading day} other{{count} reading days}} you are behind move ahead, and the finish moves later.",
   "@adjustPaceStretchBody": {
     "description": "Option description.",
     "placeholders": {
@@ -1795,7 +1790,7 @@
   "@adjustPaceKeepFinishTitle": {
     "description": "Option title."
   },
-  "adjustPaceKeepFinishBody": "Catch up by reading a little more each day until the end date.",
+  "adjustPaceKeepFinishBody": "Catch up by reading a little more each reading day until the end date.",
   "@adjustPaceKeepFinishBody": {
     "description": "Option description."
   },
@@ -1803,7 +1798,7 @@
   "@adjustPaceChaptersTitle": {
     "description": "Option title."
   },
-  "adjustPaceChaptersBody": "Read a set number of chapters each day until the plan is complete.",
+  "adjustPaceChaptersBody": "Read a set number of chapters each reading day until the plan is complete.",
   "@adjustPaceChaptersBody": {
     "description": "Option description."
   },

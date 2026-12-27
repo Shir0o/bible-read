@@ -2129,11 +2129,11 @@ abstract class AppLocalizations {
   /// **'Read-throughs'**
   String get journeyReadThroughsSection;
 
-  /// Preview line for the Stretch option.
+  /// Preview line when an option moves the finish later.
   ///
   /// In en, this message translates to:
-  /// **'Finish moves {count, plural, =1{a day} other{{count} days}} later'**
-  String adjustPaceFinishMovesLater(int count);
+  /// **'Finish moves later'**
+  String get adjustPaceFinishMovesLater;
 
   /// Preview line for the Keep the finish option.
   ///
@@ -2144,7 +2144,7 @@ abstract class AppLocalizations {
   /// Preview line for the chapters-per-day option.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 chapter} other{{count} chapters}} a day'**
+  /// **'{count, plural, =1{1 chapter} other{{count} chapters}} a reading day'**
   String adjustPaceChaptersADay(int count);
 
   /// Preview line for the Begin again option.
@@ -2174,7 +2174,7 @@ abstract class AppLocalizations {
   /// Effect of the chapters-per-day option.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a day.} other{{count} completed days stay read; remaining chapters read at {perDay} a day.}}'**
+  /// **'{count, plural, =1{1 completed day stays read; remaining chapters read at {perDay} a reading day.} other{{count} completed days stay read; remaining chapters read at {perDay} a reading day.}}'**
   String adjustPaceEffectChaptersPerDay(int count, int perDay);
 
   /// Effect of the Begin again option.
@@ -2198,7 +2198,7 @@ abstract class AppLocalizations {
   /// Option description.
   ///
   /// In en, this message translates to:
-  /// **'Take the pressure off: the finish moves out by the {count, plural, =1{day} other{{count} days}} you are behind.'**
+  /// **'Take the pressure off: the {count, plural, =1{reading day} other{{count} reading days}} you are behind move ahead, and the finish moves later.'**
   String adjustPaceStretchBody(int count);
 
   /// Option title.
@@ -2210,7 +2210,7 @@ abstract class AppLocalizations {
   /// Option description.
   ///
   /// In en, this message translates to:
-  /// **'Catch up by reading a little more each day until the end date.'**
+  /// **'Catch up by reading a little more each reading day until the end date.'**
   String get adjustPaceKeepFinishBody;
 
   /// Option title.
@@ -2222,7 +2222,7 @@ abstract class AppLocalizations {
   /// Option description.
   ///
   /// In en, this message translates to:
-  /// **'Read a set number of chapters each day until the plan is complete.'**
+  /// **'Read a set number of chapters each reading day until the plan is complete.'**
   String get adjustPaceChaptersBody;
 
   /// Option title.
