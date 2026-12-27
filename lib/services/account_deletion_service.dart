@@ -158,8 +158,8 @@ class AccountDeletionService {
           continue;
         }
 
-        // A plain member may not write memberCount; the server corrects it.
-        await membership.reference.delete();
+        await GroupService(firestore: firestore)
+            .removeMembership(groupId: groupRef.id, uid: uid);
       } catch (e, st) {
         ErrorLogger.log(e, st);
         try {

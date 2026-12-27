@@ -1,5 +1,6 @@
 import 'package:bible_read/services/group_service.dart';
 import 'package:bible_read/services/join_code_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -153,6 +154,19 @@ void main() {
     test('returns null for an unknown code', () async {
       final match = await joinCodeService.resolve('ZZZZZZ', 'stranger');
       expect(match, isNull);
+    });
+
+    test('returns null for a deleted or archived group', () async {
+      for (final state in [
+        {'deletedAt': Timestamp.now()},
+        {'isArchived': true},
+      ]) {
+        final groupId = await seedGroup();
+        final code = await joinCodeService.ensureGroupCode(groupId);
+        await firestore.doc('groups/$groupId').update(state);
+
+        expect(await joinCodeService.resolve(code, 'stranger'), isNull);
+      }
     });
 
     test('returns null for a malformed code', () async {
