@@ -32,9 +32,10 @@ fail() {
   echo "::error::Android launch check failed: $1"
   echo "--- text on screen ---"
   screen_text || true
-  echo "--- app and crash log ---"
-  adb logcat -d 2>/dev/null \
-    | grep -E ' (E|F) |flutter|AndroidRuntime' | tail -n 120 || true
+  echo "--- app log ---"
+  local uid
+  uid="$(adb shell pm list packages -U "$package" | tr -d '\r' | sed -n 's/.*uid://p' | head -n1)"
+  adb logcat -d --uid="$uid" 2>/dev/null | tail -n 80 || true
   exit 1
 }
 
@@ -82,7 +83,8 @@ adb logcat -c || true
 adb shell am start -W -n "$package/.MainActivity"
 
 shown=""
-for _ in $(seq 1 40); do
+deadline=$((SECONDS + 90))
+while [ "$SECONDS" -lt "$deadline" ]; do
   if screen_text | grep -qF "$first_screen_text"; then
     shown=1
     break

@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tag: [v1.44.9, v1.48.0]
+        tag: [v1.45.0, v1.48.0]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
