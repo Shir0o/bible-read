@@ -41,10 +41,14 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 ## remapGroupProgress
 
-* **Type:** HTTPS callable (App Check enforced), Group owner or admin only.
-* **Input:** `groupId`, `days` (the new schedule as `{ dateId, chapters }`), and `expectedRevision` (the Group's `planConfig.revision`, or `0` when it has none, read together with the old schedule).
-* **Order:** Call it *instead of* rewriting `groups/{groupId}/schedule` first. It writes the new schedule itself, moves every member's ticks to the day that now holds the same chapter, and bumps the revision.
-* **Refusal:** Throws `failed-precondition` and changes nothing when `expectedRevision` is missing or is not the stored revision, or when any tick points at a date or chapter position the stored schedule does not have. Older apps rewrite the schedule before calling and never send `expectedRevision`, so they are always refused and use their client-side fallback.
+* **Type:** HTTPS callable (App Check enforced), Group owner or admin only. 120 s limit.
+* **Input:** `groupId`, `days` (the new schedule as `{ dateId, chapters }`, each date once), and `expectedRevision` (the Group's `planConfig.revision`, or `0` when it has none, read together with the old schedule).
+* **Order:** Call it *instead of* rewriting `groups/{groupId}/schedule`. It writes the new schedule, moves every member's marks to the day that now holds the same chapter, sets each `progressSummary` total, and bumps the revision.
+* **All or nothing:** Everything happens in one transaction, so a failure at any point changes nothing. A mark made meanwhile is either moved too or saved after the change. Sending the same request again after it worked is refused.
+* **Refusal:** Throws `failed-precondition` and changes nothing when `expectedRevision` is missing or is not the stored revision. Older apps rewrite the schedule before calling and never send `expectedRevision`, so they are always refused.
+* **Marks that name no chapter:** An earlier Reschedule may have left marks on dates or chapter positions the stored schedule does not have. They cannot be matched to a chapter, so they are left where they are while the rest move. On a date the new schedule reads on, they are deleted, because there they would show its chapters as read. A mark whose date is still scheduled but was made against an earlier schedule looks like any other and cannot be detected.
+* **Moved marks:** Keep the entry's original `ts` and carry `read: false`, so that landing on a date never counts as having shown up that day.
+* **Size:** The change must fit one Firestore transaction (10 MiB, which includes index entries). Only marks that move count towards it, so Begin again in a large Group far into a plan is the likeliest to be too big. It then fails without changing anything.
 * **Testing:** `functions/test/remapGroupProgress.test.js`.
 
 ## sendCallerReminders
