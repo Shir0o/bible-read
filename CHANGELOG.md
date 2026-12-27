@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.0](https://github.com/Shir0o/bible-read/compare/v1.44.10...v1.45.0) (2026-12-27)
+
+
+### Features
+
+* **groups:** caller reminder with shareable text and calendar link ([#1166](https://github.com/Shir0o/bible-read/issues/1166)) ([ea84da1](https://github.com/Shir0o/bible-read/commit/ea84da118f1e6e842a51df99429e701af6593b35))
+
 ## [1.44.10](https://github.com/Shir0o/bible-read/compare/v1.44.9...v1.44.10) (2026-12-26)
 
 
