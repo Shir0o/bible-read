@@ -50,10 +50,10 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 ## sendCallerReminders
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
-* **Firestore:** Queries Groups with `callRemindersEnabled == true` and reads each Group's weekday roster from `groups/{groupId}/private/callSchedule` (falling back to a legacy root `callSchedule` field until migration removes it). Uses the caller's private profile `timeZone` (falling back to UTC) to find their local weekday and only acts during the 8am caller-local hour. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
+* **Firestore:** Queries Groups with `callRemindersEnabled == true` and reads each Group's weekday roster from `groups/{groupId}/private/callSchedule` (falling back to a legacy root `callSchedule` field until migration removes it). Uses the caller's private profile `timeZone` to find their local weekday and only acts during the 8am caller-local hour. A caller with no saved or valid `timeZone` is not reminded, and is not counted in `skipped`. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
 * **Dedupe:** Writes `groups/{groupId}/callerReminders/{localDate}_{callerUid}` after a send so the four 8am runs deliver once per Group, caller, and day.
 * **Push:** Sends **You're the caller today** with today's Reading (`Today's reading: … Tap for the text to share.`) and `data: { type: 'callerReminder', groupId }`. Missing tokens are skipped silently.
-* **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, language, timezone conversion, preference opt-out, membership, missing tokens, and dedupe.
+* **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, language, timezone conversion, missing or invalid timezones, preference opt-out, membership, missing tokens, and dedupe.
 
 ## markCallAttendees
 
@@ -67,10 +67,10 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 ## sendCallCatchUps
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
-* **Firestore:** Queries Groups with `callRemindersEnabled == true` and a non-empty caller roster (`private/callSchedule`, legacy root fallback). For each member, uses their private profile `timeZone` (falling back to UTC) and acts at 9am member-local time. Skips members whose `groups/{gid}/progress/{yesterday}/entries/{uid}` or `groups/{gid}/read_log/{yesterday}/entries/{uid}` already exists, dates without a scheduled Reading, and disabled `users/{uid}/notificationPrefs/catchUpReminder` or missing FCM tokens.
+* **Firestore:** Queries Groups with `callRemindersEnabled == true` and a non-empty caller roster (`private/callSchedule`, legacy root fallback). For each member, uses their private profile `timeZone`, acts at 9am member-local time, and only when the roster has a caller for yesterday's member-local weekday. A member with no saved or valid `timeZone`, or whose profile cannot be read, is not invited, and is not counted in `skipped`. Skips members whose `groups/{gid}/progress/{yesterday}/entries/{uid}` or `groups/{gid}/read_log/{yesterday}/entries/{uid}` already exists, dates without a scheduled Reading, and disabled `users/{uid}/notificationPrefs/catchUpReminder` or missing FCM tokens.
 * **Dedupe:** Writes `users/{uid}/catchUpReminders/{yesterday}` after a send so a member in several Groups gets one invitation per day.
 * **Push:** Sends **A gentle invitation** (`Yesterday's reading is still waiting whenever you're ready to catch up.`) and `data: { type: 'catchUpReminder', groupId }`. Nobody else sees it.
-* **Testing:** `functions/test/call-catch-ups.test.js` covers the 9am member-local window, timezone conversion, preference opt-out, marked members, missing Reading/tokens, and cross-Group dedupe.
+* **Testing:** `functions/test/call-catch-ups.test.js` covers the 9am member-local window, call days, timezone conversion, missing or invalid timezones, preference opt-out, marked members, missing Reading/tokens, and cross-Group dedupe.
 
 ## awardConsistencyBadges
 

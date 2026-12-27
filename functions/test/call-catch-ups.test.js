@@ -93,13 +93,16 @@ function makeDb({
         doc: (docId) => {
           if (sub === 'private') {
             return {
-              get: async () => ({
-                exists: uid in users,
-                data: () =>
-                  uid in users
-                    ? { timeZone: users[uid], language: languages[uid] }
-                    : {},
-              }),
+              get: async () => {
+                if (users[uid] instanceof Error) throw users[uid];
+                return {
+                  exists: uid in users,
+                  data: () =>
+                    uid in users
+                      ? { timeZone: users[uid], language: languages[uid] }
+                      : {},
+                };
+              },
             };
           }
           if (sub === 'catchUpReminders') {
@@ -153,7 +156,7 @@ function baseFixture(overrides = {}) {
     groups: { g1: { callRemindersEnabled: true } },
     members: { g1: ['u1', 'u2'] },
     callSchedules: {
-      g1: { 3: { time: '19:00', callerUid: 'u1' } },
+      g1: { 2: { time: '19:00', callerUid: 'u1' } },
     },
     users: { u1: 'UTC', u2: 'UTC' },
     schedules: { g1: { '2026-03-03': ['John 3'] } },
@@ -327,8 +330,8 @@ describe('runCallCatchUps', () => {
         },
         members: { g1: ['u2'], g2: ['u2'] },
         callSchedules: {
-          g1: { 3: { time: '19:00', callerUid: 'u1' } },
-          g2: { 3: { time: '20:00', callerUid: 'u1' } },
+          g1: { 2: { time: '19:00', callerUid: 'u1' } },
+          g2: { 2: { time: '20:00', callerUid: 'u1' } },
         },
         schedules: {
           g1: { '2026-03-03': ['John 3'] },
@@ -348,5 +351,111 @@ describe('runCallCatchUps', () => {
     assert.strictEqual(stats.sent, 1);
     assert.strictEqual(d.sent.length, 1);
     assert.strictEqual(markers.size, 1);
+  });
+
+  const slot = { time: '19:00', callerUid: 'u1' };
+
+  it('sends nothing when yesterday was not a call day', async () => {
+    const rosters = [
+      { 3: slot }, // today's weekday, not yesterday's
+      { 2: { time: '19:00', callerUid: '' }, 3: slot },
+      { 2: { time: '19:00', callerUid: ' ' }, 3: slot },
+      { 2: { time: '19:00' }, 3: slot },
+      { 2: null, 3: slot },
+    ];
+    for (const roster of rosters) {
+      const { db, markers } = makeDb(baseFixture({ callSchedules: { g1: roster } }));
+      const d = deps();
+
+      const stats = await runCallCatchUps({
+        db,
+        now: new Date('2026-03-04T09:05:00Z'),
+        ...d,
+      });
+
+      assert.deepStrictEqual(stats, { groups: 1, sent: 0, skipped: 0 }, JSON.stringify(roster));
+      assert.strictEqual(markers.size, 0);
+    }
+  });
+
+  it('matches each morning to the weekday before it, Sunday included', async () => {
+    // 2026-03-02 is a Monday, so its yesterday is Sunday (7).
+    for (let day = 2; day <= 8; day += 1) {
+      const yesterday = `2026-03-0${day - 1}`;
+      const sentFor = [];
+      for (let weekday = 1; weekday <= 7; weekday += 1) {
+        const { db } = makeDb(baseFixture({
+          members: { g1: ['u2'] },
+          callSchedules: { g1: { [weekday]: slot } },
+          schedules: { g1: { [yesterday]: ['John 3'] } },
+        }));
+        const d = deps();
+        await runCallCatchUps({ db, now: new Date(`2026-03-0${day}T09:05:00Z`), ...d });
+        if (d.sent.length > 0) sentFor.push(weekday);
+      }
+      assert.deepStrictEqual(sentFor, [day === 2 ? 7 : day - 2], `morning of 2026-03-0${day}`);
+    }
+  });
+
+  it('uses the member-local weekday when it differs from the UTC one', async () => {
+    const { db, markers } = makeDb(baseFixture({
+      members: { g1: ['u2'] },
+      users: { u2: 'Pacific/Auckland' },
+    }));
+    const d = deps();
+
+    // Tuesday 20:05 UTC is Wednesday 09:05 in Auckland, so yesterday is Tuesday.
+    await runCallCatchUps({ db, now: new Date('2026-03-03T20:05:00Z'), ...d });
+
+    assert.strictEqual(d.sent.length, 1);
+    assert.ok(markers.has('u2/2026-03-03'));
+  });
+
+  it('still invites from the Group that had a call when another had none', async () => {
+    const groups = {
+      g1: { callRemindersEnabled: true },
+      g2: { callRemindersEnabled: true },
+    };
+    for (const callGroup of ['g1', 'g2']) {
+      const otherGroup = callGroup === 'g1' ? 'g2' : 'g1';
+      const { db } = makeDb(baseFixture({
+        groups,
+        members: { g1: ['u2'], g2: ['u2'] },
+        callSchedules: { [callGroup]: { 2: slot }, [otherGroup]: { 5: slot } },
+        schedules: {
+          g1: { '2026-03-03': ['John 3'] },
+          g2: { '2026-03-03': ['John 3'] },
+        },
+        progress: {},
+      }));
+      const d = deps();
+
+      await runCallCatchUps({ db, now: new Date('2026-03-04T09:05:00Z'), ...d });
+
+      assert.deepStrictEqual(d.sent.map((s) => s.payload.data.groupId), [callGroup]);
+    }
+  });
+
+  it('never sends without a valid saved time zone', async () => {
+    const zones = {
+      'no profile': {},
+      'no zone': { u2: undefined },
+      'blank zone': { u2: '  ' },
+      'invalid zone': { u2: 'Not/AZone' },
+      'unreadable profile': { u2: new Error('unavailable') },
+    };
+    for (const [name, users] of Object.entries(zones)) {
+      const { db, markers } = makeDb(baseFixture({ members: { g1: ['u2'] }, users }));
+      const d = deps();
+
+      const stats = await runCallCatchUps({
+        db,
+        now: new Date('2026-03-04T09:05:00Z'),
+        ...d,
+      });
+
+      assert.deepStrictEqual(stats, { groups: 1, sent: 0, skipped: 0 }, name);
+      assert.strictEqual(markers.size, 0, name);
+    }
   });
 });

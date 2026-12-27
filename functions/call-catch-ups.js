@@ -11,10 +11,8 @@
  * Dependencies are injected so the behaviour can be tested without Firebase.
  */
 
-const { calendarParts, shiftDateKey } = require('./caller-reminders');
+const { calendarParts, savedTimeZone, shiftDateKey } = require('./caller-reminders');
 const { messagesFor } = require('./messages');
-
-const DEFAULT_TIME_ZONE = 'UTC';
 
 async function readProfile(db, uid) {
   try {
@@ -25,13 +23,12 @@ async function readProfile(db, uid) {
       .doc('profile')
       .get();
     const profile = profileSnap.exists ? profileSnap.data() : undefined;
-    const tz = profile?.timeZone;
     return {
-      timeZone: typeof tz === 'string' && tz.trim() ? tz.trim() : DEFAULT_TIME_ZONE,
+      timeZone: savedTimeZone(profile?.timeZone),
       language: profile?.language,
     };
   } catch (err) {
-    return { timeZone: DEFAULT_TIME_ZONE };
+    return { timeZone: null };
   }
 }
 
@@ -69,8 +66,14 @@ async function runCallCatchUps({
     for (const memberDoc of members) {
       const uid = memberDoc.id;
       const { timeZone, language } = await readProfile(db, uid);
+      if (!timeZone) continue;
       const local = calendarParts(now, timeZone);
       if (local.hour !== morningHour) continue;
+
+      // Only the morning after a call: yesterday's weekday (Monday = 1) must
+      // have a caller on this Group's roster.
+      const callerUid = schedule[((local.weekday + 5) % 7) + 1]?.callerUid;
+      if (typeof callerUid !== 'string' || !callerUid.trim()) continue;
       const yesterday = shiftDateKey(local.dateKey, -1);
 
       const markerRef = db

@@ -365,4 +365,20 @@ describe('runCallerReminders', () => {
 
     assert.strictEqual(stats.sent, 1);
   });
+
+  it('never sends without a valid saved time zone', async () => {
+    for (const users of [{}, { u1: null }, { u1: '  ' }, { u1: 'Not/AZone' }]) {
+      const { db, markers } = makeDb(baseFixture({ users }));
+      const d = deps();
+
+      const stats = await runCallerReminders({
+        db,
+        now: new Date('2026-03-04T08:10:00Z'), // 8am in UTC
+        ...d,
+      });
+
+      assert.deepStrictEqual(stats, { groups: 1, sent: 0, skipped: 0 }, JSON.stringify(users));
+      assert.strictEqual(markers.size, 0);
+    }
+  });
 });

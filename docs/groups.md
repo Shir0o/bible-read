@@ -24,7 +24,7 @@ After a Group's call, the day's caller sees an attendance picker on the Today ca
 
 Because a member agreed beforehand, the caller's check-in is that member's own marking: the Cloud Function writes their Group Reading progress and summary, `read_log` entries across their Groups, `users/{uid}/reading/{date}` with the streak summary, and Coverage (current laps, detected Read-Throughs, and Milestones). Members already marked that day are skipped so a retry is idempotent. A member can undo a check-in by unmarking their Reading through the normal toggle. The app never shows or posts a count of who read or missed.
 
-The next morning, `sendCallCatchUps` sends one private invitation to each member of a Group with a caller roster whose previous day's Reading is still unmarked (`docs/functions.md`), honoring the `catchUpReminder` preference.
+The morning after a weekday with a caller on the roster, `sendCallCatchUps` sends one private invitation to each member whose Reading for that day is still unmarked and who has a saved time zone (`docs/functions.md`), honoring the `catchUpReminder` preference.
 
 Each schedule document stores its date (usually in `YYYY-MM-DD` format) and an array of chapter strings.
 
