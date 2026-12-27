@@ -1305,9 +1305,11 @@ class GroupService {
     // We assume the 'count' field on the entry document is accurate.
     // This avoids N+1 queries to fetch the 'items' subcollection.
     final counts = <String, int>{};
+    final moved = <String>{};
     for (final doc in progressSnap.docs) {
       final uid = doc.id;
       final data = doc.data();
+      if (data['read'] == false) moved.add(uid);
       final count = (data['count'] as num?)?.toInt();
       if (count != null) {
         counts[uid] = count;
@@ -1321,6 +1323,7 @@ class GroupService {
           name: providedNames[uid] ?? resolvedInfos[uid]?.name ?? uid,
           photoUrl: providedPhotos[uid] ?? resolvedInfos[uid]?.photoUrl,
           completion: ((counts[uid] ?? 0) / totalItems).clamp(0.0, 1.0),
+          movedHere: moved.contains(uid),
         ),
     ];
   }
@@ -2246,6 +2249,9 @@ class GroupService {
             'uid': uid,
             'groupId': groupId,
             'dateId': dateKey,
+            // A mark a Reschedule moved here carries `read: false`; now the
+            // member has read on this date.
+            'read': FieldValue.delete(),
           }, SetOptions(merge: true));
         } else {
           await entryRef.delete();
@@ -2287,6 +2293,7 @@ class GroupService {
               'groupId': groupId,
               'dateId': dateKey,
               'count': desiredCount,
+              'read': FieldValue.delete(), // see above
             },
             SetOptions(merge: true));
       } else {
