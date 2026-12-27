@@ -115,6 +115,12 @@ The public announcement of a Detected Read-Through in the feed. Distinct from th
 **Celebration**:
 The full-screen moment shown when a Read-Through is detected. One per marking, however many Read-Throughs that marking completed.
 
+### Experiments
+
+**Experiment switch**:
+The one remote on/off control for an experiment, stored in Firestore so it can be turned on and off without an app release. Off when missing or unreadable, with a recorded start and end date so results can be compared with the baseline.
+_Avoid_: Feature flag, remote config
+
 ### Account and settings
 
 **Account deletion**:

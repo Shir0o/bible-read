@@ -47,6 +47,12 @@
 //   - timestamp: timestamp | null (optional)
 //   - read: bool (optional)
 //
+// Collection: experiments/{experimentId} (remote experiment switches; authenticated read, no client writes)
+// Fields:
+//   - enabled: bool (required for on; only strict true is on)
+//   - startDate: string | null (optional, YYYY-MM-DD)
+//   - endDate: string | null (optional, YYYY-MM-DD)
+//
 // Collection: app_check_errors/{docId} (append-only on create; no client reads/updates/deletes)
 // Fields:
 //   - error: string (required, 1..2000 chars)
@@ -905,6 +911,12 @@ service cloud.firestore {
       allow delete: if isAuthenticated() &&
         resource.data.ownerUid == request.auth.uid;
       allow update: if false;
+    }
+
+    // 🧪 Experiment switches (toggled from the Firebase console/Admin SDK only)
+    match /experiments/{experimentId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
     }
 
     // 🍂 Seasonal challenges
