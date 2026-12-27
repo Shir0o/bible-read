@@ -46,6 +46,22 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      - name: Verify SwiftPM lockfile (Xcode Cloud strict mode)
+        env:
+          LANG: en_US.UTF-8
+          LC_ALL: en_US.UTF-8
+        run: |
+          set -euo pipefail
+          diff -u ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved \
+            ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          flutter precache --ios
+          (cd ios && pod install)
+          xcodebuild -resolvePackageDependencies \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -disableAutomaticPackageResolution
+
       - name: Build iOS app without signing
         env:
           # Same reason as release-ios.yml: pub get already ran with this SDK.
