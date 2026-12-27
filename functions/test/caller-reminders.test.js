@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const { runCallerReminders, calendarParts, reminderBody } = require('../caller-reminders');
 
-function makeDb({ groups = {}, users = {}, members = {}, schedules = {} } = {}) {
+function makeDb({ groups = {}, users = {}, languages = {}, members = {}, schedules = {} } = {}) {
   const markers = new Map();
 
   function groupRef(id) {
@@ -66,7 +66,7 @@ function makeDb({ groups = {}, users = {}, members = {}, schedules = {} } = {}) 
                   const tz = users[uid];
                   return {
                     exists: tz !== undefined,
-                    data: () => (tz !== undefined ? { timeZone: tz } : {}),
+                    data: () => (tz !== undefined ? { timeZone: tz, language: languages[uid] } : {}),
                   };
                 },
               }),
@@ -174,6 +174,22 @@ describe('runCallerReminders', () => {
     });
     assert.deepStrictEqual(d.prefs, [{ uid: 'u1', type: 'callerReminder' }]);
     assert.ok(markers.has('g1/2026-03-04_u1'));
+  });
+
+  it('sends the reminder in the caller\'s language, book names included', async () => {
+    const { db } = makeDb(baseFixture({
+      languages: { u1: 'es' },
+      schedules: { g1: { '2026-03-04': ['1 John 3', 'Song of Songs 2', 'Psalm 23'] } },
+    }));
+    const d = deps();
+
+    await runCallerReminders({ db, now: new Date('2026-03-04T16:10:00Z'), ...d });
+
+    assert.strictEqual(d.sent[0].payload.title, 'Hoy te toca a ti');
+    assert.strictEqual(
+      d.sent[0].payload.body,
+      'Lectura de hoy: 1 Juan 3, Cantares 2, Salmos 23. Toca para ver el texto que puedes compartir.',
+    );
   });
 
   it('never double-sends on a later run the same morning', async () => {

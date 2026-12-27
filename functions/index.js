@@ -13,8 +13,10 @@ const { runCallerReminders } = require("./caller-reminders");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
+const { messagesFor } = require("./messages");
 const {
   getFcmToken,
+  getLanguage,
   invalidateUserCache,
   isNotificationEnabled,
   sendNotification,
@@ -76,12 +78,13 @@ exports.sendLikeNotification = onCall({ region: "us-central1", enforceAppCheck: 
   }
 
   // The liker's name is always derived server-side from their own profile.
-  const likerName = await getUserDisplayName(db, actorUid);
+  const text = messagesFor(await getLanguage(ownerUid));
+  const likerName = await getUserDisplayName(db, actorUid, text.someone);
 
   try {
     await sendNotification(token, {
-      title: "📖 Amen on Your Reading!",
-      body: `${likerName} said Amen to your reading.`,
+      title: text.amenTitle,
+      body: text.amenBody(likerName),
       data: {
         type: 'like',
         ownerUid,
@@ -98,7 +101,7 @@ exports.sendLikeNotification = onCall({ region: "us-central1", enforceAppCheck: 
   }
 });
 
-async function getUserDisplayName(db, uid) {
+async function getUserDisplayName(db, uid, fallback) {
   try {
     const snap = await db.collection('users').doc(uid).get();
     const data = snap.data ? snap.data() : undefined;
@@ -113,7 +116,7 @@ async function getUserDisplayName(db, uid) {
   } catch (err) {
     functions.logger.error('Failed to load liker display name', err);
   }
-  return 'Someone';
+  return fallback;
 }
 
 async function isCircleMember(db, fromUid, toUid) {
@@ -205,12 +208,13 @@ exports.sendNudgeNotification = onCall({ region: "us-central1", enforceAppCheck:
     return { alreadySent: false };
   }
 
-  const senderName = await getUserDisplayName(db, fromUid);
+  const text = messagesFor(await getLanguage(toUid));
+  const senderName = await getUserDisplayName(db, fromUid, text.someone);
 
   try {
     await sendNotification(token, {
-      title: "Encouragement",
-      body: `${senderName} sent you some encouragement.`,
+      title: text.nudgeTitle,
+      body: text.nudgeBody(senderName),
       data: {
         type: 'nudge',
         fromUid,

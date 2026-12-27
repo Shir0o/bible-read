@@ -72,6 +72,11 @@ functions such as `sendLikeNotification` and `sendNudgeNotification` read the
 recipient's private `fcmToken` (with legacy fallback) and `notificationPrefs` to
 respect user settings before sending a message.
 
+Push text is written in the recipient's language. The app saves its language to
+`users/{uid}/private/profile` under `language` on launch, and
+`functions/messages.js` holds the English and Spanish text. Readers without a
+saved language get English.
+
 `cleanupDeletedUser` is an Auth `onDelete` trigger that recursively deletes the
 reader's Firestore tree (including private metadata), owned Groups (or
 transfers ownership), custom plans, feedback, collection-group entries,

@@ -96,6 +96,7 @@ describe('users/{userId}/private/profile metadata', () => {
         email: 'alice@example.com',
         fcmToken: 'token-123',
         timeZone: 'America/Los_Angeles',
+        language: 'es',
       }),
     );
     await assertSucceeds(alice.doc('users/alice/private/profile').get());
@@ -129,6 +130,11 @@ describe('users/{userId}/private/profile metadata', () => {
     await assertFails(
       alice.doc('users/alice/private/profile').set({
         timeZone: 'x'.repeat(65),
+      }),
+    );
+    await assertFails(
+      alice.doc('users/alice/private/profile').set({
+        language: 'x'.repeat(17),
       }),
     );
   });

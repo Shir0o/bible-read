@@ -10,6 +10,8 @@
  * Dependencies are injected so the behaviour can be tested without Firebase.
  */
 
+const { messagesFor } = require('./messages');
+
 const WEEKDAYS = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 const DEFAULT_TIME_ZONE = 'UTC';
 
@@ -38,12 +40,13 @@ function calendarParts(now, timeZone) {
   }
 }
 
-function reminderBody(chapters) {
+function reminderBody(chapters, language) {
+  const text = messagesFor(language);
   const reading = (Array.isArray(chapters) ? chapters : [])
     .filter((chapter) => typeof chapter === 'string' && chapter.trim())
     .join(', ');
-  if (!reading) return 'Tap for the text to share for today’s call.';
-  return `Today's reading: ${reading}. Tap for the text to share.`;
+  if (!reading) return text.callerBodyNoReading;
+  return text.callerBody(text.reference(reading));
 }
 
 async function runCallerReminders({
@@ -82,7 +85,8 @@ async function runCallerReminders({
         .collection('private')
         .doc('profile')
         .get();
-      const timeZone = profileSnap.exists ? profileSnap.data()?.timeZone : undefined;
+      const profile = profileSnap.exists ? profileSnap.data() : undefined;
+      const timeZone = profile?.timeZone;
       const local = calendarParts(now, timeZone);
       if (local.hour !== morningHour) continue;
       if (String(local.weekday) !== String(weekdayKey)) continue;
@@ -117,8 +121,8 @@ async function runCallerReminders({
 
       try {
         await sendNotification(token, {
-          title: "You're the caller today",
-          body: reminderBody(chapters),
+          title: messagesFor(profile?.language).callerTitle,
+          body: reminderBody(chapters, profile?.language),
           data: { type: 'callerReminder', groupId },
         });
         await markerRef.set({

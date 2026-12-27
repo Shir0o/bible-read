@@ -45,7 +45,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Firestore:** Queries Groups with `callRemindersEnabled == true` and walks each `callSchedule` weekday slot. Uses the caller's private profile `timeZone` (falling back to UTC) to find their local weekday and only acts during the 8am caller-local hour. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
 * **Dedupe:** Writes `groups/{groupId}/callerReminders/{localDate}_{callerUid}` after a send so the four 8am runs deliver once per Group, caller, and day.
 * **Push:** Sends **You're the caller today** with today's Reading (`Today's reading: … Tap for the text to share.`) and `data: { type: 'callerReminder', groupId }`. Missing tokens are skipped silently.
-* **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, timezone conversion, preference opt-out, membership, missing tokens, and dedupe.
+* **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, language, timezone conversion, preference opt-out, membership, missing tokens, and dedupe.
 
 ## awardConsistencyBadges
 

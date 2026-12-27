@@ -80,7 +80,7 @@
 </head>
 <body>
   <main>
-    <h1>You're invited</h1>
+    <h1 id="title">You're invited</h1>
     <p id="subtitle">Read together with a friend on Bible Reading Challenge.</p>
 
     <div id="codeBlock" class="hidden">
@@ -102,6 +102,42 @@
 
   <script>
     (function () {
+      var spanish = /^es\b/i.test(navigator.language || '');
+      var text = spanish
+        ? {
+            pageTitle: 'Tienes una invitación – Bible Reading Challenge',
+            title: 'Tienes una invitación',
+            open: 'Abrir en Bible Read',
+            copy: 'Copiar código',
+            copied: 'Copiado',
+            empty: 'A este enlace de invitación le falta el código. Pide que te lo compartan otra vez.',
+            group: 'Lean juntos en un grupo en Bible Reading Challenge.',
+            groupHint: 'Si la app no se abre, instala Bible Read e ingresa este código en la pantalla “Ingresa un código”.',
+            groupLabel: 'Código para unirte al grupo',
+            friend: 'Lee junto a un amigo en Bible Reading Challenge.',
+            friendHint: 'Si la app no se abre, instala Bible Read e ingresa este código en la pantalla “Añadir un amigo”.',
+            friendLabel: 'Código de amigo',
+          }
+        : {
+            copy: 'Copy code',
+            copied: 'Copied',
+            group: 'Read together in a group on Bible Reading Challenge.',
+            groupHint: 'If the app doesn\'t open, install Bible Read and enter this code on the “Enter a code” screen.',
+            groupLabel: 'Group join code',
+            friend: 'Read together with a friend on Bible Reading Challenge.',
+            friendHint: 'If the app doesn\'t open, install Bible Read and enter this code on the “Add a friend” screen.',
+            friendLabel: 'Friend code',
+          };
+      if (spanish) {
+        document.documentElement.lang = 'es';
+        document.title = text.pageTitle;
+        document.getElementById('title').textContent = text.title;
+        document.getElementById('subtitle').textContent = text.friend;
+        document.getElementById('openApp').textContent = text.open;
+        document.getElementById('copy').textContent = text.copy;
+        document.getElementById('empty').textContent = text.empty;
+      }
+
       function firstCode(params) {
         return (params.get('c') || params.get('code') || '')
           .replace(/[\s-]/g, '')
@@ -128,15 +164,15 @@
       }
 
       if (isGroup) {
-        subtitle.textContent = 'Read together in a group on Bible Reading Challenge.';
-        hint.textContent = 'If the app doesn\'t open, install Bible Read and enter this code on the “Enter a code” screen.';
-        codeEl.setAttribute('aria-label', 'Group join code');
+        subtitle.textContent = text.group;
+        hint.textContent = text.groupHint;
+        codeEl.setAttribute('aria-label', text.groupLabel);
         codeEl.textContent = code.slice(0, 3) + ' ' + code.slice(3);
         openApp.href = 'bibleread://group#code=' + encodeURIComponent(code);
       } else {
-        subtitle.textContent = 'Read together with a friend on Bible Reading Challenge.';
-        hint.textContent = 'If the app doesn\'t open, install Bible Read and enter this code on the “Add a friend” screen.';
-        codeEl.setAttribute('aria-label', 'Friend code');
+        subtitle.textContent = text.friend;
+        hint.textContent = text.friendHint;
+        codeEl.setAttribute('aria-label', text.friendLabel);
         codeEl.textContent = code.slice(0, 4) + ' ' + code.slice(4);
         openApp.href = 'bibleread://friend#code=' + encodeURIComponent(code);
       }
@@ -146,8 +182,8 @@
       document.getElementById('copy').addEventListener('click', function () {
         var button = this;
         var done = function () {
-          button.textContent = 'Copied';
-          setTimeout(function () { button.textContent = 'Copy code'; }, 2000);
+          button.textContent = text.copied;
+          setTimeout(function () { button.textContent = text.copy; }, 2000);
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(code).then(done);
