@@ -47,6 +47,14 @@ and confirm it turns off — no store release required. The automated tests
 exercise this toggle in Dart (`ExperimentService`) and Cloud Functions
 (`experiment-switches`).
 
+## Measuring results
+
+Weekly totals for comparing an experiment with the baseline come from
+`metrics/usage_baseline`, computed by `computeUsageBaseline` from existing
+reading records plus daily app opens. See `docs/usage-baseline.md` for every
+metric, the two-week readiness gate, opt-out, and how the experiment routine
+reads the summary. Real numbers never belong in this public repository.
+
 ## Adding a new experiment
 
 1. Create `experiments/{experimentId}` in the Firebase console with

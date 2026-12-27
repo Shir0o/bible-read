@@ -56,6 +56,14 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Returns:** `{ marked, alreadyMarked, skipped }` uid lists.
 * **Testing:** `functions/test/call-checkin.test.js` covers chapter parsing, opt-in enforcement, one-step writes, idempotency, Coverage/Read-Through/Milestone detection, and validation errors.
 
+## computeUsageBaseline
+
+* **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs Mondays at 03:00 UTC.
+* **Firestore:** Readers are the union of Firebase Auth `listUsers` accounts (including anonymous guest readers) and `users/{uid}` profiles. Reads each reader's `settings/general` (`usageMeasurementEnabled === false` opts the reader out of every metric), `reading/*` documents with `read === true`, and `app_opens/*` documents with `opened === true`. Account creation time comes from Firebase Auth (falling back to `users/{uid}.createdAt` when present). Writes one totals-only summary to `metrics/usage_baseline`.
+* **Metrics:** `readersOpened`, `readersShownUp`, `daysShownUp`, `daysShownUpPerReader`, `newReaders`, and 1/2/4/8-week new-reader retention per complete Monday-based week, plus `appOpensSince`, `completedWeeks`, `trackedWeeks`, and `baselineReady` (two full tracked weeks). Weeks before app-open tracking starts report `readersOpened: null` while keeping reading-derived metrics.
+* **Privacy:** The summary contains totals only — no uid, name, email, Reflection, or Group name. Firestore rules deny all client reads and writes; read it with `node functions/read-usage-baseline.js`.
+* **Testing:** `functions/test/usage-baseline.test.js` covers each metric, opt-out exclusion, retention horizons, tracking boundaries, the two-week readiness gate, totals-only output, and the Firestore loader/store path. `firestore-tests/test/usage-baseline.rules.test.js` covers owner-only app opens and denied client access to the summary. See `docs/usage-baseline.md`.
+
 ## sendCallCatchUps
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
@@ -128,7 +136,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 Deploy Cloud Functions from the repository root or the `functions/` directory:
 
 ```
-firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge,functions:sendCallerReminders,functions:markCallAttendees,functions:sendCallCatchUps
+firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge,functions:sendCallerReminders,functions:markCallAttendees,functions:sendCallCatchUps,functions:computeUsageBaseline
 ```
 
 

@@ -12,6 +12,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { runCallerReminders } = require("./caller-reminders");
 const { runMarkCallAttendees } = require("./call-checkin");
 const { runCallCatchUps } = require("./call-catch-ups");
+const { computeAndStoreUsageBaseline } = require("./usage-baseline");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
@@ -960,6 +961,24 @@ exports.sendCallCatchUps = onSchedule(
       logger: functions.logger,
     });
     functions.logger.info("sendCallCatchUps finished", stats);
+  }
+);
+
+// Weekly usage baseline for retention experiments: reads existing reading
+// records plus daily app-open events and writes one totals-only summary at
+// `metrics/usage_baseline` for the experiment routine.
+exports.computeUsageBaseline = onSchedule(
+  { region: "us-central1", schedule: "0 3 * * 1", timeZone: "UTC" },
+  async () => {
+    const summary = await computeAndStoreUsageBaseline(admin.firestore(), {
+      auth: admin.auth(),
+      now: new Date(),
+    });
+    functions.logger.info("computeUsageBaseline finished", {
+      throughWeek: summary.throughWeek,
+      completedWeeks: summary.completedWeeks,
+      baselineReady: summary.baselineReady,
+    });
   }
 );
 
