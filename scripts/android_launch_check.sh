@@ -35,7 +35,7 @@ fail() {
   echo "--- app log ---"
   local uid
   uid="$(adb shell pm list packages -U "$package" | tr -d '\r' | sed -n 's/.*uid://p' | head -n1)"
-  adb logcat -d --uid="$uid" 2>/dev/null | tail -n 80 || true
+  adb logcat -d --uid="$uid" 2>/dev/null | grep -v EGL_emulation | head -n 120 || true
   exit 1
 }
 
