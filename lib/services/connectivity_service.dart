@@ -7,6 +7,7 @@ class ConnectivityService {
   final Connectivity _connectivity;
   final StreamController<ConnectionStatus> _controller =
       StreamController<ConnectionStatus>.broadcast();
+  StreamSubscription<List<ConnectivityResult>>? _changes;
 
   ConnectivityService({Connectivity? connectivity})
       : _connectivity = connectivity ?? Connectivity() {
@@ -17,8 +18,10 @@ class ConnectivityService {
 
   Future<void> _init() async {
     final result = await _connectivity.checkConnectivity();
+    // The screen can be gone before the first answer comes.
+    if (_controller.isClosed) return;
     _updateStatus(result);
-    _connectivity.onConnectivityChanged.listen(_updateStatus);
+    _changes = _connectivity.onConnectivityChanged.listen(_updateStatus);
   }
 
   void _updateStatus(List<ConnectivityResult> results) {
@@ -39,6 +42,7 @@ class ConnectivityService {
   }
 
   void dispose() {
+    _changes?.cancel();
     _controller.close();
   }
 }
