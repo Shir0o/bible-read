@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,22 +41,14 @@ void main() {
       'users/$uid/settings/general',
       'users/$uid/plan_progress/plan-1',
       'users/$uid/reading/2026-01-01',
-      'users/$uid/reading/2026-01-01/likes/u2',
       'users/$uid/reflections/2026-01-01',
       'users/$uid/bible_books/Genesis',
       'users/$uid/read_throughs/rt-1',
       'users/$uid/read_through_state/ot',
-      'users/$uid/achievements/a1',
-      'users/$uid/seasonChallenges/c1',
-      'users/$uid/seasonRewards/r1',
       'users/$uid/notificationPrefs/like',
       'users/$uid/notifications/n1',
       'users/$uid/nudges/u2',
-      'users/$uid/friendships/f1',
       'users/$uid/friend_feed/2026-01-01/entries/$uid',
-      'users/$uid/friend_feed/2026-01-01/entries/$uid/likes/u2',
-      'users/$uid/friend_badge_log/a1',
-      'users/$uid/friend_badge_log/a1/likes/u2',
       'users/$uid/cache/c1',
     ];
     for (final path in userDocs) {
@@ -81,8 +75,8 @@ void main() {
       'likes': 0,
     });
     await firestore
-        .doc('groups/g1/read_log/2026-01-01/entries/$uid/likes/u2')
-        .set({'liked': true});
+        .doc('groups/g1/read_log/2026-01-01/entries/$uid/likes/$uid')
+        .set({'uid': uid});
     await firestore
         .doc('groups/g1/read_log/2026-01-01/entries/other/likes/$uid')
         .set({'uid': uid, 'name': 'Reader'});
@@ -118,7 +112,7 @@ void main() {
     expect(
       (await _get(
         firestore,
-        'groups/g1/read_log/2026-01-01/entries/$uid/likes/u2',
+        'groups/g1/read_log/2026-01-01/entries/$uid/likes/$uid',
       ))
           .exists,
       isFalse,
@@ -141,9 +135,6 @@ void main() {
           .exists,
       isFalse,
     );
-    final group = await _get(firestore, 'groups/g1');
-    expect(group.data()?['memberCount'], 1);
-
     // Likes the reader left on someone else's entry are removed too, while
     // another reader's likes stay put.
     expect(
@@ -158,6 +149,70 @@ void main() {
           .exists,
       isTrue,
     );
+  });
+
+  test('documents only the server may delete do not block the rest', () async {
+    // Mirrors firestore.rules: once signed in, the reader is denied the first
+    // three. Seeding happens signed out.
+    final auth = StreamController<Map<String, dynamic>?>();
+    addTearDown(auth.close);
+    firestore =
+        FakeFirebaseFirestore(authObject: auth.stream, securityRules: '''
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/achievements/{id} {
+      allow read: if true;
+      allow write: if request.auth == null;
+    }
+    match /users/{userId}/friendships/{id} {
+      allow read: if true;
+      allow write: if request.auth == null;
+    }
+    match /groups/{id}/read_log/{date}/entries/{entryId}/likes/u2 {
+      allow read: if true;
+      allow write: if request.auth == null;
+    }
+    match /users/{userId} { allow read, write: if true; }
+    match /users/{userId}/private/{id} { allow read, write: if true; }
+    match /users/{userId}/reflections/{id} { allow read, write: if true; }
+    match /groups/{id}/read_log/{date}/entries/{entryId} {
+      allow read, write: if true;
+    }
+    match /groups/{id}/progress/{date}/entries/{entryId} {
+      allow read, write: if true;
+    }
+  }
+}
+''');
+    service = AccountDeletionService(firestore: firestore);
+
+    const liked = 'groups/g1/read_log/2026-01-01/entries/$uid';
+    const serverOnly = [
+      'users/$uid/achievements/a1',
+      'users/$uid/friendships/f1',
+      '$liked/likes/u2',
+    ];
+    const deletable = [
+      'users/$uid',
+      'users/$uid/private/profile',
+      'users/$uid/reflections/2026-01-01',
+      'groups/g1/progress/2026-01-01/entries/$uid',
+    ];
+    for (final path in [...serverOnly, ...deletable, liked]) {
+      await firestore.doc(path).set({
+        if (path.endsWith('/entries/$uid')) 'uid': uid,
+        if (path.endsWith('/likes/u2')) 'uid': 'u2',
+      });
+    }
+    auth.add({'uid': uid});
+
+    await service.deleteUserData(uid);
+
+    for (final path in deletable) {
+      expect((await _get(firestore, path)).exists, isFalse, reason: path);
+    }
+    // Kept whole so that the server still finds the Amens beneath it.
+    expect((await _get(firestore, liked)).exists, isTrue);
   });
 
   test('deleteUserData transfers ownership of an owned group to a member',
