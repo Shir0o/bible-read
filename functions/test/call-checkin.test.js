@@ -180,6 +180,60 @@ describe('runMarkCallAttendees', () => {
     assert.strictEqual(summary.data().totalReadDays, 1);
   });
 
+  // A Reschedule moved `ticked` of today's chapters here from another date.
+  async function seedMoved(db, ticked) {
+    await seedGroup(db);
+    await seedMember(db, 'u2', { callerCheckIn: true });
+    const entry = `groups/g1/progress/${DATE}/entries/u2`;
+    await db.seed(entry, {
+      done: ticked.length === 2, count: ticked.length, uid: 'u2', groupId: 'g1', dateId: DATE, read: false,
+    });
+    for (const i of ticked) await db.seed(`${entry}/items/${i}`, { done: true });
+    await db.seed('groups/g1/progressSummary/data/entries/u2', { uid: 'u2', completed: 10 });
+    // The lap those chapters counted towards has since been finished.
+    await db.seed('users/u2/read_through_state/current', { ot: {}, nt: {} });
+  }
+  const checkIn = (db) => runMarkCallAttendees({
+    db,
+    now: NOW,
+    callerUid: 'caller',
+    groupId: 'g1',
+    date: DATE,
+    uids: ['u2'],
+  });
+
+  it('shows up a member whose Reading was only moved to today, crediting no chapter twice', async () => {
+    const db = new FakeFirestore();
+    await seedMoved(db, [0, 1]);
+
+    assert.deepStrictEqual((await checkIn(db)).marked, ['u2']);
+
+    const entry = await db.read(`groups/g1/progress/${DATE}/entries/u2`);
+    assert.strictEqual(entry.data().count, 2);
+    assert.strictEqual('read' in entry.data(), false);
+    assert.strictEqual((await db.read(`users/u2/reading/${DATE}`)).data().read, true);
+    assert.strictEqual((await db.read(`groups/g1/read_log/${DATE}/entries/u2`)).exists, true);
+    const total = await db.read('groups/g1/progressSummary/data/entries/u2');
+    assert.strictEqual(total.data().completed, 10);
+    const lap = await db.read('users/u2/read_through_state/current');
+    assert.deepStrictEqual(lap.data(), { ot: {}, nt: {} });
+
+    // From here on it is an ordinary marked day.
+    assert.deepStrictEqual((await checkIn(db)).alreadyMarked, ['u2']);
+  });
+
+  it('credits only the chapters a partly moved day was missing', async () => {
+    const db = new FakeFirestore();
+    await seedMoved(db, [0]);
+
+    assert.deepStrictEqual((await checkIn(db)).marked, ['u2']);
+
+    const total = await db.read('groups/g1/progressSummary/data/entries/u2');
+    assert.strictEqual(total.data().completed, 11);
+    const lap = await db.read('users/u2/read_through_state/current');
+    assert.deepStrictEqual(lap.data(), { ot: { Psalm: [23] }, nt: {} });
+  });
+
   it('detects a completed testament, records it, and announces a Milestone', async () => {
     const db = new FakeFirestore();
     await seedGroup(db);
