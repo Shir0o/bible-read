@@ -257,7 +257,12 @@ describe('remapGroupProgress', () => {
       db,
       'groups/g1/progress/2026-09-02/entries/alice',
     );
-    assert.equal(old.exists, false);
+    assert.equal(old.data().count, 0);
+    const oldItem = await getDoc(
+      db,
+      'groups/g1/progress/2026-09-02/entries/alice/items/0',
+    );
+    assert.equal(oldItem.exists, false);
 
     // Summary is repaired absolutely — still 1.
     const summary = await getDoc(
@@ -504,18 +509,23 @@ describe('remapGroupProgress', () => {
   }
 
   // Everything `uid` has marked, as {dateId: [chapter]} on the stored schedule.
-  // Every entry must agree with its own items.
+  // Every entry must agree with its own items. An entry kept only because its
+  // date was read on marks nothing.
   function marksOf(db, uid) {
     const marks = {};
     for (const [path, data] of db._docs) {
       const m = path.match(/^groups\/g1\/progress\/([^/]+)\/entries\/([^/]+)$/);
       if (!m || m[2] !== uid) continue;
-      const chapters = db._docs.get(`groups/g1/schedule/${m[1]}`).chapters;
       const items = [...db._docs.keys()]
         .filter((k) => k.startsWith(`${path}/items/`))
         .map((k) => Number(k.split('/').pop()))
         .sort((a, b) => a - b);
       assert.equal(data.count, items.length, `${path} count`);
+      if (items.length === 0) {
+        assert.equal(data.done, false, `${path} done`);
+        continue;
+      }
+      const chapters = db._docs.get(`groups/g1/schedule/${m[1]}`).chapters;
       assert.equal(data.done, items.length === chapters.length, `${path} done`);
       assert.equal(data.dateId, m[1]);
       assert.equal(data.groupId, 'g1');
@@ -528,7 +538,15 @@ describe('remapGroupProgress', () => {
     db._docs.get(`groups/g1/progressSummary/data/entries/${uid}`).completed;
   const itemPaths = (db, dateId, uid) =>
     [...db._docs.keys()].filter((k) =>
-      k.startsWith(`groups/g1/progress/${dateId}/entries/${uid}`));
+      k.startsWith(`groups/g1/progress/${dateId}/entries/${uid}/items/`));
+  // The dates the app counts `uid` as having shown up on because of a mark.
+  const shownUp = (db, uid) =>
+    [...db._docs]
+      .filter(([k, data]) =>
+        k.startsWith('groups/g1/progress/') && k.endsWith(`/entries/${uid}`) &&
+        data.read !== false)
+      .map(([k]) => k.split('/')[3])
+      .sort();
 
   // Four days of two chapters. The owner finished day 1; Alice is ahead, with
   // days 1-2 finished and half of day 3.
@@ -722,7 +740,7 @@ describe('remapGroupProgress', () => {
       assert.equal(summaryOf(db, 'alice'), 1);
       assert.equal(
         db._docs.get(`groups/g1/progress/${DAY(4)}/entries/alice`).count, 1);
-      assert.equal(itemPaths(db, DAY(3), 'alice').length, 2);
+      assert.equal(itemPaths(db, DAY(3), 'alice').length, 1);
     });
   });
 
@@ -737,6 +755,39 @@ describe('remapGroupProgress', () => {
     // Day 1 did not move, so it still counts as the day it was read.
     assert.equal('read' in entry(1), false);
     assert.equal(entry(1).ts, `read ${DAY(1)}`);
+  });
+
+  it('never changes which past days a member showed up on', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, ahead);
+    const before = shownUp(db, 'alice');
+    assert.deepStrictEqual(before, [DAY(1), DAY(2), DAY(3)]);
+
+    // Away from those dates, back onto some of them, and away again.
+    const later = { [DAY(7)]: luke[DAY(1)], [DAY(8)]: luke[DAY(2)], [DAY(9)]: luke[DAY(3)] };
+    for (const [i, days] of [later, options['begin again'].days, later].entries()) {
+      await reschedule(db, days, 4 + i);
+      assert.deepStrictEqual(shownUp(db, 'alice'), before);
+      assert.equal(summaryOf(db, 'alice'), 5);
+    }
+    // What is left on such a date is the day itself, not its chapters.
+    assert.deepStrictEqual(db._docs.get(`groups/g1/progress/${DAY(2)}/entries/alice`), {
+      done: false, count: 0, uid: 'alice', groupId: 'g1', dateId: DAY(2), ts: `read ${DAY(2)}`,
+    });
+    assert.deepStrictEqual(itemPaths(db, DAY(2), 'alice'), []);
+  });
+
+  it('leaves nothing on a future date or a date only a move put a mark on', async () => {
+    const db = new FakeFirestore();
+    const future = { '2999-01-01': ['Luke 1'], '2999-01-02': ['Luke 2'] };
+    await seedMarks(db, future, { alice: { '2999-01-01': [0] } });
+    await reschedule(db, { [DAY(1)]: ['Luke 1'], [DAY(2)]: ['Luke 2'] });
+    assert.equal(db._docs.has('groups/g1/progress/2999-01-01/entries/alice'), false);
+    await reschedule(db, { [DAY(3)]: ['Luke 1'], [DAY(4)]: ['Luke 2'] }, 5);
+
+    assert.equal(db._docs.has(`groups/g1/progress/${DAY(1)}/entries/alice`), false);
+    assert.deepStrictEqual(marksOf(db, 'alice'), { [DAY(3)]: ['Luke 1'] });
+    assert.deepStrictEqual(shownUp(db, 'alice'), []);
   });
 
   it('writes nothing at all when the commit fails', async () => {

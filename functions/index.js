@@ -603,6 +603,8 @@ exports.remapGroupProgress = onCall({
       if (!newChapters.has(doc.id)) tx.delete(doc.ref);
     }
 
+    // The latest date it can be for a member anywhere (UTC+14).
+    const today = new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
     for (const entry of entries) {
       if (moved.get(entry.uid)?.has(entry.dateId)) continue;
       // A mark that names no chapter is left alone, unless the new schedule reads
@@ -610,7 +612,13 @@ exports.remapGroupProgress = onCall({
       if (unnamed.has(entry) && !newChapters.get(entry.dateId)?.length) continue;
       const ref = entryRef(entry.dateId, entry.uid);
       for (const id of entry.items) tx.delete(ref.collection('items').doc(id));
-      tx.delete(ref);
+      // The app counts an entry as showing up on its date, and may have no other
+      // record that the member read then. So the entry outlives its chapters.
+      if (entry.dateId <= today && entry.data.read !== false) {
+        tx.set(ref, { done: false, count: 0 }, { merge: true });
+      } else {
+        tx.delete(ref);
+      }
     }
 
     for (const { uid: markUid, dateId, indices, ts, current, items } of landings) {
@@ -630,8 +638,8 @@ exports.remapGroupProgress = onCall({
         dateId,
       };
       if (!current) {
-        // The app counts an entry as showing up on its date unless `read` is
-        // false, and nobody read on this one.
+        // Unless `read` is false the entry would count as showing up on its
+        // date, and nobody read on this one.
         tx.set(ref, { ...data, ...(ts && { ts }), read: false });
       } else if (Object.keys(data).some((key) => current.data[key] !== data[key])) {
         tx.set(ref, data, { merge: true });
