@@ -54,6 +54,12 @@ class ErrorLogger {
       debugPrint('ErrorLogger: $error\n$stack');
     }
 
+    // Crashlytics has no web support; the browser console is all there is.
+    if (kIsWeb) {
+      if (!kDebugMode) debugPrint('ErrorLogger: $error\n$stack');
+      return;
+    }
+
     // In tests, we want to avoid side effects from uninitialized Firebase apps.
     try {
       if (Firebase.apps.isEmpty && crashlytics == null) return;
