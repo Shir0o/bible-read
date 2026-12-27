@@ -268,6 +268,33 @@ void main() {
       },
     );
 
+    test('a mark a Reschedule moved is not a day shown up', () async {
+      final today = DateTime(2026, 1, 10);
+      service = ReadingStatusService(
+        firestore: firestore,
+        auth: auth,
+        nowProvider: () => today,
+      );
+      for (final (dateId, moved) in [
+        ('2026-01-09', false),
+        ('2026-01-10', true),
+      ]) {
+        await firestore
+            .collection('groups/g1/progress/$dateId/entries')
+            .doc(user.uid)
+            .set({
+          'uid': user.uid,
+          'dateId': dateId,
+          'done': true,
+          if (moved) 'read': false,
+        });
+      }
+
+      final status = await service.getReadStatusForRange(user.uid, 2);
+
+      expect(status, {'2026-01-09': true, '2026-01-10': false});
+    });
+
     test('updateSummary uses grace credits to preserve streak', () async {
       final userDoc = firestore.collection('users').doc(user.uid);
       await userDoc.set({'email': user.email});

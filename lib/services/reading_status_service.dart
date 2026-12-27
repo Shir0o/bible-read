@@ -877,8 +877,8 @@ class ReadingStatusService {
           // the parent document id. Entries now live only under per-Group
           // feeds: groups/{gid}/read_log/{dateId}/entries/{uid} (ADR-0004)
           // and the retired read_logs path is gone. Progress entries
-          // (groups/{gid}/progress/{dateId}/entries/{uid}) are excluded by
-          // their document id being a uid rather than a date key.
+          // (groups/{gid}/progress/{dateId}/entries/{uid}) count too, except
+          // those a Reschedule moved to a date nobody read on: `read: false`.
           final data = doc.data();
           String? dateId = data['dateId'] as String?;
           if (dateId == null) {
@@ -886,7 +886,7 @@ class ReadingStatusService {
               dateId = doc.reference.parent.parent?.id;
             } catch (_) {}
           }
-          if (dateId != null) {
+          if (dateId != null && data['read'] != false) {
             status[dateId] = true;
           }
         }
