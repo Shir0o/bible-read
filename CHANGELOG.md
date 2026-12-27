@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.0](https://github.com/Shir0o/bible-read/compare/v1.47.0...v1.48.0) (2026-12-27)
+
+
+### Features
+
+* **experiments:** add remote switches for experiments (closes [#1161](https://github.com/Shir0o/bible-read/issues/1161)) ([#1178](https://github.com/Shir0o/bible-read/issues/1178)) ([7e4a235](https://github.com/Shir0o/bible-read/commit/7e4a235936f37c3233d78db12a9e10df87697c93))
+
 ## [1.47.0](https://github.com/Shir0o/bible-read/compare/v1.46.2...v1.47.0) (2026-12-27)
 
 
