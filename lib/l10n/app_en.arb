@@ -66,18 +66,18 @@
   "@rebuildConfirmEveryone": {
     "description": "Who a Reschedule affects."
   },
-  "rebuildConfirmProgressKept": "Days you finished keep their marks, like {example}. Other chapters already read, including other members', may show as unread.",
-  "@rebuildConfirmProgressKept": {
-    "description": "Read marks when the owner's finished days keep their dates. example is a reading reference.",
+  "rebuildConfirmMarksKept": "Chapters already read stay marked.",
+  "@rebuildConfirmMarksKept": {
+    "description": "Reschedule confirmation: reassurance when the owner has read nothing yet, so there is no example chapter."
+  },
+  "rebuildConfirmMarksKeptLike": "Chapters already read stay marked, like {example}.",
+  "@rebuildConfirmMarksKeptLike": {
+    "description": "Reschedule confirmation: reassurance that every member's read chapters stay marked, with one the owner has read.",
     "placeholders": {
       "example": {
         "type": "String"
       }
     }
-  },
-  "rebuildConfirmProgressAtRisk": "Chapters already read may show as unread after this change.",
-  "@rebuildConfirmProgressAtRisk": {
-    "description": "Read marks when finished days move or nothing is finished."
   },
   "rebuildConfirmCancel": "Cancel",
   "@rebuildConfirmCancel": {

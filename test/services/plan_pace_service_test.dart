@@ -5,9 +5,8 @@
 //     document id and the reader's plan_progress survive;
 //   - begin-again resets day one to today and drops completed day numbers,
 //     but the Showing-up record (users/{uid}/reading) is never touched;
-//   - a Shared-plan adjustment writes only the reader's own
-//     users/{uid}/plan_pace/{groupId} overlay — the Group's schedule and the
-//     other members' progress are untouched by construction.
+//   - a Group's Reschedule is the Cloud Function's to write, so that members'
+//     marks move with it; the app only asks, and changes nothing on failure.
 import 'package:bible_read/models/group_schedule.dart';
 import 'package:bible_read/models/reading_plan.dart';
 import 'package:bible_read/models/reading_plan_progress.dart';
@@ -15,6 +14,8 @@ import 'package:bible_read/services/plan_pace.dart';
 import 'package:bible_read/services/plan_pace_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_remap_group_service.dart';
 
 ReadingPlan _plan({DateTime? start}) {
   return ReadingPlan(
@@ -186,102 +187,114 @@ void main() {
   });
 
   group('rescheduleGroup', () {
-    Future<void> seedGroup() async {
-      await firestore.collection('groups').doc('g1').set({
+    final current = [
+      GroupSchedule(date: DateTime(2026, 1, 1), chapters: const ['Genesis 1']),
+      GroupSchedule(date: DateTime(2026, 1, 2), chapters: const ['Genesis 2']),
+    ];
+    final adjusted = [
+      GroupSchedule(date: DateTime(2026, 1, 5), chapters: const ['Genesis 1']),
+      GroupSchedule(date: DateTime(2026, 1, 6), chapters: const ['Genesis 2']),
+    ];
+    late FakeRemapGroupService groupService;
+
+    Future<void> seedGroup({Map<String, dynamic>? planConfig}) async {
+      final group = firestore.collection('groups').doc('g1');
+      await group.set({
         'ownerUid': 'u1',
-        'memberCount': 3,
         'name': 'Morning Crew',
+        if (planConfig != null) 'planConfig': planConfig,
       });
-      await firestore
-          .collection('groups')
-          .doc('g1')
-          .collection('schedule')
-          .doc('2026-01-01')
-          .set(
-            GroupSchedule(
-              date: DateTime(2026, 1, 1),
-              chapters: const ['Gen 1'],
-            ).toFirestore(),
-          );
-      await firestore
-          .collection('groups')
-          .doc('g1')
-          .collection('schedule')
-          .doc('2026-01-02')
-          .set(
-            GroupSchedule(
-              date: DateTime(2026, 1, 2),
-              chapters: const ['Gen 2'],
-            ).toFirestore(),
-          );
+      for (final day in current) {
+        await group
+            .collection('schedule')
+            .doc(PlanPace.dateId(day.date))
+            .set(day.toFirestore());
+      }
     }
 
-    test('refuses a non-owner without touching the Group schedule', () async {
-      await seedGroup();
-      final adjusted = [
-        GroupSchedule(
-          date: DateTime(2026, 1, 5),
-          chapters: const ['Gen 1'],
-        ),
-        GroupSchedule(
-          date: DateTime(2026, 1, 6),
-          chapters: const ['Gen 2'],
-        ),
-      ];
-
-      await expectLater(
-        () => paceService.rescheduleGroup(
-          uid: 'u2',
+    Future<void> reschedule({String uid = 'u1', List<GroupSchedule>? from}) =>
+        paceService.rescheduleGroup(
+          uid: uid,
           groupId: 'g1',
+          current: from ?? current,
           adjusted: adjusted,
-        ),
-        throwsA(isA<StateError>()),
-      );
+          groupService: groupService,
+        );
 
-      final schedule = await firestore
-          .collection('groups')
-          .doc('g1')
-          .collection('schedule')
-          .get();
-      expect(
-        schedule.docs.map((doc) => doc.id).toSet(),
-        {'2026-01-01', '2026-01-02'},
-      );
+    Future<Set<String>> scheduleIds() async => (await firestore
+            .collection('groups')
+            .doc('g1')
+            .collection('schedule')
+            .get())
+        .docs
+        .map((doc) => doc.id)
+        .toSet();
+
+    setUp(() => groupService = FakeRemapGroupService(firestore: firestore));
+
+    test('refuses a non-owner without asking the function', () async {
+      await seedGroup();
+
+      await expectLater(reschedule(uid: 'u2'), throwsStateError);
+
+      expect(groupService.revisions, isEmpty);
+      expect(await scheduleIds(), {'2026-01-01', '2026-01-02'});
     });
 
-    test('rewrites the Group schedule and bumps the plan revision', () async {
-      await seedGroup();
-      final adjusted = [
-        GroupSchedule(
-          date: DateTime(2026, 1, 5),
-          chapters: const ['Gen 1'],
-        ),
-        GroupSchedule(
-          date: DateTime(2026, 1, 6),
-          chapters: const ['Gen 2'],
-        ),
-      ];
+    test('names the stored revision and leaves the schedule to the function',
+        () async {
+      await seedGroup(planConfig: {'revision': 3});
+      groupService.onCall = () async {
+        // Members' ticks are positions in the old schedule, so the function
+        // must still find it.
+        expect(await scheduleIds(), {'2026-01-01', '2026-01-02'});
+      };
 
-      final revision = await paceService.rescheduleGroup(
-        uid: 'u1',
-        groupId: 'g1',
-        adjusted: adjusted,
-      );
-      expect(revision, 1);
+      await reschedule();
 
-      final schedule = await firestore
-          .collection('groups')
-          .doc('g1')
-          .collection('schedule')
-          .get();
-      expect(
-        schedule.docs.map((doc) => doc.id).toSet(),
-        {'2026-01-05', '2026-01-06'},
-      );
+      expect(groupService.revisions, [3]);
+      expect(await scheduleIds(), {'2026-01-05', '2026-01-06'});
+    });
 
+    test('changes nothing when the function fails', () async {
+      await seedGroup(planConfig: {'revision': 3});
+      groupService.onCall = () async => throw Exception('unavailable');
+
+      await expectLater(reschedule(), throwsException);
+
+      expect(await scheduleIds(), {'2026-01-01', '2026-01-02'});
       final group = await firestore.collection('groups').doc('g1').get();
-      final config = group.data()?['planConfig'] as Map?;
-      expect(config?['revision'], 1);
+      expect(group.data()!['planConfig'], {'revision': 3});
+    });
+
+    test('succeeds when only the answer was lost', () async {
+      await seedGroup(planConfig: {'revision': 3});
+      groupService.loseAnswer = true;
+
+      await reschedule();
+
+      expect(groupService.revisions, [3]);
+      expect(await scheduleIds(), {'2026-01-05', '2026-01-06'});
+    });
+
+    test('refuses when the stored schedule is not the one adjusted', () async {
+      await seedGroup(planConfig: {'revision': 3});
+
+      await expectLater(reschedule(from: [current.first]), throwsStateError);
+
+      expect(groupService.revisions, isEmpty);
+    });
+
+    test('records the plan settings of a Group that never had any', () async {
+      await seedGroup();
+
+      await reschedule();
+
+      expect(groupService.revisions, [0]);
+      final group = await firestore.collection('groups').doc('g1').get();
+      final config = group.data()!['planConfig'] as Map;
+      expect(config['books'], ['Genesis']);
+      expect(config['revision'], 1);
     });
   });
 }

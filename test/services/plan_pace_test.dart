@@ -274,6 +274,19 @@ void main() {
         DateTime(2026, 2, 9),
       ]);
     });
+
+    // Meaningful where the clocks change, e.g. TZ=America/New_York.
+    test('a clock change neither repeats nor skips a date', () {
+      final restarted = PlanPace.beginAgain(
+        days: [
+          for (var d = 0; d < 60; d++) _day(DateTime(2026, 2, 1 + d), ['A $d']),
+        ],
+        startDate: DateTime(2026, 10, 1),
+      );
+      expect(restarted.map((d) => d.date), [
+        for (var d = 0; d < 60; d++) DateTime(2026, 10, 1 + d),
+      ]);
+    });
   });
 
   group('withAdjustedSchedule', () {

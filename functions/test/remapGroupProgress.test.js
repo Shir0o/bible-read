@@ -1,15 +1,11 @@
 // Tests the cross-member remap Cloud Function.
 //
-// The function ports the Dart `remapProgress` algorithm to JavaScript and
-// applies it to every member's progress on a group's schedule regeneration,
-// then rewrites:
+// In one transaction it moves every member's ticks to wherever their chapters
+// land on the new schedule, and rewrites:
 //   * groups/{gid}/schedule/{dateId}
 //   * groups/{gid}/progress/{dateId}/entries/{uid}/items/{index}
 //   * groups/{gid}/progressSummary/data/entries/{uid}.completed (absolutely)
 //   * groups/{gid}/planConfig.revision (bumped)
-//   * groups/{gid}/members/{uid}.remappedRevision (per member)
-//
-// Ordered so a mid-flight failure leaves a *superset* schedule, never a hole.
 const {after, describe, it} = require('mocha');
 const assert = require('node:assert');
 const admin = require('firebase-admin');
@@ -25,34 +21,24 @@ const myFunctions = require('../index');
 process.env.NODE_ENV = 'test';
 
 // A small in-memory Firestore double shaped exactly like the surface the
-// callable uses.
-class FakeBatch {
-  constructor(db) {
-    this.db = db;
+// callable uses. Like the real one, a transaction reads before it writes and
+// its writes land together or not at all.
+class FakeTransaction {
+  constructor() {
     this.ops = [];
   }
+  async get(ref) {
+    assert.equal(this.ops.length, 0, 'transactions must read before they write');
+    return ref.get();
+  }
   set(ref, data, options) {
-    this.ops.push({ type: 'set', ref, data, options });
-    return this;
+    this.ops.push(() => ref.set(data, options));
   }
   update(ref, data) {
-    this.ops.push({ type: 'update', ref, data });
-    return this;
+    this.ops.push(() => ref.update(data));
   }
   delete(ref) {
-    this.ops.push({ type: 'delete', ref });
-    return this;
-  }
-  async commit() {
-    for (const op of this.ops) {
-      if (op.type === 'set') {
-        await op.ref.set(op.data, op.options);
-      } else if (op.type === 'update') {
-        await op.ref.update(op.data);
-      } else if (op.type === 'delete') {
-        await op.ref.delete();
-      }
-    }
+    this.ops.push(() => ref.delete());
   }
 }
 
@@ -64,8 +50,12 @@ class FakeFirestore {
   collection(name) {
     return new FakeCollectionRef(this, name, '');
   }
-  batch() {
-    return new FakeBatch(this);
+  async runTransaction(fn) {
+    const tx = new FakeTransaction();
+    const result = await fn(tx);
+    if (this.failCommit) throw new Error('commit failed');
+    for (const op of tx.ops) await op();
+    return result;
   }
 }
 
@@ -143,6 +133,14 @@ class FakeDocumentRef {
       return;
     }
     this.db._docs.set(this.path, JSON.parse(JSON.stringify(data)));
+  }
+  // Dotted keys reach into maps, as in the admin SDK.
+  async update(data) {
+    const doc = this.db._docs.get(this.path);
+    for (const [key, value] of Object.entries(data)) {
+      const [field, nested] = key.split('.');
+      doc[field] = nested ? { ...doc[field], [nested]: value } : value;
+    }
   }
   async delete() {
     this.db._docs.delete(this.path);
@@ -259,7 +257,12 @@ describe('remapGroupProgress', () => {
       db,
       'groups/g1/progress/2026-09-02/entries/alice',
     );
-    assert.equal(old.exists, false);
+    assert.equal(old.data().count, 0);
+    const oldItem = await getDoc(
+      db,
+      'groups/g1/progress/2026-09-02/entries/alice/items/0',
+    );
+    assert.equal(oldItem.exists, false);
 
     // Summary is repaired absolutely — still 1.
     const summary = await getDoc(
@@ -268,11 +271,8 @@ describe('remapGroupProgress', () => {
     );
     assert.equal(summary.data().completed, 1);
 
-    // revision bumped, remappedRevision stamped.
     const group = await getDoc(db, 'groups/g1');
     assert.equal(group.data().planConfig.revision, 2);
-    const member = await getDoc(db, 'groups/g1/members/owner');
-    assert.equal(member.data().remappedRevision, 2);
   });
 
   it('rejects a caller who is not the owner or an admin', async () => {
@@ -298,40 +298,6 @@ describe('remapGroupProgress', () => {
       await assert.rejects(
         wrapped({ data: { groupId: 'g1', days: [] }, auth: null }),
         (err) => err.code === 'unauthenticated',
-      );
-    });
-  });
-
-  it('throws resource-exhausted when the synchronous cap is exceeded', async () => {
-    const db = new FakeFirestore();
-    await setDoc(db, 'groups/g1', { ownerUid: 'owner', planConfig: { revision: 1 } });
-    await setDoc(db, 'groups/g1/members/owner', { role: 'owner' });
-    // 26 members, each with a tick — over the synthetic 500x25 cap.
-    for (var i = 0; i < 26; i++) {
-      await setDoc(db, `groups/g1/members/m${i}`, { role: 'member' });
-      await setDoc(
-        db,
-        `groups/g1/progress/2026-09-01/entries/m${i}/items/0`,
-        { done: true },
-      );
-    }
-
-    const days = [];
-    for (var i = 0; i < 600; i++) {
-      days.push({
-        dateId: `2026-09-${(i + 1).toString().padStart(2, '0')}`,
-        chapters: ['Jeremiah 1'],
-      });
-    }
-
-    await withFirestore(db, async () => {
-      const wrapped = functionsTest.wrap(myFunctions.remapGroupProgress);
-      await assert.rejects(
-        wrapped({
-          data: { groupId: 'g1', expectedRevision: 1, days },
-          auth: { uid: 'owner' },
-        }),
-        (err) => err.code === 'resource-exhausted',
       );
     });
   });
@@ -413,7 +379,7 @@ describe('remapGroupProgress', () => {
   }
 
   async function assertRefusedUntouched(db, data) {
-    const before = [...db._docs.entries()];
+    const before = structuredClone([...db._docs.entries()]);
     await withFirestore(db, async () => {
       const wrapped = functionsTest.wrap(myFunctions.remapGroupProgress);
       await assert.rejects(
@@ -478,38 +444,6 @@ describe('remapGroupProgress', () => {
     });
   });
 
-  // Marks left behind by an earlier, unrepaired reschedule.
-  for (const [name, tick] of [
-    ['date is', ['2026-08-01', 0]],
-    ['chapter position is', ['2026-09-01', 3]],
-  ]) {
-    it(`refuses a current call when a tick's ${name} not in the stored schedule`, async () => {
-      const db = new FakeFirestore();
-      await seedGroup(db, {
-        stored: [['2026-09-01', ['Isaiah 1']]],
-        revision: 1,
-        ticks: [tick],
-      });
-      await assertRefusedUntouched(db, {
-        expectedRevision: 1,
-        days: [{ dateId: '2026-09-03', chapters: ['Isaiah 1'] }],
-      });
-    });
-  }
-
-  it('refuses a current call when a day without chapters is marked done', async () => {
-    const db = new FakeFirestore();
-    await seedGroup(db, { stored: [['2026-09-01', []]], revision: 1, ticks: [] });
-    await setDoc(db, 'groups/g1/progress/2026-09-01/entries/alice', {
-      done: true,
-      uid: 'alice',
-    });
-    await assertRefusedUntouched(db, {
-      expectedRevision: 1,
-      days: [{ dateId: '2026-09-01', chapters: [] }],
-    });
-  });
-
   it('accepts expectedRevision 0 for a Group that has never been rescheduled', async () => {
     const db = new FakeFirestore();
     await setDoc(db, 'groups/g1', { ownerUid: 'owner' });
@@ -527,6 +461,377 @@ describe('remapGroupProgress', () => {
       });
       assert.equal(result.revision, 1);
     });
+  });
+
+  const DAY = (n) => `2026-09-${String(n).padStart(2, '0')}`;
+
+  // A Group whose stored schedule is `stored` ({dateId: chapters}) and whose
+  // members have ticked `marks` ({uid: {dateId: [index]}}). An entry given as
+  // an object is stored as is, with no items.
+  async function seedMarks(db, stored, marks) {
+    await setDoc(db, 'groups/g1', {
+      ownerUid: 'owner',
+      planConfig: { revision: 4, books: ['Luke'] },
+    });
+    for (const [dateId, chapters] of Object.entries(stored)) {
+      await setDoc(db, `groups/g1/schedule/${dateId}`, { chapters });
+    }
+    for (const [uid, byDate] of Object.entries(marks)) {
+      for (const [dateId, ticks] of Object.entries(byDate)) {
+        const entry = `groups/g1/progress/${dateId}/entries/${uid}`;
+        if (!Array.isArray(ticks)) {
+          await setDoc(db, entry, ticks);
+          continue;
+        }
+        const ts = `read ${dateId}`;
+        await setDoc(db, entry, {
+          done: true, count: ticks.length, uid, groupId: 'g1', dateId, ts,
+        });
+        for (const i of ticks) await setDoc(db, `${entry}/items/${i}`, { done: true, ts });
+      }
+      await setDoc(db, `groups/g1/progressSummary/data/entries/${uid}`, {
+        uid,
+        completed: 99,
+      });
+    }
+  }
+
+  async function reschedule(db, days, expectedRevision = 4) {
+    return withFirestore(db, () =>
+      functionsTest.wrap(myFunctions.remapGroupProgress)({
+        data: {
+          groupId: 'g1',
+          expectedRevision,
+          days: Object.entries(days).map(([dateId, chapters]) => ({ dateId, chapters })),
+        },
+        auth: { uid: 'owner' },
+      }));
+  }
+
+  // Everything `uid` has marked, as {dateId: [chapter]} on the stored schedule.
+  // Every entry must agree with its own items. An entry kept only because its
+  // date was read on marks nothing.
+  function marksOf(db, uid) {
+    const marks = {};
+    for (const [path, data] of db._docs) {
+      const m = path.match(/^groups\/g1\/progress\/([^/]+)\/entries\/([^/]+)$/);
+      if (!m || m[2] !== uid) continue;
+      const items = [...db._docs.keys()]
+        .filter((k) => k.startsWith(`${path}/items/`))
+        .map((k) => Number(k.split('/').pop()))
+        .sort((a, b) => a - b);
+      assert.equal(data.count, items.length, `${path} count`);
+      if (items.length === 0) {
+        assert.equal(data.done, false, `${path} done`);
+        continue;
+      }
+      const chapters = db._docs.get(`groups/g1/schedule/${m[1]}`).chapters;
+      assert.equal(data.done, items.length === chapters.length, `${path} done`);
+      assert.equal(data.dateId, m[1]);
+      assert.equal(data.groupId, 'g1');
+      assert.equal(data.uid, uid);
+      marks[m[1]] = items.map((i) => chapters[i]);
+    }
+    return marks;
+  }
+  const summaryOf = (db, uid) =>
+    db._docs.get(`groups/g1/progressSummary/data/entries/${uid}`).completed;
+  const itemPaths = (db, dateId, uid) =>
+    [...db._docs.keys()].filter((k) =>
+      k.startsWith(`groups/g1/progress/${dateId}/entries/${uid}/items/`));
+  // The dates the app counts `uid` as having shown up on because of a mark.
+  const shownUp = (db, uid) =>
+    [...db._docs]
+      .filter(([k, data]) =>
+        k.startsWith('groups/g1/progress/') && k.endsWith(`/entries/${uid}`) &&
+        data.read !== false)
+      .map(([k]) => k.split('/')[3])
+      .sort();
+
+  // Four days of two chapters. The owner finished day 1; Alice is ahead, with
+  // days 1-2 finished and half of day 3.
+  const luke = {
+    [DAY(1)]: ['Luke 1', 'Luke 2'],
+    [DAY(2)]: ['Luke 3', 'Luke 4'],
+    [DAY(3)]: ['Luke 5', 'Luke 6'],
+    [DAY(4)]: ['Luke 7', 'Luke 8'],
+  };
+  const ahead = {
+    owner: { [DAY(1)]: [0, 1] },
+    alice: { [DAY(1)]: [0, 1], [DAY(2)]: [0, 1], [DAY(3)]: [0] },
+  };
+  const options = {
+    stretch: {
+      days: {
+        [DAY(1)]: ['Luke 1', 'Luke 2'],
+        [DAY(4)]: ['Luke 3', 'Luke 4'],
+        [DAY(5)]: ['Luke 5', 'Luke 6'],
+        [DAY(6)]: ['Luke 7', 'Luke 8'],
+      },
+      owner: { [DAY(1)]: ['Luke 1', 'Luke 2'] },
+      alice: {
+        [DAY(1)]: ['Luke 1', 'Luke 2'],
+        [DAY(4)]: ['Luke 3', 'Luke 4'],
+        [DAY(5)]: ['Luke 5'],
+      },
+    },
+    'keep the finish': {
+      days: {
+        [DAY(1)]: ['Luke 1', 'Luke 2'],
+        [DAY(3)]: ['Luke 3', 'Luke 4', 'Luke 5'],
+        [DAY(4)]: ['Luke 6', 'Luke 7', 'Luke 8'],
+      },
+      owner: { [DAY(1)]: ['Luke 1', 'Luke 2'] },
+      alice: {
+        [DAY(1)]: ['Luke 1', 'Luke 2'],
+        [DAY(3)]: ['Luke 3', 'Luke 4', 'Luke 5'],
+      },
+    },
+    'chapters a day': {
+      days: {
+        [DAY(1)]: ['Luke 1', 'Luke 2'],
+        [DAY(3)]: ['Luke 3'],
+        [DAY(4)]: ['Luke 4'],
+        [DAY(5)]: ['Luke 5'],
+        [DAY(6)]: ['Luke 6'],
+        [DAY(7)]: ['Luke 7'],
+        [DAY(8)]: ['Luke 8'],
+      },
+      owner: { [DAY(1)]: ['Luke 1', 'Luke 2'] },
+      alice: {
+        [DAY(1)]: ['Luke 1', 'Luke 2'],
+        [DAY(3)]: ['Luke 3'],
+        [DAY(4)]: ['Luke 4'],
+        [DAY(5)]: ['Luke 5'],
+      },
+    },
+    'begin again': {
+      days: {
+        [DAY(3)]: ['Luke 1', 'Luke 2'],
+        [DAY(4)]: ['Luke 3', 'Luke 4'],
+        [DAY(5)]: ['Luke 5', 'Luke 6'],
+        [DAY(6)]: ['Luke 7', 'Luke 8'],
+      },
+      owner: { [DAY(3)]: ['Luke 1', 'Luke 2'] },
+      alice: {
+        [DAY(3)]: ['Luke 1', 'Luke 2'],
+        [DAY(4)]: ['Luke 3', 'Luke 4'],
+        [DAY(5)]: ['Luke 5'],
+      },
+    },
+  };
+  for (const [name, { days, owner, alice }] of Object.entries(options)) {
+    it(`${name}: every member's marks follow their chapters`, async () => {
+      const db = new FakeFirestore();
+      await seedMarks(db, luke, ahead);
+      await reschedule(db, days);
+
+      assert.deepStrictEqual(marksOf(db, 'owner'), owner);
+      assert.deepStrictEqual(marksOf(db, 'alice'), alice);
+      assert.equal(summaryOf(db, 'owner'), 2);
+      assert.equal(summaryOf(db, 'alice'), 5);
+      assert.deepStrictEqual(
+        db._docs.get('groups/g1').planConfig,
+        { revision: 5, books: ['Luke'] },
+      );
+      // Nothing is left under a date whose marks moved away.
+      assert.deepStrictEqual(itemPaths(db, DAY(2), 'alice'), []);
+    });
+  }
+
+  it('keeps every mark through two reschedules in a row', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, ahead);
+    await reschedule(db, options['chapters a day'].days);
+    await reschedule(db, options['begin again'].days, 5);
+
+    assert.deepStrictEqual(marksOf(db, 'owner'), options['begin again'].owner);
+    assert.deepStrictEqual(marksOf(db, 'alice'), options['begin again'].alice);
+    assert.equal(summaryOf(db, 'alice'), 5);
+  });
+
+  it('moves a legacy whole-day mark as every chapter of that day', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, {
+      alice: { [DAY(2)]: { done: true, uid: 'alice' } },
+      ben: { [DAY(1)]: { done: true, count: 0 } },
+    });
+    await reschedule(db, options['chapters a day'].days);
+
+    assert.deepStrictEqual(marksOf(db, 'alice'), {
+      [DAY(3)]: ['Luke 3'],
+      [DAY(4)]: ['Luke 4'],
+    });
+    assert.equal(summaryOf(db, 'alice'), 2);
+    assert.deepStrictEqual(marksOf(db, 'ben'), { [DAY(1)]: ['Luke 1', 'Luke 2'] });
+  });
+
+  it('clears leftover items from a date it marks, and old items when a day shrinks', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, { alice: { [DAY(2)]: [0], [DAY(3)]: [0, 1] } });
+    // Left under day 4 by a deleted entry: Firestore does not cascade.
+    await setDoc(db, `groups/g1/progress/${DAY(4)}/entries/alice/items/1`, { done: true });
+    await reschedule(db, {
+      [DAY(3)]: ['Luke 6'],
+      [DAY(4)]: ['Luke 3', 'Luke 4', 'Luke 5'],
+    });
+
+    assert.deepStrictEqual(marksOf(db, 'alice'), {
+      [DAY(3)]: ['Luke 6'],
+      [DAY(4)]: ['Luke 3', 'Luke 5'],
+    });
+  });
+
+  it('gives each reading of a repeated chapter its own mark', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(
+      db,
+      { [DAY(1)]: ['Psalms 1'], [DAY(2)]: ['Luke 1'], [DAY(3)]: ['Psalms 1'] },
+      { alice: { [DAY(1)]: [0] }, ben: { [DAY(1)]: [0], [DAY(3)]: [0] } },
+    );
+    await reschedule(db, {
+      [DAY(4)]: ['Psalms 1'],
+      [DAY(5)]: ['Luke 1'],
+      [DAY(6)]: ['Psalms 1'],
+    });
+
+    assert.deepStrictEqual(marksOf(db, 'alice'), { [DAY(4)]: ['Psalms 1'] });
+    assert.deepStrictEqual(marksOf(db, 'ben'), {
+      [DAY(4)]: ['Psalms 1'],
+      [DAY(6)]: ['Psalms 1'],
+    });
+  });
+
+  describe('marks an earlier reschedule orphaned', () => {
+    it('are left alone while the rest still move', async () => {
+      const db = new FakeFirestore();
+      await seedMarks(db, luke, {
+        alice: { '2026-08-01': [0], [DAY(2)]: [0, 1] },
+        ben: { '2026-08-01': [0, 1] },
+      });
+      const orphans = () => [...db._docs].filter(([k]) => k.includes('2026-08-01'));
+      const before = structuredClone(orphans());
+      await reschedule(db, options.stretch.days);
+
+      assert.deepStrictEqual(orphans(), before);
+      assert.equal(
+        db._docs.get(`groups/g1/progress/${DAY(4)}/entries/alice`).count, 2);
+      assert.equal(summaryOf(db, 'alice'), 2);
+      // Nothing of Ben's could be named, so his total is not zeroed.
+      assert.equal(summaryOf(db, 'ben'), 99);
+    });
+
+    it('are cleared from a date the new schedule reuses, not passed off as its chapters', async () => {
+      const db = new FakeFirestore();
+      await seedMarks(db, luke, {
+        alice: { [DAY(5)]: [0, 1], [DAY(6)]: [1], [DAY(3)]: [0] },
+      });
+      await reschedule(db, options.stretch.days);
+
+      assert.deepStrictEqual(marksOf(db, 'alice'), { [DAY(5)]: ['Luke 5'] });
+      assert.deepStrictEqual(itemPaths(db, DAY(6), 'alice'), []);
+    });
+
+    it('include a chapter position the day does not have', async () => {
+      const db = new FakeFirestore();
+      await seedMarks(db, luke, { alice: { [DAY(2)]: [0, 7], [DAY(3)]: [7] } });
+      await reschedule(db, options.stretch.days);
+
+      assert.equal(summaryOf(db, 'alice'), 1);
+      assert.equal(
+        db._docs.get(`groups/g1/progress/${DAY(4)}/entries/alice`).count, 1);
+      assert.equal(itemPaths(db, DAY(3), 'alice').length, 1);
+    });
+  });
+
+  it('dates moved marks when they were read and never as showing up that day', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, ahead);
+    await reschedule(db, options.stretch.days);
+
+    const entry = (n) => db._docs.get(`groups/g1/progress/${DAY(n)}/entries/alice`);
+    assert.equal(entry(4).ts, `read ${DAY(2)}`);
+    assert.equal(entry(4).read, false);
+    // Day 1 did not move, so it still counts as the day it was read.
+    assert.equal('read' in entry(1), false);
+    assert.equal(entry(1).ts, `read ${DAY(1)}`);
+  });
+
+  it('never changes which past days a member showed up on', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, ahead);
+    const before = shownUp(db, 'alice');
+    assert.deepStrictEqual(before, [DAY(1), DAY(2), DAY(3)]);
+
+    // Away from those dates, back onto some of them, and away again.
+    const later = { [DAY(7)]: luke[DAY(1)], [DAY(8)]: luke[DAY(2)], [DAY(9)]: luke[DAY(3)] };
+    for (const [i, days] of [later, options['begin again'].days, later].entries()) {
+      await reschedule(db, days, 4 + i);
+      assert.deepStrictEqual(shownUp(db, 'alice'), before);
+      assert.equal(summaryOf(db, 'alice'), 5);
+    }
+    // What is left on such a date is the day itself, not its chapters.
+    assert.deepStrictEqual(db._docs.get(`groups/g1/progress/${DAY(2)}/entries/alice`), {
+      done: false, count: 0, uid: 'alice', groupId: 'g1', dateId: DAY(2), ts: `read ${DAY(2)}`,
+    });
+    assert.deepStrictEqual(itemPaths(db, DAY(2), 'alice'), []);
+  });
+
+  it('leaves nothing on a future date or a date only a move put a mark on', async () => {
+    const db = new FakeFirestore();
+    const future = { '2999-01-01': ['Luke 1'], '2999-01-02': ['Luke 2'] };
+    await seedMarks(db, future, { alice: { '2999-01-01': [0] } });
+    await reschedule(db, { [DAY(1)]: ['Luke 1'], [DAY(2)]: ['Luke 2'] });
+    assert.equal(db._docs.has('groups/g1/progress/2999-01-01/entries/alice'), false);
+    await reschedule(db, { [DAY(3)]: ['Luke 1'], [DAY(4)]: ['Luke 2'] }, 5);
+
+    assert.equal(db._docs.has(`groups/g1/progress/${DAY(1)}/entries/alice`), false);
+    assert.deepStrictEqual(marksOf(db, 'alice'), { [DAY(3)]: ['Luke 1'] });
+    assert.deepStrictEqual(shownUp(db, 'alice'), []);
+  });
+
+  it('writes nothing at all when the commit fails', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, ahead);
+    const before = structuredClone([...db._docs]);
+    db.failCommit = true;
+    await assert.rejects(reschedule(db, options.stretch.days), /commit failed/);
+    assert.deepStrictEqual([...db._docs], before);
+
+    // Nothing moved, so the same request can simply be sent again...
+    db.failCommit = false;
+    await reschedule(db, options.stretch.days);
+    assert.deepStrictEqual(marksOf(db, 'alice'), options.stretch.alice);
+
+    // ...and once it has worked, it is refused.
+    const after = structuredClone([...db._docs]);
+    await assert.rejects(
+      reschedule(db, options.stretch.days),
+      (err) => err.code === 'failed-precondition',
+    );
+    assert.deepStrictEqual([...db._docs], after);
+  });
+
+  it('rejects a new schedule that names a date twice, since one would be lost', async () => {
+    const db = new FakeFirestore();
+    await seedMarks(db, luke, ahead);
+    const before = structuredClone([...db._docs]);
+    await withFirestore(db, () =>
+      assert.rejects(
+        functionsTest.wrap(myFunctions.remapGroupProgress)({
+          data: {
+            groupId: 'g1',
+            expectedRevision: 4,
+            days: [
+              { dateId: DAY(3), chapters: ['Luke 1'] },
+              { dateId: DAY(3), chapters: ['Luke 2'] },
+            ],
+          },
+          auth: { uid: 'owner' },
+        }),
+        (err) => err.code === 'invalid-argument',
+      ));
+    assert.deepStrictEqual([...db._docs], before);
   });
 });
 
