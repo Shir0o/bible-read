@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.47.0](https://github.com/Shir0o/bible-read/compare/v1.46.2...v1.47.0) (2026-12-27)
+
+
+### Features
+
+* **groups:** caller check-in for call attendees ([#1176](https://github.com/Shir0o/bible-read/issues/1176)) ([bb91b60](https://github.com/Shir0o/bible-read/commit/bb91b60a92f30d09b2afd6d49f50ba2b2e629baa))
+
 ## [1.46.2](https://github.com/Shir0o/bible-read/compare/v1.46.1...v1.46.2) (2026-12-27)
 
 
