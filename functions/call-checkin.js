@@ -510,7 +510,6 @@ async function runMarkCallAttendees({
     throw makeError('failed-precondition', 'No Reading scheduled for this date');
   }
   const readingLabel = chapters.join(', ');
-  const chapterRefs = parseChapterRefs(chapters);
   const result = { marked: [], alreadyMarked: [], skipped: [] };
 
   for (const uid of requestedUids) {
@@ -540,8 +539,11 @@ async function runMarkCallAttendees({
         .get(),
     ]);
     const entryData = entrySnap.exists ? entrySnap.data() || {} : null;
+    // `read: false` is a mark a Reschedule moved here: its chapters are read,
+    // but the member has not shown up today.
     const alreadyComplete =
       entrySnap.exists &&
+      entryData.read !== false &&
       ((entryData.count || 0) >= chapters.length || entryData.done === true);
     if (alreadyComplete) {
       result.alreadyMarked.push(uid);
@@ -550,13 +552,14 @@ async function runMarkCallAttendees({
 
     try {
       const userRef = db.collection('users').doc(uid);
-      const [profileDoc, readingSnap, summaryDoc, lapSnap, readThroughsSnap] =
+      const [profileDoc, readingSnap, summaryDoc, lapSnap, readThroughsSnap, tickedSnap] =
         await Promise.all([
           userRef.get(),
           userRef.collection('reading').get(),
           userRef.collection('summary').doc('data').get(),
           userRef.collection('read_through_state').doc('current').get(),
           userRef.collection('read_throughs').get(),
+          entrySnap.exists ? progressEntryRef.collection('items').get() : { docs: [] },
         ]);
 
       const readDateKeys = new Set();
@@ -570,7 +573,10 @@ async function runMarkCallAttendees({
         summaryDoc.exists ? summaryDoc.data() : null,
       );
 
-      // Coverage: add this day's chapters to the member's current laps.
+      // Coverage: add this day's chapters to the member's current laps, except
+      // those already ticked, which were credited then.
+      const ticked = new Set(tickedSnap.docs.map((doc) => doc.id));
+      const chapterRefs = parseChapterRefs(chapters.filter((_, i) => !ticked.has(String(i))));
       const lap = {
         ot: readLapMap(lapSnap.exists ? lapSnap.data()?.ot : null),
         nt: readLapMap(lapSnap.exists ? lapSnap.data()?.nt : null),
