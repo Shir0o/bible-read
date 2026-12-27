@@ -64,10 +64,14 @@ async function runCallerReminders({
   for (const doc of groupsSnap.docs) {
     const groupId = doc.id;
     const data = doc.data() || {};
-    const schedule = data.callSchedule;
+    const groupRef = doc.ref || db.collection('groups').doc(groupId);
+    const privateSnap = await groupRef
+      .collection('private')
+      .doc('callSchedule')
+      .get();
+    const schedule = privateSnap.exists ? privateSnap.data() : data.callSchedule;
     if (!schedule || typeof schedule !== 'object') continue;
     stats.groups += 1;
-    const groupRef = doc.ref || db.collection('groups').doc(groupId);
 
     for (const [weekdayKey, slot] of Object.entries(schedule)) {
       const callerUid = slot && typeof slot === 'object' ? slot.callerUid : null;

@@ -65,10 +65,17 @@ void main() {
     await tester.tap(find.byKey(const Key('call-schedule-save')));
     await tester.pumpAndSettle();
 
-    final doc = await firestore.collection('groups').doc('g1').get();
-    expect(doc.data()?['callRemindersEnabled'], isTrue);
+    final root = await firestore.collection('groups').doc('g1').get();
+    expect(root.data()?['callRemindersEnabled'], isTrue);
+    expect(root.data()?.containsKey('callSchedule'), isFalse);
+    final doc = await firestore
+        .collection('groups')
+        .doc('g1')
+        .collection('private')
+        .doc('callSchedule')
+        .get();
     expect(
-      GroupCallSchedule.fromMap(doc.data()?['callSchedule']),
+      GroupCallSchedule.fromMap(doc.data()),
       const GroupCallSchedule(slots: {
         DateTime.monday: CallerSlot(
           time: TimeOfDay(hour: 19, minute: 0),

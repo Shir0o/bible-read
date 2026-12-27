@@ -42,7 +42,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 ## sendCallerReminders
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
-* **Firestore:** Queries Groups with `callRemindersEnabled == true` and walks each `callSchedule` weekday slot. Uses the caller's private profile `timeZone` (falling back to UTC) to find their local weekday and only acts during the 8am caller-local hour. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
+* **Firestore:** Queries Groups with `callRemindersEnabled == true` and reads each Group's weekday roster from `groups/{groupId}/private/callSchedule` (falling back to a legacy root `callSchedule` field until migration removes it). Uses the caller's private profile `timeZone` (falling back to UTC) to find their local weekday and only acts during the 8am caller-local hour. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
 * **Dedupe:** Writes `groups/{groupId}/callerReminders/{localDate}_{callerUid}` after a send so the four 8am runs deliver once per Group, caller, and day.
 * **Push:** Sends **You're the caller today** with today's Reading (`Today's reading: … Tap for the text to share.`) and `data: { type: 'callerReminder', groupId }`. Missing tokens are skipped silently.
 * **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, timezone conversion, preference opt-out, membership, missing tokens, and dedupe.
@@ -76,6 +76,13 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Firestore:** Pages through `users/*` and moves any legacy `email` / `fcmToken` fields into `users/{uid}/private/profile` (keeping newer private values when present), then deletes the root fields. Non-sensitive profile fields are left alone.
 * **Idempotency:** Users without legacy fields are skipped, so a second run is a no-op.
 * **After running:** Legacy read/write allowances in `firestore.rules` can be retired once every released client writes only to the private profile.
+
+## migrate-legacy-group-call-schedules (one-off script)
+
+* **Type:** One-off, re-runnable Admin SDK script (`node functions/migrate-legacy-group-call-schedules.js`), not a deployed trigger.
+* **Firestore:** Pages through `groups/*`. For each Group still carrying a legacy root `callSchedule`, moves the weekday roster into `groups/{groupId}/private/callSchedule` when that document is absent, then deletes the root `callSchedule`. A current private roster wins; the stale root field is still removed. Empty legacy maps are deleted without creating a private document.
+* **Idempotency:** Groups without a legacy root field are skipped, so a second run is a no-op.
+* **After running:** Confirm no Group document retains a root `callSchedule`; non-member previews of Groups that had one resume once the field is gone.
 
 ## migrate-legacy-group-join-codes (one-off script)
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/group.dart';
+import '../models/group_call_schedule.dart';
 import '../models/group_member_progress.dart';
 import '../models/group_schedule.dart';
 import '../models/reading_plan.dart';
@@ -160,6 +161,9 @@ class ActiveGroupReading extends ActiveReadingItem {
   @override
   final PlanLifecycle state;
 
+  /// The Group's weekly caller roster, read from `private/callSchedule`.
+  final GroupCallSchedule callSchedule;
+
   const ActiveGroupReading({
     required this.group,
     this.schedule = const [],
@@ -168,6 +172,7 @@ class ActiveGroupReading extends ActiveReadingItem {
     this.completedDateIds = const {},
     required this.status,
     required this.state,
+    this.callSchedule = GroupCallSchedule.empty,
   });
 
   @override
@@ -220,6 +225,7 @@ class ActiveGroupReading extends ActiveReadingItem {
     Set<String>? completedDateIds,
     CatchUpStatus? status,
     PlanLifecycle? state,
+    GroupCallSchedule? callSchedule,
   }) {
     return ActiveGroupReading(
       group: group ?? this.group,
@@ -229,6 +235,7 @@ class ActiveGroupReading extends ActiveReadingItem {
       completedDateIds: completedDateIds ?? this.completedDateIds,
       status: status ?? this.status,
       state: state ?? this.state,
+      callSchedule: callSchedule ?? this.callSchedule,
     );
   }
 }
@@ -572,11 +579,17 @@ class ActiveReadingAggregator {
               timeout: const Duration(seconds: 3),
               fallback: const {},
             ),
+            _firstWithTimeout<GroupCallSchedule>(
+              groupService.callSchedule(group.id),
+              timeout: const Duration(seconds: 3),
+              fallback: GroupCallSchedule.empty,
+            ),
           ]);
 
           final schedule = results[0] as List<GroupSchedule>;
           final members = results[1] as List<GroupMemberProgressData>;
           final progress = results[2] as Map<String, int>;
+          final callSchedule = results[3] as GroupCallSchedule;
 
           final completedDateIds = progress.entries
               .where((e) => e.value > 0)
@@ -605,6 +618,7 @@ class ActiveReadingAggregator {
             completedDateIds: completedDateIds,
             status: status,
             state: status.lifecycleAt(now),
+            callSchedule: callSchedule,
           );
         }),
       );
@@ -768,6 +782,9 @@ class ActiveReadingAggregator {
                   .listen((_) => scheduleEmit(), onError: (_) {}));
               groupSubs.add(groupService
                   .memberDailyCompletion(g.id, date: dates(), includeUid: uid)
+                  .listen((_) => scheduleEmit(), onError: (_) {}));
+              groupSubs.add(groupService
+                  .callSchedule(g.id)
                   .listen((_) => scheduleEmit(), onError: (_) {}));
             }
             scheduleEmit();

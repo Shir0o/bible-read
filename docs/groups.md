@@ -11,6 +11,8 @@ Users can create a group from the app. All groups are visible and listed on the 
 - `groups/{groupId}` – group document containing fields:
   - `name`: display name of the group
   - `ownerUid`: UID of the user who created the group
+  - `callRemindersEnabled`: whether the Group's caller roster has any assigned weekday, used by the scheduled reminder function to find Groups that need it. A legacy `callSchedule` field may still be present until migration moves it to `private/callSchedule`.
+- `groups/{groupId}/private/callSchedule` – member-only weekday caller roster (`'1'`..`'7'` → `{time: 'HH:MM', callerUid}`). Members may read it; only owners/admins may write it.
 - `groups/{groupId}/members/{uid}` – membership documents for each user
 - `groups/{groupId}/schedule/{date}` – daily schedule entries storing a list of chapter references for the given date
 - `groups/{groupId}/progress/{date}/entries/{uid}` – per-group completion state for a given date, with optional `items/{index}` for per‑chapter checks and a `count` field reflecting checked items that day. Presence of an `entries/{uid}` document indicates the member has completed that group's assignment for the date. This is independent from the global daily read log under `read_logs/`.
@@ -23,7 +25,7 @@ Each schedule document stores its date (usually in `YYYY-MM-DD` format) and an a
 Firestore security rules restrict modifications to group data:
 
 - Only the user whose UID matches `ownerUid` may write to group metadata or the `schedule` subcollection.
-- Members may read group details, member lists, and schedules but cannot modify schedules.
+- Members may read group details, member lists, schedules, and `private/callSchedule` but cannot modify schedules or another member's roster; only owners/admins may write `private/callSchedule`. Non-members cannot read a group document that still carries a legacy root `joinCode` or `callSchedule`.
 - Membership documents are read-only to members; only owners can add or remove members.
 - Group progress is member-scoped: members can create or delete their own `progress/{date}/entries/{uid}` documents; other users cannot write on their behalf.
 

@@ -58,6 +58,11 @@
 //   - ownerUid: string (required on create, must equal request.auth.uid; immutable to non-owners)
 //   - joinCode: legacy field only — cannot be added or changed; owners may remove
 //     it during migration. The active code lives in groups/{groupId}/private/code.
+//   - callSchedule: legacy field only — cannot be added or changed; members may
+//     remove it during migration. The active roster lives in
+//     groups/{groupId}/private/callSchedule.
+//   - subcollection private/callSchedule: member-readable, owner/admin-writable
+//     weekday map ('1'..'7' -> {time: 'HH:MM', callerUid: string})
 //   - subcollection members/{uid}: role in ['owner', 'admin', 'member'] (self-join limited to 'member')
 //   - subcollection progressSummary/{docId}/entries/{uid}: member-owned cached total
 //     - uid: string (optional, must equal uid)
@@ -589,39 +594,75 @@ service cloud.firestore {
             request.resource.data.joinCode == resource.data.joinCode);
       }
 
+      // Legacy root callSchedule values may be removed during migration but
+      // never added or changed; the live roster is member-readable at
+      // private/callSchedule.
+      function isLegacyCallScheduleUnchangedOrRemoved() {
+        return !('callSchedule' in request.resource.data) ||
+          ('callSchedule' in resource.data &&
+            request.resource.data.callSchedule == resource.data.callSchedule);
+      }
+
+      function isValidCallerSlot(slot) {
+        return slot is map &&
+          slot.keys().hasOnly(['time', 'callerUid']) &&
+          'time' in slot &&
+          slot.time is string &&
+          slot.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+          'callerUid' in slot &&
+          slot.callerUid is string &&
+          slot.callerUid.size() > 0 &&
+          slot.callerUid.size() <= 128;
+      }
+
+      function isValidCallSchedule(data) {
+        return data is map &&
+          data.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7']) &&
+          (!('1' in data) || isValidCallerSlot(data['1'])) &&
+          (!('2' in data) || isValidCallerSlot(data['2'])) &&
+          (!('3' in data) || isValidCallerSlot(data['3'])) &&
+          (!('4' in data) || isValidCallerSlot(data['4'])) &&
+          (!('5' in data) || isValidCallerSlot(data['5'])) &&
+          (!('6' in data) || isValidCallerSlot(data['6'])) &&
+          (!('7' in data) || isValidCallerSlot(data['7']));
+      }
+
       // Any signed-in reader may preview a group by id (needed to redeem a
       // join code), except a document that still carries a legacy root
-      // joinCode: that field must never be readable by non-members, so only
-      // the owner or a member may read such a document until migration
-      // removes it. Listing is limited to public Groups and Groups the caller
-      // owns. Members' rosters and schedules are member-only.
+      // joinCode or callSchedule: those fields must never be readable by
+      // non-members, so only the owner or a member may read such a document
+      // until migration removes them. Listing is limited to public Groups and
+      // Groups the caller owns. Members' rosters and schedules are member-only.
       allow get: if isAuthenticated() &&
         (resource == null ||
           isMember() ||
           ('ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
-          !('joinCode' in resource.data));
+          (!('joinCode' in resource.data) && !('callSchedule' in resource.data)));
       allow list: if isAuthenticated() &&
         (resource.data.isPublic == true ||
           resource.data.ownerUid == request.auth.uid);
       // Allow any signed-in user to create a new group document naming themselves as ownerUid.
+      // Caller rosters belong in private/callSchedule, never the root document.
       allow create: if isAuthenticated() &&
         'ownerUid' in request.resource.data &&
         request.resource.data.ownerUid is string &&
-        request.resource.data.ownerUid == request.auth.uid;
-      // Owner may modify anything except writing a legacy joinCode.
-      // Group admins may modify anything except ownerUid and joinCode.
-      // A plain member may only remove the legacy joinCode during migration;
-      // active codes are written to private/code instead.
+        request.resource.data.ownerUid == request.auth.uid &&
+        !('callSchedule' in request.resource.data);
+      // Owner may modify anything except writing a legacy joinCode or callSchedule.
+      // Group admins may modify anything except ownerUid, joinCode and callSchedule.
+      // A plain member may only remove legacy joinCode / callSchedule fields
+      // during migration; active codes and rosters live in private/* instead.
       allow update: if (
           (
             isGroupOwner() ||
             (isGroupOwnerOrAdmin() && areImmutableFieldsUnchanged(['ownerUid'])) ||
             (isMember() &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joinCode']) &&
-              'joinCode' in resource.data &&
-              !('joinCode' in request.resource.data))
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joinCode', 'callSchedule']) &&
+              (('joinCode' in resource.data && !('joinCode' in request.resource.data)) ||
+                ('callSchedule' in resource.data && !('callSchedule' in request.resource.data))))
           ) &&
-          isLegacyJoinCodeUnchangedOrRemoved()
+          isLegacyJoinCodeUnchangedOrRemoved() &&
+          isLegacyCallScheduleUnchangedOrRemoved()
         );
       allow delete: if isGroupOwnerOrAdmin();
 
@@ -660,6 +701,23 @@ service cloud.firestore {
           existsAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)) &&
           getAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.groupId == groupId;
         allow delete: if isMember() || isGroupOwnerOrAdmin();
+      }
+
+      // Weekday caller roster: members may read it (Home shows the day's
+      // caller); only owners/admins may edit it. A plain member may create it
+      // once, copying a legacy root callSchedule while removing that field in
+      // the same transaction, so live rosters migrate without downtime.
+      match /private/callSchedule {
+        allow read: if isMember() || isGroupOwnerOrAdmin();
+        allow create, update: if isValidCallSchedule(request.resource.data) && (
+            isGroupOwnerOrAdmin() ||
+            (isMember() &&
+              resource == null &&
+              'callSchedule' in get(/databases/$(database)/documents/groups/$(groupId)).data &&
+              request.resource.data == get(/databases/$(database)/documents/groups/$(groupId)).data.callSchedule &&
+              !('callSchedule' in getAfter(/databases/$(database)/documents/groups/$(groupId)).data))
+          );
+        allow delete: if isGroupOwnerOrAdmin();
       }
 
       match /members/{uid} {
