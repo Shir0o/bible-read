@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.50.0](https://github.com/Shir0o/bible-read/compare/v1.49.1...v1.50.0) (2026-12-27)
+
+
+### Features
+
+* finish Spanish, confirm 13+, and keep plan changes on reading days ([#1180](https://github.com/Shir0o/bible-read/issues/1180)) ([f97eed2](https://github.com/Shir0o/bible-read/commit/f97eed29f831d3cb53642c5f78b618f169276f02))
+
 ## [1.49.1](https://github.com/Shir0o/bible-read/compare/v1.49.0...v1.49.1) (2026-12-27)
 
 
