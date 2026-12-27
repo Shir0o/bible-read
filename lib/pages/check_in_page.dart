@@ -213,8 +213,8 @@ class _CheckInPageState extends State<CheckInPage>
     }
   }
 
-  List<Color> _getSkyGradientColors() {
-    switch (_tod) {
+  List<Color> _getSkyGradientColors(CheckInTimeOfDay tod) {
+    switch (tod) {
       case CheckInTimeOfDay.dawn:
         return CheckInSky.dawn;
       case CheckInTimeOfDay.day:
@@ -226,12 +226,12 @@ class _CheckInPageState extends State<CheckInPage>
     }
   }
 
-  Color get _textColor {
-    return _tod == CheckInTimeOfDay.night ? CheckInSky.cream : CheckInSky.ink;
+  Color _textColorFor(CheckInTimeOfDay tod) {
+    return tod == CheckInTimeOfDay.night ? CheckInSky.cream : CheckInSky.ink;
   }
 
-  Color get _sunBorderColor {
-    return _tod == CheckInTimeOfDay.night
+  Color _sunBorderColorFor(CheckInTimeOfDay tod) {
+    return tod == CheckInTimeOfDay.night
         ? CheckInSky.nightSunBorder
         : CheckInSky.ink;
   }
@@ -242,7 +242,12 @@ class _CheckInPageState extends State<CheckInPage>
     // current hour (see also [_timeOfDayTimer] for boundary crossings while the
     // screen stays open).
     _tod = getTimeOfDay(widget.dateProvider?.call() ?? DateTime.now());
-    final skyColors = _getSkyGradientColors();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Dark mode always uses the night sky regardless of the time of day.
+    final tod = isDark ? CheckInTimeOfDay.night : _tod;
+    final skyColors = _getSkyGradientColors(tod);
+    final textColor = _textColorFor(tod);
+    final sunBorderColor = _sunBorderColorFor(tod);
 
     return Scaffold(
       body: LayoutBuilder(
@@ -336,11 +341,13 @@ class _CheckInPageState extends State<CheckInPage>
                       child: Container(
                         width: 140,
                         height: 140,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
-                            colors: CheckInSky.flood,
-                            stops: [0.0, 0.45, 1.0],
+                            colors: isDark
+                                ? CheckInSky.nightFlood
+                                : CheckInSky.flood,
+                            stops: const [0.0, 0.45, 1.0],
                           ),
                         ),
                       ),
@@ -361,7 +368,7 @@ class _CheckInPageState extends State<CheckInPage>
                   child: Text(
                     context.l10n.checkInTitle,
                     textAlign: TextAlign.center,
-                    style: _titleStyle.copyWith(color: _textColor),
+                    style: _titleStyle.copyWith(color: textColor),
                   ),
                 ),
               ),
@@ -400,8 +407,8 @@ class _CheckInPageState extends State<CheckInPage>
                             height: _sunSize,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: _sunBorderColor, width: 3.5),
+                              border:
+                                  Border.all(color: sunBorderColor, width: 3.5),
                               gradient: const LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
@@ -409,7 +416,7 @@ class _CheckInPageState extends State<CheckInPage>
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: _sunBorderColor,
+                                  color: sunBorderColor,
                                   offset: const Offset(0, 8),
                                   blurRadius: 0,
                                 ),
@@ -475,10 +482,12 @@ class _CheckInPageState extends State<CheckInPage>
                                         children: [
                                           Text(
                                             '${widget.seasonDays}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 68,
                                               fontWeight: FontWeight.w900,
-                                              color: CheckInSky.ink,
+                                              color: isDark
+                                                  ? CheckInSky.cream
+                                                  : CheckInSky.ink,
                                               height: 1.0,
                                               letterSpacing: -1.5,
                                             ),
@@ -488,10 +497,12 @@ class _CheckInPageState extends State<CheckInPage>
                                             context.l10n.checkInDaysShownUp(
                                               widget.seasonDays,
                                             ),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 17,
                                               fontWeight: FontWeight.w800,
-                                              color: CheckInSky.ink,
+                                              color: isDark
+                                                  ? CheckInSky.cream
+                                                  : CheckInSky.ink,
                                             ),
                                           ),
                                           const SizedBox(height: 16),
@@ -502,8 +513,10 @@ class _CheckInPageState extends State<CheckInPage>
                                               fontFamily: 'Spectral',
                                               fontSize: 21,
                                               fontWeight: FontWeight.w500,
-                                              color: CheckInSky.ink
-                                                  .withValues(alpha: 0.75),
+                                              color: (isDark
+                                                      ? CheckInSky.cream
+                                                      : CheckInSky.ink)
+                                                  .withValues(alpha: 0.88),
                                               fontStyle: FontStyle.italic,
                                             ),
                                           ),
@@ -528,10 +541,16 @@ class _CheckInPageState extends State<CheckInPage>
                                   child: ElevatedButton(
                                     onPressed: widget.onClose,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: CheckInSky.ink,
-                                      foregroundColor: CheckInSky.cream,
-                                      side: const BorderSide(
-                                        color: CheckInSky.ink,
+                                      backgroundColor: isDark
+                                          ? CheckInSky.warmNight
+                                          : CheckInSky.ink,
+                                      foregroundColor: isDark
+                                          ? CheckInSky.ink
+                                          : CheckInSky.cream,
+                                      side: BorderSide(
+                                        color: isDark
+                                            ? CheckInSky.warmNight
+                                            : CheckInSky.ink,
                                         width: 3,
                                       ),
                                       shape: RoundedRectangleBorder(
@@ -573,7 +592,7 @@ class _CheckInPageState extends State<CheckInPage>
                           icon: Icon(
                             Icons.keyboard_arrow_down_rounded,
                             size: 38,
-                            color: _textColor.withValues(alpha: 0.6),
+                            color: textColor.withValues(alpha: 0.8),
                           ),
                         ),
                       ),

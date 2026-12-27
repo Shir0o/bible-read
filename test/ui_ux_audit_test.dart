@@ -30,6 +30,7 @@ import 'package:bible_read/pages/create_plan_page.dart';
 import 'package:bible_read/pages/main_page.dart';
 import 'package:bible_read/pages/settings_page.dart';
 import 'package:bible_read/theme/app_theme.dart';
+import 'package:bible_read/theme/check_in_sky.dart';
 import 'package:bible_read/widgets/app_nav_bar.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -499,17 +500,7 @@ void main() {
           await tester.pumpAndSettle(const Duration(milliseconds: 100));
           expect(find.text('Thank you for being here'), findsOneWidget);
           _expectNoOverflow(tester, '${variant.name} check-in payoff');
-          // The payoff renders over CheckInSky.flood's RadialGradient. On Linux
-          // Skia, textContrastGuideline's pixel-histogram sampler picks the two
-          // dominant gold gradient stops instead of the Spectral italic text
-          // ink, reporting a spurious 1.06 ratio. Tap targets are the guideline
-          // that still measures meaningfully on this screen.
-          await expectLater(
-            tester,
-            meetsGuideline(androidTapTargetGuideline),
-            reason: 'UI/UX audit [${variant.name} check-in payoff] '
-                'androidTapTargetGuideline not satisfied',
-          );
+          await _checkGuidelines(tester, '${variant.name} check-in payoff');
           await _capture(tester, 'bible_read_${variant.name}_check_in_payoff');
 
           // The payoff blessing must clear the Done action.
@@ -538,6 +529,119 @@ void main() {
       }
     });
   }
+
+  testWidgets('phone_dark: check-in uses dark palette during daytime',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await mockNetworkImagesFor(() async {
+        tester.view.physicalSize = _phoneDark.size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.appTheme(AppTheme.designLightScheme),
+            darkTheme: AppTheme.appTheme(AppTheme.designDarkScheme),
+            themeMode: _phoneDark.themeMode,
+            builder: (context, child) {
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  size: _phoneDark.size,
+                  devicePixelRatio: 1.0,
+                  textScaler: TextScaler.linear(_phoneDark.textScale),
+                  platformBrightness: Brightness.dark,
+                ),
+                child: child!,
+              );
+            },
+            home: CheckInPage(
+              readToday: false,
+              seasonDays: 42,
+              // 2 PM is daytime; dark mode must still use the night palette.
+              dateProvider: () => DateTime(2026, 8, 11, 14, 0),
+              onConfirmRead: () async {},
+              onClose: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+        final sky = tester.widget<Container>(
+          find.byKey(const ValueKey('checkin_sky')),
+        );
+        final skyGradient =
+            (sky.decoration! as BoxDecoration).gradient! as LinearGradient;
+        expect(skyGradient.colors, CheckInSky.night);
+        expect(skyGradient.colors, isNot(CheckInSky.day));
+
+        final dismissIcon = tester.widget<Icon>(
+          find.descendant(
+            of: find.bySemanticsLabel('Dismiss check-in'),
+            matching: find.byType(Icon),
+          ),
+        );
+        expect(dismissIcon.color, CheckInSky.cream.withValues(alpha: 0.8));
+
+        _expectNoOverflow(tester, 'phone_dark daytime check-in');
+        await _checkGuidelines(tester, 'phone_dark daytime check-in');
+
+        await tester.tap(find.byKey(const ValueKey('checkin_sun')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.text('Thank you for being here'), findsOneWidget);
+
+        final flood = tester.widget<Container>(
+          find.byWidgetPredicate((widget) {
+            if (widget is! Container) return false;
+            final decoration = widget.decoration;
+            if (decoration is! BoxDecoration) return false;
+            final gradient = decoration.gradient;
+            return gradient is RadialGradient &&
+                gradient.colors == CheckInSky.nightFlood;
+          }),
+        );
+        expect(
+          (flood.decoration! as BoxDecoration).gradient,
+          isA<RadialGradient>().having(
+            (gradient) => gradient.colors,
+            'colors',
+            CheckInSky.nightFlood,
+          ),
+        );
+
+        final thankYou = tester.widget<Text>(
+          find.text('Thank you for being here'),
+        );
+        expect(
+          thankYou.style!.color,
+          CheckInSky.cream.withValues(alpha: 0.88),
+        );
+        final streak = tester.widget<Text>(find.text('42'));
+        expect(streak.style!.color, CheckInSky.cream);
+        final daysLabel = tester.widget<Text>(find.text('days shown up'));
+        expect(daysLabel.style!.color, CheckInSky.cream);
+
+        final doneButton = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Done'),
+        );
+        expect(
+          doneButton.style!.backgroundColor!.resolve({}),
+          CheckInSky.warmNight,
+        );
+        expect(
+          doneButton.style!.foregroundColor!.resolve({}),
+          CheckInSky.ink,
+        );
+
+        _expectNoOverflow(tester, 'phone_dark daytime check-in payoff');
+        await _checkGuidelines(tester, 'phone_dark daytime check-in payoff');
+      });
+    } finally {
+      semantics.dispose();
+    }
+  });
 
   testWidgets('phone click-through: tabs, menu sheet, settings, dialog',
       (tester) async {

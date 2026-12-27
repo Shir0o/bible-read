@@ -38,12 +38,21 @@ class CheckInSky {
   static const Color cream = Color(0xFFFFF3DE);
   static const Color nightSunBorder = Color(0xFF1A1630);
   static const Color buttonFill = Color(0xFFFFFDF8);
+  static const Color warmNight = Color(0xFFFBD36B);
 
   // The flood of light behind the sun.
   static const List<Color> flood = [
     Color(0xFFFFF2C4),
     Color(0xFFFFD470),
     Color(0xFFF6A93C),
+  ];
+
+  // The dark-mode payoff glow: a muted amber-plum center fading into the
+  // twilight/indigo night sky. Every stop keeps cream text above 6:1.
+  static const List<Color> nightFlood = [
+    Color(0xFF6B4560),
+    Color(0xFF3F2E5E),
+    Color(0xFF241F3C),
   ];
 
   // The sun disc.
