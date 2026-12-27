@@ -155,17 +155,17 @@ abstract class AppLocalizations {
   /// **'This changes the dates for everyone in the group.'**
   String get rebuildConfirmEveryone;
 
-  /// Read marks when the owner's finished days keep their dates. example is a reading reference.
+  /// Reschedule confirmation: reassurance when the owner has read nothing yet, so there is no example chapter.
   ///
   /// In en, this message translates to:
-  /// **'Days you finished keep their marks, like {example}. Other chapters already read, including other members\', may show as unread.'**
-  String rebuildConfirmProgressKept(String example);
+  /// **'Chapters already read stay marked.'**
+  String get rebuildConfirmMarksKept;
 
-  /// Read marks when finished days move or nothing is finished.
+  /// Reschedule confirmation: reassurance that every member's read chapters stay marked, with one the owner has read.
   ///
   /// In en, this message translates to:
-  /// **'Chapters already read may show as unread after this change.'**
-  String get rebuildConfirmProgressAtRisk;
+  /// **'Chapters already read stay marked, like {example}.'**
+  String rebuildConfirmMarksKeptLike(String example);
 
   /// Cancel button.
   ///

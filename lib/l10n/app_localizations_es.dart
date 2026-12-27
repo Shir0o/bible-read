@@ -54,13 +54,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esto cambia las fechas para todos los miembros del grupo.';
 
   @override
-  String rebuildConfirmProgressKept(String example) {
-    return 'Los días que completaste siguen marcados, como $example. Otros capítulos ya leídos, incluidos los de otros miembros, pueden aparecer sin leer.';
-  }
+  String get rebuildConfirmMarksKept =>
+      'Los capítulos ya leídos siguen marcados.';
 
   @override
-  String get rebuildConfirmProgressAtRisk =>
-      'Los capítulos ya leídos pueden aparecer sin leer después de este cambio.';
+  String rebuildConfirmMarksKeptLike(String example) {
+    return 'Los capítulos ya leídos siguen marcados, como $example.';
+  }
 
   @override
   String get rebuildConfirmCancel => 'Cancelar';

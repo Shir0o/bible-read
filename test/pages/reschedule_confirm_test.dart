@@ -11,6 +11,8 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_remap_group_service.dart';
+
 class _StubVibrationService extends VibrationService {
   const _StubVibrationService();
   @override
@@ -35,6 +37,7 @@ final _today = DateTime(2026, 1, 5);
 const _read = {'2026-01-01', '2026-01-02'};
 
 late FakeFirebaseFirestore _firestore;
+bool _functionDown = false;
 bool? _applied;
 
 Future<void> _open(
@@ -42,6 +45,7 @@ Future<void> _open(
   Set<String> completed = _read,
   Locale locale = const Locale('en'),
   bool personal = false,
+  String Function(AppLocalizations l10n)? option,
 }) async {
   _applied = null;
   _firestore = FakeFirebaseFirestore();
@@ -87,6 +91,10 @@ Future<void> _open(
                       firestore: _firestore,
                       uid: 'u1',
                       groupId: 'g1',
+                      groupService: FakeRemapGroupService(firestore: _firestore)
+                        ..onCall = () async {
+                          if (_functionDown) throw Exception('unavailable');
+                        },
                       schedule: _days,
                       completedDateIds: completed,
                       daysBehind: 4 - completed.length,
@@ -103,7 +111,8 @@ Future<void> _open(
   await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
   final l10n = lookupAppLocalizations(locale);
-  await tester.tap(find.text(l10n.adjustPaceStretchTitle));
+  await tester
+      .tap(find.text((option ?? (l10n) => l10n.adjustPaceStretchTitle)(l10n)));
   await tester.pumpAndSettle();
   await tester.tap(find.text(l10n.adjustPacePreviewChanges));
   await tester.pumpAndSettle();
@@ -127,7 +136,10 @@ Finder _inDialog(String text) =>
     find.descendant(of: _dialog, matching: find.textContaining(text));
 
 void main() {
-  setUp(() => ErrorLogger.muteForTest = true);
+  setUp(() {
+    ErrorLogger.muteForTest = true;
+    _functionDown = false;
+  });
 
   testWidgets('a group Reschedule asks first and Cancel writes nothing',
       (tester) async {
@@ -139,7 +151,8 @@ void main() {
         findsOneWidget);
     expect(_inDialog('finishing Jan 9'), findsOneWidget);
     expect(_inDialog('everyone in the group'), findsOneWidget);
-    expect(_inDialog('keep their marks, like Luke 1'), findsOneWidget);
+    expect(find.text('Chapters already read stay marked, like Luke 1.'),
+        findsOneWidget);
     expect(_inDialog('Jeremiah'), findsNothing);
     expect(_inDialog('leave the plan'), findsNothing);
 
@@ -152,7 +165,7 @@ void main() {
     expect(group.data()!.containsKey('planConfig'), isFalse);
   });
 
-  testWidgets('confirming writes the new schedule', (tester) async {
+  testWidgets('confirming reschedules the group', (tester) async {
     await _open(tester);
 
     await tester.tap(find.byKey(GroupPlanKeys.rebuildConfirmAccept));
@@ -160,17 +173,43 @@ void main() {
 
     expect(_applied, isTrue);
     expect(await _scheduleIds(), contains('2026-01-09'));
-    final group = await _firestore.collection('groups').doc('g1').get();
-    expect(group.data()!['planConfig']['revision'], 1);
+    expect(find.text('Rescheduled group plan'), findsOneWidget);
   });
 
-  testWidgets('no example chapter when nothing has been read', (tester) async {
+  testWidgets('a failed Reschedule says so and changes nothing',
+      (tester) async {
+    _functionDown = true;
+    await _open(tester);
+
+    await tester.tap(find.byKey(GroupPlanKeys.rebuildConfirmAccept));
+    await tester.pumpAndSettle();
+
+    expect(_applied, isFalse);
+    expect(
+        find.text('Failed to adjust pace. Please try again.'), findsOneWidget);
+    expect(await _scheduleIds(), [for (var d = 1; d <= 7; d++) '2026-01-0$d']);
+  });
+
+  final options = <String, String Function(AppLocalizations)>{
+    'Stretch': (l10n) => l10n.adjustPaceStretchTitle,
+    'Keep the finish': (l10n) => l10n.adjustPaceKeepFinishTitle,
+    'Chapters a day': (l10n) => l10n.adjustPaceChaptersTitle,
+    'Begin again': (l10n) => l10n.adjustPaceBeginAgainTitle,
+  };
+  for (final MapEntry(key: name, value: option) in options.entries) {
+    testWidgets('$name promises that marks stay', (tester) async {
+      await _open(tester, option: option);
+
+      expect(_inDialog('stay marked, like Luke 1.'), findsOneWidget);
+    });
+  }
+
+  testWidgets('no example chapter when the owner has read nothing',
+      (tester) async {
     await _open(tester, completed: const {});
 
     expect(_inDialog('picks up at Luke 1'), findsOneWidget);
-    expect(
-        _inDialog('Chapters already read may show as unread'), findsOneWidget);
-    expect(_inDialog('like '), findsNothing);
+    expect(find.text('Chapters already read stay marked.'), findsOneWidget);
   });
 
   testWidgets('speaks Spanish', (tester) async {
@@ -179,7 +218,8 @@ void main() {
     expect(find.text('¿Reprogramar para todos?'), findsOneWidget);
     expect(_inDialog('El plan continúa en Lucas 3'), findsOneWidget);
     expect(_inDialog('5 días de lectura'), findsOneWidget);
-    expect(_inDialog('como Lucas 1'), findsOneWidget);
+    expect(find.text('Los capítulos ya leídos siguen marcados, como Lucas 1.'),
+        findsOneWidget);
     expect(find.text('Reprogramar'), findsOneWidget);
   });
 
