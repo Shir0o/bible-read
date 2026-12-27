@@ -2548,6 +2548,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cuando terminas una lectura de un plan, también cuenta como estar presente ese día. Marcar \"Leí hoy\" por sí solo nunca avanza un plan.';
 
   @override
+  String get settingsUsageMeasurementTitle => 'Compartir totales de uso';
+
+  @override
+  String get settingsUsageMeasurementBody =>
+      'Envía un recuento diario de aperturas de la app para medir si los cambios de retención ayudan. Solo totales: nunca tus lecturas, reflexiones ni nombres de grupos.';
+
+  @override
   String get settingsNotificationsSection => 'Notificaciones';
 
   @override

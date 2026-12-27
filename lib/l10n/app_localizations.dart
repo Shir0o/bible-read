@@ -3893,6 +3893,18 @@ abstract class AppLocalizations {
   /// **'When you finish a reading from a plan, it also counts as showing up for the day. Marking \"I read today\" on its own never moves a plan.'**
   String get settingsAutoMarkBody;
 
+  /// Title of the usage-measurement opt-out switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Share usage totals'**
+  String get settingsUsageMeasurementTitle;
+
+  /// Explanation of the usage-measurement opt-out switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends a daily app-open count so we can measure whether retention changes help. Totals only — never your readings, reflections, or group names.'**
+  String get settingsUsageMeasurementBody;
+
   /// Settings section title.
   ///
   /// In en, this message translates to:

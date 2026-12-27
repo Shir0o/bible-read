@@ -3132,6 +3132,14 @@
   "@settingsAutoMarkBody": {
     "description": "Explanation of the auto-mark preference. The quoted text is the home page's daily check-in button."
   },
+  "settingsUsageMeasurementTitle": "Share usage totals",
+  "@settingsUsageMeasurementTitle": {
+    "description": "Title of the usage-measurement opt-out switch."
+  },
+  "settingsUsageMeasurementBody": "Sends a daily app-open count so we can measure whether retention changes help. Totals only — never your readings, reflections, or group names.",
+  "@settingsUsageMeasurementBody": {
+    "description": "Explanation of the usage-measurement opt-out switch."
+  },
   "settingsNotificationsSection": "Notifications",
   "@settingsNotificationsSection": {
     "description": "Settings section title."
