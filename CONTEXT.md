@@ -121,6 +121,14 @@ The full-screen moment shown when a Read-Through is detected. One per marking, h
 The one remote on/off control for an experiment, stored in Firestore so it can be turned on and off without an app release. Off when missing or unreadable, with a recorded start and end date so results can be compared with the baseline.
 _Avoid_: Feature flag, remote config
 
+**Usage baseline**:
+The weekly totals-only summary of reader engagement used to compare an experiment with the weeks before it: readers who opened the app, readers who have Shown up, days Shown up per reader, and new-reader retention after 1, 2, 4 and 8 weeks. Holds totals only — never names, emails, Reflections, or group names — and excludes readers who opted out.
+_Avoid_: Analytics dashboard, per-reader metrics
+
+**App open**:
+One recorded day a reader opened the app, the event behind the baseline's reader-opened count. Separate from Showing up: opening the app does not mark a Reading.
+_Avoid_: Launch event, session
+
 ### Account and settings
 
 **Account deletion**:
