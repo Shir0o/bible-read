@@ -1,7 +1,8 @@
 'use strict';
 
-// Minimal in-memory Firestore double for the call check-in tests: documents by
-// path, batches, auto ids, collection queries, and collection-group queries.
+// Minimal in-memory Firestore double: documents by path, batches, auto ids,
+// collection queries, collection-group queries, transactions and recursive
+// deletes.
 
 function clone(value) {
   if (value instanceof Date) return new Date(value.getTime());
@@ -19,6 +20,7 @@ class FakeCollectionRef {
     this.db = db;
     this.path = path;
     const segments = path.split('/');
+    this.id = segments[segments.length - 1];
     this.parent =
       segments.length >= 2
         ? new FakeDocumentRef(db, segments.slice(0, -1).join('/'), segments[segments.length - 2])
@@ -46,6 +48,29 @@ class FakeCollectionRef {
   where(field, op, value) {
     return new FakeQuery(this.db, this.path, [{ field, op, value }], false);
   }
+
+  select() {
+    return new FakeQuery(this.db, this.path, [], false);
+  }
+
+  count() {
+    return {
+      get: async () => {
+        const { size } = await this.get();
+        return { data: () => ({ count: size }) };
+      },
+    };
+  }
+
+  // Like the real one, includes documents that only exist as parents.
+  async listDocuments() {
+    const prefix = `${this.path}/`;
+    const ids = new Set();
+    for (const key of this.db._docs.keys()) {
+      if (key.startsWith(prefix)) ids.add(key.substring(prefix.length).split('/')[0]);
+    }
+    return [...ids].map((id) => this.doc(id));
+  }
 }
 
 class FakeQuery {
@@ -65,7 +90,16 @@ class FakeQuery {
     );
   }
 
+  select() {
+    return this;
+  }
+
+  async *stream() {
+    yield* (await this.get()).docs;
+  }
+
   async get() {
+    if (this.db.failing.has(this.path)) throw new Error('FAILED_PRECONDITION');
     const docs = [];
     for (const [key] of this.db._docs.entries()) {
       const segments = key.split('/');
@@ -130,6 +164,11 @@ class FakeDocumentRef {
     this.db._docs.set(this.path, clone(data));
   }
 
+  async update(data) {
+    if (!this.db._docs.has(this.path)) throw new Error('NOT_FOUND');
+    await this.set(data, { merge: true });
+  }
+
   async delete() {
     this.db._docs.delete(this.path);
   }
@@ -146,6 +185,11 @@ class FakeBatch {
     return this;
   }
 
+  update(ref, data) {
+    this.ops.push({ type: 'update', ref, data });
+    return this;
+  }
+
   delete(ref) {
     this.ops.push({ type: 'delete', ref });
     return this;
@@ -155,6 +199,8 @@ class FakeBatch {
     for (const op of this.ops) {
       if (op.type === 'set') {
         await op.ref.set(op.data, op.options);
+      } else if (op.type === 'update') {
+        await op.ref.update(op.data);
       } else if (op.type === 'delete') {
         await op.ref.delete();
       }
@@ -166,6 +212,8 @@ class FakeFirestore {
   constructor() {
     this._docs = new Map();
     this._auto = 0;
+    // Collections whose filtered queries fail, as they do without an index.
+    this.failing = new Set();
   }
 
   collection(name) {
@@ -178,6 +226,24 @@ class FakeFirestore {
 
   batch() {
     return new FakeBatch(this);
+  }
+
+  async getAll(...refs) {
+    return refs.map((ref) => ref.snapshot());
+  }
+
+  async runTransaction(run) {
+    const batch = this.batch();
+    batch.get = (target) => target.get();
+    const result = await run(batch);
+    await batch.commit();
+    return result;
+  }
+
+  async recursiveDelete(ref) {
+    for (const key of [...this._docs.keys()]) {
+      if (key === ref.path || key.startsWith(`${ref.path}/`)) this._docs.delete(key);
+    }
   }
 
   async seed(path, data) {
