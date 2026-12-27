@@ -707,5 +707,8 @@
   "communityFeedShowedUpMe": "Registraste tu lectura",
   "communityFeedFinishedOldTestamentMe": "Terminaste el Antiguo Testamento",
   "communityFeedFinishedNewTestamentMe": "Terminaste el Nuevo Testamento",
-  "communityFeedFinishedWholeBibleMe": "Terminaste toda la Biblia"
+  "communityFeedFinishedWholeBibleMe": "Terminaste toda la Biblia",
+  "groupStreakLabel": "Racha del grupo",
+  "groupStreakDays": "{count, plural, =1{1 día juntos} other{{count} días juntos}}",
+  "groupStreakStart": "Regístrense juntos para empezar una racha"
 }

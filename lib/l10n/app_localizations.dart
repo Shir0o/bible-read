@@ -4343,6 +4343,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You finished the Whole Bible'**
   String get communityFeedFinishedWholeBibleMe;
+
+  /// Eyebrow above the Group Streak count on the Circle tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Group streak'**
+  String get groupStreakLabel;
+
+  /// Group Streak count: consecutive reading days the Group has read together.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day together} other{{count} days together}}'**
+  String groupStreakDays(int count);
+
+  /// Gentle Group Streak copy when there is no current streak yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Show up together to start a streak'**
+  String get groupStreakStart;
 }
 
 class _AppLocalizationsDelegate

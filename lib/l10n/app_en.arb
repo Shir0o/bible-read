@@ -3501,5 +3501,22 @@
   },
   "communityFeedFinishedOldTestamentMe": "You finished the Old Testament",
   "communityFeedFinishedNewTestamentMe": "You finished the New Testament",
-  "communityFeedFinishedWholeBibleMe": "You finished the Whole Bible"
+  "communityFeedFinishedWholeBibleMe": "You finished the Whole Bible",
+  "groupStreakLabel": "Group streak",
+  "@groupStreakLabel": {
+    "description": "Eyebrow above the Group Streak count on the Circle tab."
+  },
+  "groupStreakDays": "{count, plural, =1{1 day together} other{{count} days together}}",
+  "@groupStreakDays": {
+    "description": "Group Streak count: consecutive reading days the Group has read together.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupStreakStart": "Show up together to start a streak",
+  "@groupStreakStart": {
+    "description": "Gentle Group Streak copy when there is no current streak yet."
+  }
 }

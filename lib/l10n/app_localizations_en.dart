@@ -2788,4 +2788,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get communityFeedFinishedWholeBibleMe =>
       'You finished the Whole Bible';
+
+  @override
+  String get groupStreakLabel => 'Group streak';
+
+  @override
+  String groupStreakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days together',
+      one: '1 day together',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupStreakStart => 'Show up together to start a streak';
 }
