@@ -36,8 +36,12 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 ## cleanupDeletedUser
 
 * **Type:** Auth trigger (`functions.auth.user().onDelete`).
-* **Firestore:** Recursively deletes `users/{uid}` (including `private/profile`), deletes empty owned Groups or transfers ownership to a remaining member, removes owned `custom_plans`, feedback, `friendCodes`, and collection-group `entries`, `members`, `joinRequests`, and `likes` authored by the user, then invalidates the in-memory notification cache entry for the user.
+* **Role:** The app deletes what the rules allow first (`lib/services/account_deletion_service.dart`); this removes the rest, and everything when the account is deleted from the console. The code is in `functions/account-cleanup.js`.
+* **Own data:** Recursively deletes `users/{uid}` (including `private/profile`) and the reader's copy in each friend's `friendships`; `custom_plans`, `bugReports`, `featureRequests`, `friendCodes` and legacy `daily_rewards` they own; and every `entries`, `likes` and `comments` document carrying their `uid`, with what is under it. Those three are collection-group queries and need the `uid` overrides in `firestore.indexes.json`.
+* **Groups:** Goes through every Group, because the app may already have removed the membership and a reader can have left traces in a Group they are no longer in. Deletes their membership, join request, invitation, badges, progress summary, `callerActivity` and `callerReminders`; removes the sender from invitations they sent; and clears their caller slots, setting `callRemindersEnabled` to `false` when no caller is left. An owned Group goes to an admin, else another member, or is deleted when nobody is left. `memberCount` is set to the number of remaining members, never decremented, so running after the app or running twice is safe.
+* **Errors:** Every step runs even when one fails. The function then throws, so a partial cleanup shows as a failed run. It is not retried automatically; run `delete-orphaned-user-data.js` (below).
 * **Returns:** `void`.
+* **Testing:** `functions/test/cleanupDeletedUser.test.js`, and `functions/test/firestore-indexes.test.js`, which checks that every filtered collection-group query in the app and functions has an index.
 
 ## remapGroupProgress
 
@@ -115,6 +119,23 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Firestore:** Pages through `groups/*`. For each Group still carrying a legacy root `joinCode`, moves the code into `groups/{groupId}/private/code` and its `joinCodes/{code}` lookup when the private document is absent and the lookup does not already point at another Group, then deletes the root `joinCode`. A current private code wins; a conflicting lookup is left untouched and only the stale root field is removed.
 * **Idempotency:** Groups without a legacy root field are skipped, so a second run is a no-op.
 * **After running:** Confirm no Group document retains a root `joinCode`; non-member previews of Groups that had one resume once the field is gone.
+
+## delete-orphaned-user-data (one-off script)
+
+* **Type:** One-off, re-runnable Admin SDK script, not a deployed trigger. Run it after the `uid` indexes have finished building.
+* **Purpose:** Finds data of accounts that no longer exist in Firebase Auth and removes it with the `cleanupDeletedUser` code. It also stores the missing `uid` on Amens of existing accounts, which apps released before December 2026 did not write, so that deleting those accounts later finds them.
+* **Usage:** From the repository root, with a service account that can read Firebase Auth and write Firestore. The dry run changes nothing and prints counts only; the second command must repeat the count it printed.
+
+  ```
+  export GOOGLE_APPLICATION_CREDENTIALS=<service-account.json>
+  npm ci --prefix functions
+  node functions/delete-orphaned-user-data.js
+  node functions/delete-orphaned-user-data.js --apply=<count>
+  ```
+
+* **Safety:** Guests are Auth accounts and are kept. Only an explicit "not found" from Auth, asked twice, counts as deleted; a failed lookup stops the run. It also stops when Auth knows none of the accounts, when the count differs from `--apply`, or when only one of the two emulator variables is set.
+* **Idempotency:** A second run finds nothing left.
+* **Testing:** `functions/test/delete-orphaned-user-data.test.js`.
 
 ## backfill-achievements (one-off script)
 
