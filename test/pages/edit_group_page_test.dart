@@ -72,6 +72,7 @@ void main() {
     expect(find.byKey(const Key('group-settings-name')), findsOneWidget);
     expect(find.text('Public Group'), findsOneWidget);
     expect(find.text('Reschedule'), findsOneWidget);
+    expect(find.text('Caller reminders'), findsOneWidget);
     expect(find.text('Delete Group'), findsOneWidget);
 
     // The old shared plan editor is retired from this screen.
@@ -90,6 +91,7 @@ void main() {
 
     expect(find.text('Leave Group'), findsOneWidget);
     expect(find.text('Reschedule'), findsNothing);
+    expect(find.text('Caller reminders'), findsNothing);
     expect(find.text('Delete Group'), findsNothing);
   });
 }

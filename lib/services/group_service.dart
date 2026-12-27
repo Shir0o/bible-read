@@ -7,6 +7,7 @@ import '../models/group_member_progress.dart';
 import '../models/group_plan_config.dart';
 import '../models/group_schedule.dart';
 import '../models/group.dart';
+import '../models/group_call_schedule.dart';
 import '../models/circle_member.dart';
 import '../models/group_invite.dart';
 import '../models/group_member_role.dart';
@@ -1402,6 +1403,25 @@ class GroupService {
     try {
       await firestore.collection(GroupCollections.groups).doc(groupId).set({
         'isPublic': isPublic,
+      }, SetOptions(merge: true));
+    } catch (e, st) {
+      await _safeLog(e, st);
+      rethrow;
+    }
+  }
+
+  /// Replace the group's weekly caller roster.
+  ///
+  /// `callRemindersEnabled` mirrors whether any weekday has a caller so the
+  /// scheduled reminder function can query only Groups that need it.
+  Future<void> updateCallSchedule({
+    required String groupId,
+    required GroupCallSchedule schedule,
+  }) async {
+    try {
+      await firestore.collection(GroupCollections.groups).doc(groupId).set({
+        'callSchedule': schedule.toMap(),
+        'callRemindersEnabled': schedule.isNotEmpty,
       }, SetOptions(merge: true));
     } catch (e, st) {
       await _safeLog(e, st);

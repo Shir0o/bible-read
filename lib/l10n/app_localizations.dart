@@ -3941,6 +3941,205 @@ abstract class AppLocalizations {
   /// **'Nudges'**
   String get settingsNudges;
 
+  /// Switch for morning reminders when the reader is the day's caller.
+  ///
+  /// In en, this message translates to:
+  /// **'Caller reminders'**
+  String get settingsCallerReminders;
+
+  /// Group settings tile opening the weekday caller roster.
+  ///
+  /// In en, this message translates to:
+  /// **'Caller reminders'**
+  String get editGroupCallSchedule;
+
+  /// Subtitle for the caller roster tile in Group settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a caller and time for each weekday'**
+  String get editGroupCallScheduleDetail;
+
+  /// Title of the weekday caller roster page.
+  ///
+  /// In en, this message translates to:
+  /// **'Caller reminders'**
+  String get callScheduleTitle;
+
+  /// Explanation at the top of the weekday caller roster page.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a caller and call time for each weekday. That caller gets a morning reminder and a ready-to-share message on their day.'**
+  String get callScheduleIntro;
+
+  /// No description provided for @callScheduleWeekdayMonday.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get callScheduleWeekdayMonday;
+
+  /// No description provided for @callScheduleWeekdayTuesday.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuesday'**
+  String get callScheduleWeekdayTuesday;
+
+  /// No description provided for @callScheduleWeekdayWednesday.
+  ///
+  /// In en, this message translates to:
+  /// **'Wednesday'**
+  String get callScheduleWeekdayWednesday;
+
+  /// No description provided for @callScheduleWeekdayThursday.
+  ///
+  /// In en, this message translates to:
+  /// **'Thursday'**
+  String get callScheduleWeekdayThursday;
+
+  /// No description provided for @callScheduleWeekdayFriday.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday'**
+  String get callScheduleWeekdayFriday;
+
+  /// No description provided for @callScheduleWeekdaySaturday.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get callScheduleWeekdaySaturday;
+
+  /// No description provided for @callScheduleWeekdaySunday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday'**
+  String get callScheduleWeekdaySunday;
+
+  /// Label for the member picker on a weekday row.
+  ///
+  /// In en, this message translates to:
+  /// **'Caller'**
+  String get callScheduleCallerLabel;
+
+  /// Picker option for a weekday with no assigned caller.
+  ///
+  /// In en, this message translates to:
+  /// **'No caller'**
+  String get callScheduleNoCaller;
+
+  /// Label for the time picker on a weekday row.
+  ///
+  /// In en, this message translates to:
+  /// **'Call time'**
+  String get callScheduleTimeLabel;
+
+  /// Save button on the caller roster page.
+  ///
+  /// In en, this message translates to:
+  /// **'Save schedule'**
+  String get callScheduleSave;
+
+  /// Confirmation after saving the caller roster.
+  ///
+  /// In en, this message translates to:
+  /// **'Caller schedule saved'**
+  String get callScheduleSaved;
+
+  /// Error shown when saving the caller roster fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save caller schedule'**
+  String get callScheduleSaveFailed;
+
+  /// Error shown when the member list cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load group members'**
+  String get callScheduleMembersLoadFailed;
+
+  /// Title of the Home card shown to today's caller.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re the caller today'**
+  String get callerCardTitle;
+
+  /// Group name and call time under the caller card title.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · {time}'**
+  String callerCardSubtitle(String group, String time);
+
+  /// Label above the editable share message on the caller card.
+  ///
+  /// In en, this message translates to:
+  /// **'Message to share'**
+  String get callerCardMessageLabel;
+
+  /// Shown on the caller card when today has no scheduled reading.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading scheduled today'**
+  String get callerNoReadingToday;
+
+  /// Default share message for the day's caller.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {group} is reading {reading}. Our call is at {time}. Open Bible Read: {link}'**
+  String callerShareMessage(
+      String group, String reading, String time, String link);
+
+  /// Default share message when today has no scheduled reading.
+  ///
+  /// In en, this message translates to:
+  /// **'{group}\'s call is at {time}. Open Bible Read: {link}'**
+  String callerShareMessageNoReading(String group, String time, String link);
+
+  /// Button that copies the caller's message.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get callerCardCopy;
+
+  /// Button that opens the share sheet with the caller's message.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get callerCardShare;
+
+  /// Button that offers a calendar link for the caller's day.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to calendar'**
+  String get callerCardCalendar;
+
+  /// Confirmation after copying the caller's message.
+  ///
+  /// In en, this message translates to:
+  /// **'Text copied'**
+  String get callerCardCopied;
+
+  /// Error shown when the share sheet cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open sharing'**
+  String get callerCardShareFailed;
+
+  /// Error shown when the calendar link cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open calendar'**
+  String get callerCardCalendarFailed;
+
+  /// Title of the calendar event for the caller's day.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} Bible reading call'**
+  String callerCalendarTitle(String group);
+
+  /// Description of the calendar event for the caller's day.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading: {reading}\nOpen Bible Read: {link}'**
+  String callerCalendarDetails(String reading, String link);
+
   /// Settings section title.
   ///
   /// In en, this message translates to:

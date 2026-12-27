@@ -16,6 +16,7 @@ import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../widgets/sub_header.dart';
 import 'adjust_pace_page.dart';
+import 'call_schedule_page.dart';
 
 /// Group settings: name, visibility, Reschedule, and lifecycle actions.
 ///
@@ -170,6 +171,20 @@ class _EditGroupPageState extends State<EditGroupPage> {
     );
   }
 
+  Future<void> _openCallSchedule() async {
+    if (_isOwner == false) return;
+    unawaited(widget.vibrationService.lightImpact());
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CallSchedulePage(
+          group: widget.group,
+          groupService: widget.groupService,
+          vibrationService: widget.vibrationService,
+        ),
+      ),
+    );
+  }
+
   /// Owner action: deletes the group for all members.
   Future<void> _deleteGroup() async {
     final confirm = await showDialog<bool>(
@@ -308,6 +323,8 @@ class _EditGroupPageState extends State<EditGroupPage> {
                             context, context.l10n.editGroupSectionSchedule),
                         const SizedBox(height: AppSpacing.gap8),
                         _rescheduleTile(context),
+                        const SizedBox(height: AppSpacing.gap12),
+                        _callScheduleTile(context),
                       ],
                       const SizedBox(height: AppSpacing.gap32),
                       _sectionTitle(
@@ -461,6 +478,50 @@ class _EditGroupPageState extends State<EditGroupPage> {
                   const SizedBox(height: AppSpacing.gap4),
                   Text(
                     context.l10n.editGroupRescheduleDetail,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: colorScheme.outline),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _callScheduleTile(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
+    return InkWell(
+      key: const Key('edit-group-call-schedule'),
+      onTap: _openCallSchedule,
+      borderRadius: BorderRadius.circular(AppSpacing.rInset),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.gap16),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          border: Border.all(color: appColors.border),
+          borderRadius: BorderRadius.circular(AppSpacing.rInset),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.record_voice_over_outlined, color: colorScheme.primary),
+            const SizedBox(width: AppSpacing.gap12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.editGroupCallSchedule,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.gap4),
+                  Text(
+                    context.l10n.editGroupCallScheduleDetail,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),

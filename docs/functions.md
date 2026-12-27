@@ -39,6 +39,14 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Firestore:** Recursively deletes `users/{uid}` (including `private/profile`), deletes empty owned Groups or transfers ownership to a remaining member, removes owned `custom_plans`, feedback, `friendCodes`, and collection-group `entries`, `members`, `joinRequests`, and `likes` authored by the user, then invalidates the in-memory notification cache entry for the user.
 * **Returns:** `void`.
 
+## sendCallerReminders
+
+* **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
+* **Firestore:** Queries Groups with `callRemindersEnabled == true` and walks each `callSchedule` weekday slot. Uses the caller's private profile `timeZone` (falling back to UTC) to find their local weekday and only acts during the 8am caller-local hour. Reads `groups/{groupId}/members/{callerUid}` to skip callers who have left, `groups/{groupId}/schedule/{localDate}` for today's Reading, and `users/{callerUid}/notificationPrefs/callerReminder` to honor the opt-out.
+* **Dedupe:** Writes `groups/{groupId}/callerReminders/{localDate}_{callerUid}` after a send so the four 8am runs deliver once per Group, caller, and day.
+* **Push:** Sends **You're the caller today** with today's Reading (`Today's reading: … Tap for the text to share.`) and `data: { type: 'callerReminder', groupId }`. Missing tokens are skipped silently.
+* **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, timezone conversion, preference opt-out, membership, missing tokens, and dedupe.
+
 ## awardConsistencyBadges
 
 * **Type:** Firestore trigger (`onDocumentWritten`) on `users/{uid}/summary/data`.
@@ -96,7 +104,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 Deploy Cloud Functions from the repository root or the `functions/` directory:
 
 ```
-firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge
+firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge,functions:sendCallerReminders
 ```
 
 

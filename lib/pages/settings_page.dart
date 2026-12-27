@@ -885,6 +885,21 @@ class SettingsPageState extends State<SettingsPage> {
                     onChanged: (v) =>
                         _toggleNotifPref(NotificationType.nudge, v),
                   ),
+                  Divider(
+                    height: 1,
+                    indent: AppSpacing.hPadding,
+                    endIndent: AppSpacing.hPadding,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.hPadding,
+                    ),
+                    title: Text(context.l10n.settingsCallerReminders),
+                    value: _notifPrefs[NotificationType.callerReminder],
+                    onChanged: (v) =>
+                        _toggleNotifPref(NotificationType.callerReminder, v),
+                  ),
                 ],
               ),
             ),

@@ -56,7 +56,7 @@
   <div class="container">
     <header>
       <h1>Privacy Policy</h1>
-      <p>Bible Reading Challenge &nbsp;·&nbsp; Last updated: December 26, 2026</p>
+      <p>Bible Reading Challenge &nbsp;·&nbsp; Last updated: December 27, 2026</p>
     </header>
 
     <p>
@@ -91,7 +91,8 @@
       <li><strong>Account information</strong> – your name/display name, email address, profile photo, account ID, and linked sign-in provider (Google, Apple, or email/password) through Firebase Authentication.</li>
       <li><strong>Reading and plan activity</strong> – daily reading check-ins, streak counts, Bible book progress, read-throughs, personal reading plans, plan progress, and private reflections stored in Firestore. This activity can reveal religious or philosophical beliefs, so we treat it as sensitive personal information.</li>
       <li><strong>Group and Feed data</strong> – Group memberships, names and photos shown to Group members, Feed updates (such as showing up or reaching a milestone), Amens, and nudges.</li>
-      <li><strong>Push notification tokens</strong> – device tokens from Firebase Cloud Messaging used to deliver notifications you have enabled. The token is stored in a private, owner-only record.</li>
+      <li><strong>Caller reminder data</strong> – a Group's weekday caller roster (which member is assigned to each weekday and the call time), the timezone on your device used to time morning caller reminders, and whether you opened the app or shared the caller message on your assigned day. Group owners and admins can see the roster and those open/share events.</li>
+      <li><strong>Push notification tokens</strong> – device tokens from Firebase Cloud Messaging used to deliver notifications you have enabled, and your device timezone for call reminders. Both are stored in a private, owner-only record.</li>
       <li><strong>Technical and diagnostic data</strong> – crash reports and error logs collected via Firebase Crashlytics only in release builds (disabled in debug builds), plus App Check integrity errors used to protect the backend. Crashlytics reports contain technical error/stack data and device/app metadata; we do not attach your email address or reading history to them. We do not use advertising or third-party analytics SDKs.</li>
       <li><strong>Support communications</strong> – information you include when you email us for support or a privacy request.</li>
     </ul>
@@ -101,7 +102,7 @@
       <li>Provide and personalize the app experience (Today, Circle/Feed, Path, streaks, plans, read-throughs).</li>
       <li>Sync and back up your reading data so it follows you across devices.</li>
       <li>Show your display name, photo, and reading activity to Group members or readers in your Circle as part of community features.</li>
-      <li>Send push notifications you have enabled (for example daily reminders, Amens, nudges, or Group updates).</li>
+      <li>Send push notifications you have enabled (for example daily reminders, Amens, nudges, caller reminders, or Group updates).</li>
       <li>Send the app operator an internal push notification when a new account is created, including the new reader's display name and account ID, to monitor signups and prevent abuse.</li>
       <li>Protect the app with Firebase App Check and diagnose crashes and stability problems using Crashlytics.</li>
       <li>Respond to support requests and comply with legal obligations.</li>
@@ -117,7 +118,7 @@
 
     <h2>5. Data Retention</h2>
     <ul>
-      <li><strong>Account and reading data</strong> – retained while your account exists. When you delete your account, we delete your Firebase Authentication account and personal Firestore data, including your private profile record (email and push token), reading logs, plans, reflections, and Group memberships.</li>
+      <li><strong>Account and reading data</strong> – retained while your account exists. When you delete your account, we delete your Firebase Authentication account and personal Firestore data, including your private profile record (email, push token, and timezone), reading logs, plans, reflections, Group memberships, and caller activity events you recorded.</li>
       <li><strong>Push tokens</strong> – cleared when you sign out and deleted when your account is deleted.</li>
       <li><strong>Crash and diagnostic reports</strong> – retained by Firebase Crashlytics for up to 90 days.</li>
       <li><strong>Support emails and legal records</strong> – retained only as long as needed to handle your request or meet legal obligations.</li>

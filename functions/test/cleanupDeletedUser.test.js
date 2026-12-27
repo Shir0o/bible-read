@@ -79,10 +79,11 @@ describe('cleanupDeletedUser', () => {
     assert.ok(deleted.includes('custom_plans/plan-1'));
   });
 
-  it('deletes likes the departing user authored on other entries', async () => {
+  it('deletes likes and caller activity the departing user authored', async () => {
     const {db, deleted} = fakeDb({
       collectionGroups: {
         likes: ['groups/g1/read_log/2026-01-01/entries/other/likes/u1'],
+        callerActivity: ['groups/g1/callerActivity/2026-03-04_u1_open'],
       },
     });
     Object.defineProperty(admin, 'firestore', {
@@ -97,5 +98,6 @@ describe('cleanupDeletedUser', () => {
     assert.ok(
       deleted.includes('groups/g1/read_log/2026-01-01/entries/other/likes/u1'),
     );
+    assert.ok(deleted.includes('groups/g1/callerActivity/2026-03-04_u1_open'));
   });
 });

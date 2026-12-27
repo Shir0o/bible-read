@@ -27,6 +27,7 @@ import '../models/reading_plan_progress.dart';
 
 import '../services/vibration_service.dart';
 import '../widgets/burst_undo_controller.dart';
+import '../widgets/caller_today_card.dart';
 import '../widgets/catch_up_status_row.dart';
 import '../widgets/common_styles.dart';
 import '../theme/app_theme.dart';
@@ -1074,6 +1075,7 @@ class _HomePageState extends State<HomePage>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: AppSpacing.gap4),
+                ..._buildCallerCards(context),
                 if (hasPlan) ...[
                   _buildReadingSection(context, readingItems),
                 ] else ...[
@@ -1092,6 +1094,32 @@ class _HomePageState extends State<HomePage>
   /// (a personal plan, a group, or a wrap-up card for a plan whose window has
   /// ended), every other active plan/group folded into compact rows beneath,
   /// and a "Manage all N plans" affordance.
+  /// Cards for Groups where the signed-in reader is today's caller.
+  List<Widget> _buildCallerCards(BuildContext context) {
+    final uid = widget.auth.currentUser?.uid;
+    if (uid == null) return const [];
+    final today = widget.dateProvider();
+    final cards = <Widget>[];
+    for (final reading in _readingsSnapshot.groupReadings) {
+      final slot = reading.group.callSchedule.slotForDate(today);
+      if (slot == null || slot.callerUid != uid) continue;
+      cards.add(
+        CallerTodayCard(
+          key: ValueKey('caller-today-${reading.group.id}'),
+          group: reading.group,
+          slot: slot,
+          date: today,
+          chapters: reading.todaySchedule?.chapters ?? const [],
+          uid: uid,
+          groupService: widget.groupService,
+          vibrationService: widget.vibrationService,
+        ),
+      );
+      cards.add(const SizedBox(height: AppSpacing.gap12));
+    }
+    return cards;
+  }
+
   Widget _buildReadingSection(
       BuildContext context, List<ActiveReadingItem> items) {
     final theme = Theme.of(context);

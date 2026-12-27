@@ -30,6 +30,8 @@
 //   - emailUpdatedAt: timestamp | null (optional)
 //   - fcmToken: string | null (optional, <= 4096 chars)
 //   - fcmTokenUpdatedAt: timestamp | null (optional)
+//   - timeZone: string | null (optional, IANA timezone, <= 64 chars)
+//   - timeZoneUpdatedAt: timestamp | null (optional)
 //   - updatedAt: timestamp | null (optional)
 //
 // Subcollection: users/{userId}/notifications/{noteId}
@@ -210,12 +212,16 @@ service cloud.firestore {
         'emailUpdatedAt',
         'fcmToken',
         'fcmTokenUpdatedAt',
+        'timeZone',
+        'timeZoneUpdatedAt',
         'updatedAt',
       ]) &&
       (!('email' in data) || isOptionalStringOrNull(data.email, 320)) &&
       (!('fcmToken' in data) || isOptionalStringOrNull(data.fcmToken, 4096)) &&
+      (!('timeZone' in data) || isOptionalStringOrNull(data.timeZone, 64)) &&
       (!('emailUpdatedAt' in data) || data.emailUpdatedAt == null || data.emailUpdatedAt is timestamp) &&
       (!('fcmTokenUpdatedAt' in data) || data.fcmTokenUpdatedAt == null || data.fcmTokenUpdatedAt is timestamp) &&
+      (!('timeZoneUpdatedAt' in data) || data.timeZoneUpdatedAt == null || data.timeZoneUpdatedAt is timestamp) &&
       (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp);
   }
 
@@ -618,6 +624,29 @@ service cloud.firestore {
           isLegacyJoinCodeUnchangedOrRemoved()
         );
       allow delete: if isGroupOwnerOrAdmin();
+
+      // Caller reminder experiment events (open / share): any member may
+      // record their own event; only the owner or admins may read them.
+      match /callerActivity/{eventId} {
+        function isValidCallerEvent(data) {
+          return data.keys().hasOnly(['uid', 'type', 'date', 'createdAt']) &&
+            data.uid is string &&
+            data.uid == request.auth.uid &&
+            data.type is string &&
+            data.type in ['open', 'share', 'copy'] &&
+            data.date is string &&
+            data.date.size() == 10 &&
+            (!('createdAt' in data) || data.createdAt is timestamp);
+        }
+        allow read: if isGroupOwnerOrAdmin();
+        allow create: if isMember() && isValidCallerEvent(request.resource.data);
+        allow update: if isMember() &&
+          isValidCallerEvent(request.resource.data) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.type == resource.data.type &&
+          request.resource.data.date == resource.data.date;
+        allow delete: if false;
+      }
 
       // Active invite code. Member-readable and member-writable (any member
       // may regenerate their Group's code); the lookup document must exist.

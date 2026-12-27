@@ -26,6 +26,7 @@ The current notification types map to icons, copy, and navigation targets as fol
 | `groupScheduleUpdate` | `Icons.schedule` | "Group schedule updated" | None |
 | `seasonalChallenge` | `Icons.eco` | "Seasonal challenge reward ready" | Seasonal Challenges page |
 | `friend` | `Icons.person_add` | "Someone added you as a friend" | Circle tab |
+| `callerReminder` | `Icons.record_voice_over` | "You're the caller today" | Home (caller card) |
 
 ### Seasonal challenge notifications
 
@@ -35,6 +36,19 @@ the reward. The function stores the notification under `users/{uid}/notification
 and pushes a message titled **Seasonal reward unlocked** if the user left
 **Seasonal Challenge Notifications** enabled. Tapping the notification deep links to
 the Seasonal Challenges page so the reward details are easy to review later.
+
+### Caller reminders
+
+The `callerReminder` preference controls the morning reminder sent to the
+caller assigned to the day's weekday roster in a Group's `callSchedule`. It is
+toggled under **Caller reminders** in notification settings and defaults to on.
+Callers can turn it off without leaving the roster; opting out is part of the
+experiment's measurement (see `sendCallerReminders` in `docs/functions.md`).
+
+The caller card records per-reader `open`, `share`, and `copy` events under
+`groups/{gid}/callerActivity` so the experiment can measure app opens on call
+days and how often the text is shared; the `callerReminder` preference doc
+records how many callers turn the reminder off.
 
 ### NotificationService
 
