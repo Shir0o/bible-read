@@ -1,7 +1,7 @@
 name: bible_read
 description: A Bible Reading Challenge app for groups and individuals.
 publish_to: none
-version: 1.49.0
+version: 1.49.1
 environment:
   sdk: ^3.5.4
 dependencies:
@@ -31,8 +31,6 @@ dependencies:
   rxdart: ^0.28.0
   cupertino_icons: ^2.0.0
   firebase_app_check: ^0.5.3
-  # Listed so updates move it with firebase_app_check: 0.5.3 fails to start on
-  # Android and iOS with the 0.5.1 interface that its own constraint allows.
   firebase_app_check_platform_interface: ^0.5.3+5
   custom_refresh_indicator: ^4.1.0
   dynamic_color: ^2.1.0
