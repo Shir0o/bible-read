@@ -1,10 +1,6 @@
 // Confirmation shown before an owner's Reschedule rewrites the Group schedule
 // (ADR-0007): it changes dates for people who are not in the room. Triggered by
 // `adjustSharedPace` before anything is written.
-//
-// It describes what the write will keep: schedule documents are keyed by date,
-// so when two adjusted days share a date the later one replaces the earlier.
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/bible_books.dart';
@@ -52,28 +48,20 @@ class _RebuildConfirmDialog extends StatelessWidget {
     final textTheme = AppTheme.uiTextTheme(theme.textTheme);
     final l10n = context.l10n;
 
-    final written = {
-      for (final day in newDays) PlanPace.dateId(day.date): day,
-    };
     final completed = [
       for (final day in oldDays)
         if (completedDateIds.contains(PlanPace.dateId(day.date))) day,
     ]..sort((a, b) => a.date.compareTo(b.date));
     final read = {for (final day in completed) ...day.chapters};
     final ahead = [
-      for (final day in written.values)
+      for (final day in newDays)
         if (day.chapters.any((c) => !read.contains(c))) day,
     ]..sort((a, b) => a.date.compareTo(b.date));
 
-    // A finished day keeps its mark only if it keeps its date and chapters.
-    final marksKept = completed.every((day) =>
-        listEquals(written[PlanPace.dateId(day.date)]?.chapters, day.chapters));
     final finishedChapters = [for (final day in completed) ...day.chapters];
-    final example = marksKept && finishedChapters.isNotEmpty
-        ? finishedChapters.first
-        : null;
+    final example = finishedChapters.firstOrNull;
 
-    final leaving = _leavingByBook(written.values);
+    final leaving = _leavingByBook();
 
     return AlertDialog(
       key: GroupPlanKeys.rebuildConfirmDialog,
@@ -99,8 +87,8 @@ class _RebuildConfirmDialog extends StatelessWidget {
             const SizedBox(height: AppSpacing.gap12),
             Text(
               example == null
-                  ? l10n.rebuildConfirmProgressAtRisk
-                  : l10n.rebuildConfirmProgressKept(context.bibleRef(example)),
+                  ? l10n.rebuildConfirmMarksKept
+                  : l10n.rebuildConfirmMarksKeptLike(context.bibleRef(example)),
               style: textTheme.bodyMedium,
             ),
             if (leaving.isNotEmpty) ...[
@@ -131,8 +119,8 @@ class _RebuildConfirmDialog extends StatelessWidget {
 
   /// Chapters the new schedule no longer holds, counted per book and sorted
   /// by count.
-  List<MapEntry<String, int>> _leavingByBook(Iterable<GroupSchedule> written) {
-    final kept = {for (final day in written) ...day.chapters};
+  List<MapEntry<String, int>> _leavingByBook() {
+    final kept = {for (final day in newDays) ...day.chapters};
     final totals = <String, int>{};
     for (final ref in {for (final day in oldDays) ...day.chapters}) {
       if (kept.contains(ref)) continue;

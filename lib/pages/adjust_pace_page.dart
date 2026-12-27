@@ -843,7 +843,6 @@ Future<bool> adjustSharedPace(
   );
   if (choice == null || !context.mounted) return false;
   try {
-    final paceService = PlanPaceService(firestore: firestore);
     final adjusted = switch (choice.option) {
       PaceOption.stretch => PlanPace.stretch(
           days: schedule,
@@ -893,30 +892,12 @@ Future<bool> adjustSharedPace(
     );
     if (!confirmed) return false;
 
-    final revision = await paceService.rescheduleGroup(
+    await PlanPaceService(firestore: firestore).rescheduleGroup(
       uid: uid,
       groupId: groupId,
+      current: schedule,
       adjusted: adjusted,
-    );
-
-    final effectiveGroupService =
-        groupService ?? GroupService(firestore: firestore);
-    final cloudOk = await effectiveGroupService.remapGroupProgressCallable(
-      groupId: groupId,
-      newDays: adjusted,
-    );
-    if (cloudOk == false) {
-      await effectiveGroupService.applyOwnRemap(
-        groupId: groupId,
-        uid: uid,
-        oldDays: schedule,
-        newDays: adjusted,
-      );
-    }
-    await effectiveGroupService.markMemberRemapped(
-      groupId: groupId,
-      uid: uid,
-      revision: revision,
+      groupService: groupService ?? GroupService(firestore: firestore),
     );
 
     if (!context.mounted) return true;

@@ -5,12 +5,16 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/src/pigeon/mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bible_read/l10n/app_localizations.dart';
 import 'package:bible_read/models/group.dart';
+import 'package:bible_read/models/group_schedule.dart';
 import 'package:bible_read/pages/edit_group_page.dart';
 import 'package:bible_read/services/group_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
 import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/widgets/group_plan_keys.dart';
+
+import '../helpers/fake_remap_group_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -79,6 +83,53 @@ void main() {
     expect(find.byKey(GroupPlanKeys.bookSearchField), findsNothing);
     expect(find.byKey(GroupPlanKeys.paceModeSegment), findsNothing);
     expect(find.byKey(GroupPlanKeys.submitButton), findsNothing);
+  });
+
+  testWidgets('owner can reschedule twice without leaving the page',
+      (tester) async {
+    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await seedGroup();
+    for (var d = 1; d <= 2; d++) {
+      await firestore.doc('groups/g1/schedule/2026-01-0$d').set(
+            GroupSchedule(date: DateTime(2026, 1, d), chapters: ['Luke $d'])
+                .toFirestore(),
+          );
+    }
+    final service = FakeRemapGroupService(firestore: firestore);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: EditGroupPage(
+          group: group,
+          groupService: service,
+          auth: MockFirebaseAuth(mockUser: MockUser(uid: 'u1'), signedIn: true),
+          vibrationService: const VibrationService(),
+          dateProvider: () => DateTime(2026, 1, 9),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final option in ['Stretch it out', 'Set chapters a day']) {
+      await tester.tap(find.text('Reschedule'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview changes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm & apply'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(GroupPlanKeys.rebuildConfirmAccept));
+      await tester.pumpAndSettle();
+      // Let the SnackBar leave the buttons it covers.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+
+    expect(service.revisions, [0, 1]);
   });
 
   testWidgets('member sees lifecycle actions but no Reschedule',

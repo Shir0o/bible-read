@@ -169,6 +169,7 @@ class _EditGroupPageState extends State<EditGroupPage> {
       today: today,
       vibrationService: widget.vibrationService,
     );
+    if (mounted) await _loadData();
   }
 
   Future<void> _openCallSchedule() async {

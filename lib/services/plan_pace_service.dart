@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/group_plan_config.dart';
 import '../models/group_schedule.dart';
 import '../models/reading_plan.dart';
 import '../models/reading_plan_progress.dart';
+import 'group_service.dart';
 import 'plan_pace.dart';
 
 /// Persists the outcome of "Adjust pace" (#810).
@@ -82,66 +84,74 @@ class PlanPaceService {
     });
   }
 
-  /// Owner-only Reschedule: rewrites the Group schedule for every member.
+  /// Owner-only Reschedule: replaces the Group schedule [current] with
+  /// [adjusted] for every member.
   ///
-  /// Refuses when [uid] is not the Group owner. The caller remains
-  /// responsible for repairing member progress against the new dates.
-  /// Returns the new planConfig revision.
-  Future<int> rescheduleGroup({
+  /// The `remapGroupProgress` Cloud Function does all of it, because marks are
+  /// positions in the schedule and only the server may move other members'
+  /// marks. When it cannot be reached or refuses, this throws and nothing has
+  /// changed: writing the schedule from here would strand everyone's marks.
+  Future<void> rescheduleGroup({
     required String uid,
     required String groupId,
+    required List<GroupSchedule> current,
     required List<GroupSchedule> adjusted,
+    required GroupService groupService,
   }) async {
     final groupRef = firestore.collection('groups').doc(groupId);
-    final groupSnap = await groupRef.get();
-    if (groupSnap.exists == false) {
-      throw StateError('Group not found: $groupId');
-    }
-    final data = groupSnap.data() ?? <String, dynamic>{};
-    if (data['ownerUid'] != uid) {
+    // From the server: a cached revision or schedule may be out of date.
+    const server = GetOptions(source: Source.server);
+    final group = (await groupRef.get(server)).data();
+    if (group == null) throw StateError('Group not found: $groupId');
+    if (group['ownerUid'] != uid) {
       throw StateError('Only the group owner can reschedule this group.');
     }
+    final revision = _revisionOf(group);
 
-    final scheduleRef = groupRef.collection('schedule');
-    final previous = await scheduleRef.get();
-    final oldDays = previous.docs.map(GroupSchedule.fromFirestore).toList();
-    final newDateIds = {for (final day in adjusted) PlanPace.dateId(day.date)};
-
-    for (var i = 0; i < adjusted.length; i += _scheduleWriteBatchSize) {
-      final batch = firestore.batch();
-      final end = (i + _scheduleWriteBatchSize < adjusted.length)
-          ? i + _scheduleWriteBatchSize
-          : adjusted.length;
-      for (var j = i; j < end; j++) {
-        final day = adjusted[j];
-        batch.set(
-          scheduleRef.doc(PlanPace.dateId(day.date)),
-          day.toFirestore(),
-        );
-      }
-      await batch.commit();
+    Future<List<GroupSchedule>> storedSchedule() async =>
+        (await groupRef.collection('schedule').get(server))
+            .docs
+            .map(GroupSchedule.fromFirestore)
+            .toList();
+    if (!_sameSchedule(await storedSchedule(), current)) {
+      throw StateError('The schedule changed since it was loaded.');
     }
 
-    for (final doc in previous.docs) {
-      if (newDateIds.contains(doc.id) == false) {
-        await doc.reference.delete();
-      }
+    // The function only bumps the revision. On its own that would read as a
+    // plan with default settings, so record the ones the schedule implies.
+    if (group['planConfig'] is! Map) {
+      await groupService.updatePlanConfig(
+        groupId: groupId,
+        config: GroupPlanDraft.inferFromSchedule(current),
+      );
     }
 
-    final rawConfig = data['planConfig'];
-    final configMap = rawConfig is Map
-        ? rawConfig.map((key, value) => MapEntry('$key', value))
-        : null;
-    final oldDraft = configMap == null
-        ? GroupPlanDraft.inferFromSchedule(oldDays)
-        : GroupPlanDraft.fromMap(configMap);
-    final revision = oldDraft.revision + 1;
-    await groupRef.set(
-      {'planConfig': oldDraft.copyWith(revision: revision).toFirestore()},
-      SetOptions(merge: true),
-    );
-    return revision;
+    try {
+      await groupService.remapGroupProgressCallable(
+        groupId: groupId,
+        expectedRevision: revision,
+        newDays: adjusted,
+      );
+    } catch (_) {
+      // The work can finish and only the answer be lost.
+      final after = (await groupRef.get(server)).data();
+      final applied = after != null &&
+          _revisionOf(after) == revision + 1 &&
+          _sameSchedule(await storedSchedule(), adjusted);
+      if (!applied) rethrow;
+    }
   }
 
-  static const int _scheduleWriteBatchSize = 450;
+  static int _revisionOf(Map<String, dynamic> group) {
+    final config = group['planConfig'];
+    return config is Map ? (config['revision'] as num?)?.toInt() ?? 0 : 0;
+  }
+
+  static bool _sameSchedule(List<GroupSchedule> a, List<GroupSchedule> b) {
+    Map<String, String> chapters(List<GroupSchedule> days) => {
+          for (final day in days)
+            PlanPace.dateId(day.date): day.chapters.join('\n'),
+        };
+    return mapEquals(chapters(a), chapters(b));
+  }
 }
