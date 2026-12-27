@@ -13,6 +13,31 @@
 
 set -e
 
+# Retry transient network steps (git clone, flutter pub get/precache, pod install)
+# with 5s/10s backoff so a single TLS or CDN hiccup does not fail Xcode Cloud.
+retry() {
+  attempt=1
+  max_attempts=3
+  while true; do
+    if "$@"; then
+      return 0
+    fi
+    if [ "${attempt}" -ge "${max_attempts}" ]; then
+      echo "error: command failed after ${max_attempts} attempts: $*" >&2
+      return 1
+    fi
+    delay=$((attempt * 5))
+    echo "warning: attempt ${attempt}/${max_attempts} failed, retrying in ${delay}s: $*" >&2
+    sleep "${delay}"
+    attempt=$((attempt + 1))
+  done
+}
+
+clone_flutter() {
+  rm -rf "${FLUTTER_INSTALL_DIR}"
+  git clone --depth 1 -b stable https://github.com/flutter/flutter.git "${FLUTTER_INSTALL_DIR}"
+}
+
 if [ -n "${SKIP_CI_BOOTSTRAP:-}" ]; then
   echo "[CI] Flutter bootstrap: skipped (SKIP_CI_BOOTSTRAP is set)"
   exit 0
@@ -71,23 +96,23 @@ if [ -z "${FLUTTER_BIN}" ]; then
   fi
   FLUTTER_INSTALL_DIR="${HOME}/flutter"
   if [ ! -d "${FLUTTER_INSTALL_DIR}/.git" ]; then
-    git clone --depth 1 -b stable https://github.com/flutter/flutter.git "${FLUTTER_INSTALL_DIR}"
+    retry clone_flutter
   fi
   FLUTTER_BIN="${FLUTTER_INSTALL_DIR}/bin/flutter"
 fi
 
 cd "${REPO_ROOT}"
 echo "[CI] Flutter bootstrap: ${FLUTTER_BIN} pub get"
-"${FLUTTER_BIN}" pub get
+retry "${FLUTTER_BIN}" pub get
 
 echo "[CI] Flutter bootstrap: ${FLUTTER_BIN} precache --ios"
-"${FLUTTER_BIN}" precache --ios
+retry "${FLUTTER_BIN}" precache --ios
 
 # Remaining plugins (permission_handler_apple, vibration) still use CocoaPods;
 # keep the Pods sandbox in sync when CocoaPods is available.
 if [ -f "ios/Podfile" ] && command -v pod >/dev/null 2>&1; then
   echo "[CI] Flutter bootstrap: pod install"
-  (cd ios && pod install)
+  (cd ios && retry pod install)
 elif [ -f "ios/Podfile" ]; then
   echo "warning: CocoaPods not found; skipping pod install. Prepare the Pods sandbox in the Xcode Cloud workflow if pods are required." >&2
 fi
