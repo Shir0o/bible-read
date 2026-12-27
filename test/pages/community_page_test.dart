@@ -167,6 +167,45 @@ void main() {
     expect(find.text('Bea'), findsOneWidget);
   });
 
+  testWidgets('shows the selected group streak beneath the filter chips',
+      (tester) async {
+    final group = firestore.collection('groups').doc('g1');
+    await group.set({'name': 'My Group', 'ownerUid': 'u1', 'memberCount': 2});
+    await group
+        .collection('members')
+        .doc('u1')
+        .set({'uid': 'u1', 'role': 'owner', 'name': 'Test User'});
+    await group
+        .collection('members')
+        .doc('u2')
+        .set({'uid': 'u2', 'role': 'member', 'name': 'Bea'});
+    for (final dateKey in ['2023-12-31', '2024-01-01']) {
+      await group
+          .collection('read_log')
+          .doc(dateKey)
+          .collection('entries')
+          .doc('u1')
+          .set({
+        'uid': 'u1',
+        'groupId': 'g1',
+        'dateId': dateKey,
+        'name': 'Test',
+        'timestamp': Timestamp.fromDate(DateTime(2024, 1, 1, 8)),
+      });
+    }
+
+    await pumpPage(tester);
+    expect(find.text('2 days together'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'My Group'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Group streak'), findsOneWidget);
+    expect(find.text('2 days together'), findsOneWidget);
+  });
+
   testWidgets('filter chips have a 48px target and centered label',
       (tester) async {
     await firestore.collection('groups').doc('g1').set({

@@ -17,6 +17,7 @@ import '../services/circle_service.dart';
 import '../services/error_logger.dart';
 import '../services/feed_service.dart';
 import '../services/group_service.dart';
+import '../services/group_streak_service.dart';
 import '../services/nudge_service.dart';
 import '../services/read_log_service.dart';
 import '../services/reading_status_service.dart';
@@ -26,6 +27,7 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_header.dart';
 import '../widgets/common_styles.dart';
 import '../widgets/community/empty_group_state.dart';
+import '../widgets/group_streak_banner.dart';
 import '../widgets/nudge_sheet.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/skeleton_loader.dart';
@@ -94,6 +96,9 @@ class _CommunityPageState extends State<CommunityPage>
 
   late final NudgeService _nudgeService =
       widget.nudgeService ?? NudgeService(firestore: widget.firestore);
+
+  late final GroupStreakService _groupStreakService =
+      GroupStreakService(firestore: widget.firestore);
 
   @override
   bool get wantKeepAlive => true;
@@ -214,6 +219,7 @@ class _CommunityPageState extends State<CommunityPage>
                             auth: widget.auth,
                             feedService: widget.feedService ??
                                 FeedService(firestore: widget.firestore),
+                            groupStreakService: _groupStreakService,
                             nudgeService: _nudgeService,
                             vibrationService: widget.vibrationService,
                             onSendLikeNotification:
@@ -317,6 +323,7 @@ class _CircleFeed extends StatefulWidget {
   final ValueChanged<String?> onSelectGroup;
   final FirebaseAuth auth;
   final FeedService feedService;
+  final GroupStreakService groupStreakService;
   final NudgeService nudgeService;
   final VibrationService vibrationService;
   final Future<void> Function({
@@ -332,6 +339,7 @@ class _CircleFeed extends StatefulWidget {
     required this.onSelectGroup,
     required this.auth,
     required this.feedService,
+    required this.groupStreakService,
     required this.nudgeService,
     required this.vibrationService,
     required this.onSendLikeNotification,
@@ -433,6 +441,15 @@ class _CircleFeedState extends State<_CircleFeed> {
     if (groups != null && user != null) {
       _ensureFeed(groups, user.uid);
     }
+    Group? selectedGroup;
+    if (groups != null && widget.selectedGroupId != null) {
+      for (final group in groups) {
+        if (group.id == widget.selectedGroupId) {
+          selectedGroup = group;
+          break;
+        }
+      }
+    }
     return StreamBuilder<FeedSource>(
       stream: _feed,
       builder: (context, feedSnap) {
@@ -503,6 +520,15 @@ class _CircleFeedState extends State<_CircleFeed> {
                 selectedId: widget.selectedGroupId,
                 onSelected: widget.onSelectGroup,
               ),
+            if (selectedGroup != null) ...[
+              const SizedBox(height: AppSpacing.gap8),
+              GroupStreakBanner(
+                key: ValueKey('group-streak-${selectedGroup.id}'),
+                group: selectedGroup,
+                today: widget.dateProvider(),
+                streakService: widget.groupStreakService,
+              ),
+            ],
             const SizedBox(height: AppSpacing.gap8),
             SkeletonLoader(
               loading: loading,
