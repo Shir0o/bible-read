@@ -7,6 +7,7 @@ enum NotificationType {
   groupInvite,
   friend,
   callerReminder,
+  catchUpReminder,
 }
 
 /// Stores whether each notification type is enabled for a user.

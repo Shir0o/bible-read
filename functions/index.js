@@ -10,6 +10,8 @@
 const { onCall } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { runCallerReminders } = require("./caller-reminders");
+const { runMarkCallAttendees } = require("./call-checkin");
+const { runCallCatchUps } = require("./call-catch-ups");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
@@ -896,6 +898,68 @@ exports.sendCallerReminders = onSchedule(
       logger: functions.logger,
     });
     functions.logger.info("sendCallerReminders finished", stats);
+  }
+);
+
+// The day's caller marks today's Reading for the members who were on the call.
+// Only members who agreed beforehand (`callerCheckIn`) can be marked for
+// themselves; each attendee is committed atomically.
+exports.markCallAttendees = onCall(
+  { region: "us-central1", enforceAppCheck: true },
+  async (req) => {
+    if (!req.auth) {
+      throw new functions.https.HttpsError(
+        "unauthenticated",
+        "Sign in required"
+      );
+    }
+    const { groupId, date, uids } = req.data || {};
+    try {
+      return await runMarkCallAttendees({
+        db: admin.firestore(),
+        now: new Date(),
+        callerUid: req.auth.uid,
+        groupId,
+        date,
+        uids,
+        logger: functions.logger,
+      });
+    } catch (err) {
+      const allowed = new Set([
+        "invalid-argument",
+        "failed-precondition",
+        "not-found",
+        "permission-denied",
+        "unauthenticated",
+        "resource-exhausted",
+      ]);
+      const code = allowed.has(err.code) ? err.code : "internal";
+      if (code === "internal") {
+        functions.logger.error("markCallAttendees failed", err);
+      }
+      throw new functions.https.HttpsError(
+        code,
+        err.message || "Unable to mark attendees"
+      );
+    }
+  }
+);
+
+// Next-morning private catch-up invitation for members of Groups with calls
+// whose yesterday Reading is still unmarked. Runs every 15 minutes and acts
+// at 9am in each member's saved timezone; deduped per member per day.
+exports.sendCallCatchUps = onSchedule(
+  { region: "us-central1", schedule: "every 15 minutes", timeZone: "UTC" },
+  async () => {
+    const stats = await runCallCatchUps({
+      db: admin.firestore(),
+      now: new Date(),
+      sendNotification,
+      getFcmToken,
+      isNotificationEnabled,
+      logger: functions.logger,
+    });
+    functions.logger.info("sendCallCatchUps finished", stats);
   }
 );
 

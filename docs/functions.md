@@ -47,6 +47,23 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Push:** Sends **You're the caller today** with today's Reading (`Today's reading: … Tap for the text to share.`) and `data: { type: 'callerReminder', groupId }`. Missing tokens are skipped silently.
 * **Testing:** `functions/test/caller-reminders.test.js` covers the local-time window, timezone conversion, preference opt-out, membership, missing tokens, and dedupe.
 
+## markCallAttendees
+
+* **Type:** HTTPS callable (App Check enforced).
+* **Input:** `groupId`, `date` (`YYYY-MM-DD` in the caller's local calendar), and `uids` (members who were on the call, up to 50).
+* **Authorization:** The caller must be a member and today's assigned caller for the weekday in `groups/{groupId}/private/callSchedule` (legacy root fallback). Each target member must be a member whose own `callerCheckIn` flag is `true` (the caller checking in themselves is always allowed); otherwise they are returned as `skipped`.
+* **Firestore:** Requires a non-empty Reading in `groups/{groupId}/schedule/{date}`. For each attendee whose Group progress entry is not already complete, commits one batch that writes `progress/{date}/entries/{uid}` plus per-chapter `items`, `progressSummary`, `read_log/{date}/entries/{uid}` in every Group they belong to, `users/{uid}/reading/{date}`, the recomputed streak summary, `read_through_state/current`, detected/derived `read_throughs`, and any Milestone on the feed entry. Already-marked members are returned as `alreadyMarked` without crediting Coverage twice.
+* **Returns:** `{ marked, alreadyMarked, skipped }` uid lists.
+* **Testing:** `functions/test/call-checkin.test.js` covers chapter parsing, opt-in enforcement, one-step writes, idempotency, Coverage/Read-Through/Milestone detection, and validation errors.
+
+## sendCallCatchUps
+
+* **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.
+* **Firestore:** Queries Groups with `callRemindersEnabled == true` and a non-empty caller roster (`private/callSchedule`, legacy root fallback). For each member, uses their private profile `timeZone` (falling back to UTC) and acts at 9am member-local time. Skips members whose `groups/{gid}/progress/{yesterday}/entries/{uid}` or `groups/{gid}/read_log/{yesterday}/entries/{uid}` already exists, dates without a scheduled Reading, and disabled `users/{uid}/notificationPrefs/catchUpReminder` or missing FCM tokens.
+* **Dedupe:** Writes `users/{uid}/catchUpReminders/{yesterday}` after a send so a member in several Groups gets one invitation per day.
+* **Push:** Sends **A gentle invitation** (`Yesterday's reading is still waiting whenever you're ready to catch up.`) and `data: { type: 'catchUpReminder', groupId }`. Nobody else sees it.
+* **Testing:** `functions/test/call-catch-ups.test.js` covers the 9am member-local window, timezone conversion, preference opt-out, marked members, missing Reading/tokens, and cross-Group dedupe.
+
 ## awardConsistencyBadges
 
 * **Type:** Firestore trigger (`onDocumentWritten`) on `users/{uid}/summary/data`.
@@ -111,7 +128,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 Deploy Cloud Functions from the repository root or the `functions/` directory:
 
 ```
-firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge,functions:sendCallerReminders
+firebase deploy --only functions:sendLikeNotification,functions:sendCommentNotification,functions:sendSignupNotification,functions:cleanupDeletedUser,functions:awardReadThroughBadges,functions:awardFirstBookBadge,functions:awardConsistencyBadges,functions:awardPlanFinishedBadge,functions:sendCallerReminders,functions:markCallAttendees,functions:sendCallCatchUps
 ```
 
 

@@ -9,6 +9,8 @@ import '../l10n/bible_books.dart';
 import '../l10n/l10n.dart';
 import '../models/group.dart';
 import '../models/group_call_schedule.dart';
+import '../models/group_member_role.dart';
+import '../services/call_checkin_service.dart';
 import '../services/caller_activity_service.dart';
 import '../services/caller_messages.dart';
 import '../services/error_logger.dart';
@@ -28,6 +30,7 @@ class CallerTodayCard extends StatefulWidget {
   final GroupService groupService;
   final VibrationService vibrationService;
   final CallerActivityService? activityService;
+  final CallCheckinService? callCheckinService;
 
   /// Overrides the join link resolved from the group's join code.
   final String? appLink;
@@ -49,6 +52,7 @@ class CallerTodayCard extends StatefulWidget {
     required this.groupService,
     this.vibrationService = const VibrationService(),
     this.activityService,
+    this.callCheckinService,
     this.appLink,
     this.shareLinkProvider,
     this.onShare,
@@ -63,20 +67,116 @@ class CallerTodayCard extends StatefulWidget {
 class _CallerTodayCardState extends State<CallerTodayCard> {
   final TextEditingController _messageController = TextEditingController();
   late final CallerActivityService _activity;
+  late final CallCheckinService _callCheckin;
   String? _link;
   bool _initialized = false;
   bool _busy = false;
+  List<GroupMemberRole> _optedInMembers = const [];
+  Set<String> _markedAttendees = {};
+  final Set<String> _selectedAttendees = {};
+  bool _checkInLoaded = false;
+  bool _checkInBusy = false;
 
   @override
   void initState() {
     super.initState();
     _activity = widget.activityService ??
         CallerActivityService(firestore: widget.groupService.firestore);
+    _callCheckin = widget.callCheckinService ?? CallCheckinService();
     unawaited(_activity.recordOpen(
       groupId: widget.group.id,
       uid: widget.uid,
       date: widget.date,
     ));
+    if (widget.chapters.isNotEmpty) {
+      unawaited(_loadCheckInMembers());
+    }
+  }
+
+  Future<void> _loadCheckInMembers() async {
+    try {
+      final members =
+          await widget.groupService.membersWithRoles(widget.group.id).first;
+      final completions = await widget.groupService
+          .memberDailyCompletion(widget.group.id, date: widget.date)
+          .first;
+      final marked = <String>{
+        for (final m in completions)
+          if (m.completion >= 1.0) m.uid,
+      };
+      final eligible =
+          members.where((m) => m.uid != widget.uid && m.callerCheckIn).toList();
+      if (!mounted) return;
+      setState(() {
+        _optedInMembers = eligible;
+        _markedAttendees = marked;
+        _checkInLoaded = true;
+      });
+    } catch (e, st) {
+      unawaited(ErrorLogger.log(e, st));
+      if (mounted) {
+        setState(() {
+          _optedInMembers = const [];
+          _checkInLoaded = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _submitCallCheckIn() async {
+    if (_checkInBusy || _selectedAttendees.isEmpty) return;
+    final selected = _selectedAttendees.toList();
+    final previousMarked = Set<String>.from(_markedAttendees);
+    final previousSelected = Set<String>.from(_selectedAttendees);
+    unawaited(widget.vibrationService.lightImpact());
+    setState(() {
+      _checkInBusy = true;
+      _markedAttendees.addAll(selected);
+      _selectedAttendees.clear();
+    });
+    try {
+      final result = await _callCheckin.markAttendees(
+        groupId: widget.group.id,
+        date: widget.date,
+        uids: selected,
+      );
+      if (!mounted) return;
+      final confirmed = {...result.marked, ...result.alreadyMarked};
+      if (confirmed.isEmpty) {
+        setState(() {
+          _checkInBusy = false;
+          _markedAttendees = previousMarked;
+          _selectedAttendees.addAll(previousSelected);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.callerCheckInFailed)),
+        );
+        return;
+      }
+      setState(() {
+        _checkInBusy = false;
+        _markedAttendees = previousMarked..addAll(confirmed);
+        _selectedAttendees.addAll(
+          selected.where((uid) => result.skipped.contains(uid)),
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.callerCheckInDone(confirmed.length)),
+        ),
+      );
+    } catch (e, st) {
+      unawaited(ErrorLogger.log(e, st));
+      if (!mounted) return;
+      setState(() {
+        _checkInBusy = false;
+        _markedAttendees = previousMarked;
+        _selectedAttendees.addAll(previousSelected);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.callerCheckInFailed)),
+      );
+    }
   }
 
   @override
@@ -324,6 +424,85 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
               ),
             ],
           ),
+          if (hasReading && _checkInLoaded && _optedInMembers.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.gap20),
+            Divider(height: 1, color: AppColors.of(context).border),
+            const SizedBox(height: AppSpacing.gap16),
+            Text(
+              context.l10n.callerCheckInTitle,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.gap4),
+            Text(
+              context.l10n.callerCheckInSubtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.gap8),
+            for (final member in _optedInMembers)
+              Material(
+                type: MaterialType.transparency,
+                child: CheckboxListTile(
+                  key: Key('caller-checkin-member-${member.uid}'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  dense: true,
+                  value: _markedAttendees.contains(member.uid) ||
+                      _selectedAttendees.contains(member.uid),
+                  onChanged:
+                      _checkInBusy || _markedAttendees.contains(member.uid)
+                          ? null
+                          : (checked) {
+                              setState(() {
+                                if (checked == true) {
+                                  _selectedAttendees.add(member.uid);
+                                } else {
+                                  _selectedAttendees.remove(member.uid);
+                                }
+                              });
+                            },
+                  title: Text(
+                    member.name ?? context.l10n.groupMembersMemberFallback,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  subtitle: _markedAttendees.contains(member.uid)
+                      ? Text(
+                          context.l10n.callerCheckInMarked,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            const SizedBox(height: AppSpacing.gap12),
+            FilledButton.tonalIcon(
+              key: const Key('caller-checkin-submit'),
+              onPressed: _checkInBusy || _selectedAttendees.isEmpty
+                  ? null
+                  : _submitCallCheckIn,
+              icon: _checkInBusy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        // token-exempt: button submitting
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(Icons.check_circle_outline, size: 18),
+              label: Text(
+                _selectedAttendees.isEmpty
+                    ? context.l10n.callerCheckInAction
+                    : context.l10n
+                        .callerCheckInSubmit(_selectedAttendees.length),
+              ),
+            ),
+          ],
           if (!hasReading) ...[
             const SizedBox(height: AppSpacing.gap8),
             Text(

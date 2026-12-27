@@ -753,10 +753,16 @@ service cloud.firestore {
           );
         // Members may remove their own record when leaving a Group.
         allow delete: if isGroupOwnerOrAdmin() || isOwner(uid);
-        allow update: if isGroupOwnerOrAdmin() || (
-          isOwner(uid) &&
-          areImmutableFieldsUnchanged(['role', 'uid'])
-        );
+        // Only the member themselves may agree to caller check-in; owners and
+        // admins can manage the roster but cannot change another member's
+        // agreement.
+        allow update: if (
+            (isGroupOwnerOrAdmin() &&
+              areImmutableFieldsUnchanged(['callerCheckIn'])) ||
+            (isOwner(uid) && areImmutableFieldsUnchanged(['role', 'uid']))
+          ) &&
+          (!('callerCheckIn' in request.resource.data) ||
+            request.resource.data.callerCheckIn is bool);
       }
 
       match /invites/{uid} {

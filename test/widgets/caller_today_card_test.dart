@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bible_read/models/group.dart';
 import 'package:bible_read/models/group_call_schedule.dart';
+import 'package:bible_read/services/call_checkin_service.dart';
 import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/services/group_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
@@ -33,6 +34,7 @@ void main() {
     Future<void> Function(String text)? onShare,
     Future<void> Function(String text)? onCopy,
     Future<void> Function(Uri url)? onOpenUrl,
+    CallCheckinService? callCheckinService,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -46,6 +48,7 @@ void main() {
               uid: 'u2',
               groupService: groupService,
               vibrationService: const VibrationService(),
+              callCheckinService: callCheckinService,
               appLink: 'https://example.test/app',
               onShare: onShare,
               onCopy: onCopy,
@@ -56,6 +59,55 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  Future<void> seedAttendanceMembers() async {
+    final dateKey = '2026-03-04';
+    await firestore.collection('groups').doc('g1').set({
+      'name': 'Study',
+      'ownerUid': 'u2',
+      'isPublic': false,
+    });
+    final members =
+        firestore.collection('groups').doc('g1').collection('members');
+    await members.doc('u2').set({
+      'uid': 'u2',
+      'name': 'Caller',
+      'role': 'owner',
+    });
+    await members.doc('u3').set({
+      'uid': 'u3',
+      'name': 'Ada',
+      'role': 'member',
+      'callerCheckIn': true,
+    });
+    await members.doc('u4').set({
+      'uid': 'u4',
+      'name': 'Ben',
+      'role': 'member',
+      'callerCheckIn': true,
+    });
+    await members.doc('u5').set({
+      'uid': 'u5',
+      'name': 'Cy',
+      'role': 'member',
+    });
+    await firestore
+        .collection('groups')
+        .doc('g1')
+        .collection('schedule')
+        .doc(dateKey)
+        .set({
+      'chapters': ['John 3']
+    });
+    await firestore
+        .collection('groups')
+        .doc('g1')
+        .collection('progress')
+        .doc(dateKey)
+        .collection('entries')
+        .doc('u4')
+        .set({'count': 1, 'done': true, 'uid': 'u4'});
   }
 
   testWidgets('shows today\'s reading, editable message, and actions',
@@ -136,5 +188,69 @@ void main() {
     );
     expect(field.controller!.text, contains('Study'));
     expect(field.controller!.text, contains('https://example.test/app'));
+  });
+
+  testWidgets('caller picks opted-in attendees and marks their Reading',
+      (tester) async {
+    await seedAttendanceMembers();
+    Map<String, dynamic>? payload;
+    await pumpCard(
+      tester,
+      callCheckinService: CallCheckinService(
+        invoker: (data) async {
+          payload = data;
+          return {
+            'marked': ['u3'],
+            'alreadyMarked': [],
+            'skipped': [],
+          };
+        },
+      ),
+    );
+
+    expect(find.text('Who was on the call?'), findsOneWidget);
+    expect(find.byKey(const Key('caller-checkin-member-u3')), findsOneWidget);
+    expect(find.byKey(const Key('caller-checkin-member-u4')), findsOneWidget);
+    // Members who did not agree to caller check-in are not listed.
+    expect(find.byKey(const Key('caller-checkin-member-u5')), findsNothing);
+    expect(find.byKey(const Key('caller-checkin-member-u2')), findsNothing);
+    expect(find.text('Already marked'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('caller-checkin-member-u3')));
+    await tester.pump();
+    expect(find.text('Mark reading for 1 person'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('caller-checkin-submit')));
+    await tester.pumpAndSettle();
+
+    expect(payload, {
+      'groupId': 'g1',
+      'date': '2026-03-04',
+      'uids': ['u3'],
+    });
+    expect(find.text('Reading marked for 1 person'), findsOneWidget);
+    expect(find.text('Already marked'), findsNWidgets(2));
+  });
+
+  testWidgets('failed caller check-in rolls back the optimistic selection',
+      (tester) async {
+    await seedAttendanceMembers();
+    await pumpCard(
+      tester,
+      callCheckinService: CallCheckinService(
+        invoker: (_) async => throw StateError('offline'),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('caller-checkin-member-u3')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('caller-checkin-submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not mark today\'s Reading. Try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Mark reading for 1 person'), findsOneWidget);
   });
 }
