@@ -74,12 +74,14 @@
 //   - ownerUid: string (required on create, must equal request.auth.uid; immutable to non-owners)
 //   - joinCode: legacy field only — cannot be added or changed; owners may remove
 //     it during migration. The active code lives in groups/{groupId}/private/code.
+//   - memberCount: number (optional); a reader's own join or leave steps it by one
 //   - callSchedule: legacy field only — cannot be added or changed; members may
 //     remove it during migration. The active roster lives in
 //     groups/{groupId}/private/callSchedule.
 //   - subcollection private/callSchedule: member-readable, owner/admin-writable
 //     weekday map ('1'..'7' -> {time: 'HH:MM', callerUid: string})
 //   - subcollection members/{uid}: role in ['owner', 'admin', 'member'] (self-join limited to 'member')
+//     - joinCode: string (optional), the code the reader joined with; checked on self-join
 //   - subcollection progressSummary/{docId}/entries/{uid}: member-owned cached total
 //     - uid: string (optional, must equal uid)
 //     - completed: number (optional, >= 0)
@@ -602,6 +604,45 @@ service cloud.firestore {
         );
       }
 
+      // The Group document's side of a reader's own join or leave: memberCount
+      // alone, one up as their membership appears or one down as it goes, in
+      // the same atomic write.
+      function isOwnMembershipCount() {
+        let joins = existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount']) &&
+          (
+            (!isMember() && joins &&
+              request.resource.data.memberCount == resource.data.memberCount + 1) ||
+            (isMember() && !joins &&
+              request.resource.data.memberCount == resource.data.memberCount - 1 &&
+              request.resource.data.memberCount >= 0)
+          );
+      }
+
+      // The membership document's side: without it, leaving uncounted and
+      // joining again would push memberCount up each time. A Group that is
+      // gone, has no memberCount or would drop below zero has nothing to step.
+      function isCounted(step) {
+        let group = /databases/$(database)/documents/groups/$(groupId);
+        return !exists(group) ||
+          !('memberCount' in get(group).data) ||
+          get(group).data.memberCount + step < 0 ||
+          getAfter(group).data.memberCount == get(group).data.memberCount + step;
+      }
+
+      // Holding the Group's current join code is enough to join it, private or
+      // not. The app sends the code as `joinCode` on the new membership, which
+      // is readable by exactly those who may read private/code. A regenerated
+      // code no longer matches.
+      function holdsJoinCode() {
+        let group = /databases/$(database)/documents/groups/$(groupId);
+        return 'joinCode' in request.resource.data &&
+          request.resource.data.joinCode is string &&
+          request.resource.data.joinCode == get(/databases/$(database)/documents/groups/$(groupId)/private/code).data.code &&
+          get(group).data.get('deletedAt', null) == null &&
+          get(group).data.get('isArchived', false) != true;
+      }
+
       function isValidProgressSummaryEntry(uid) {
         return request.resource.data.keys().hasOnly(['uid', 'completed', 'ts', 'updatedAt']) &&
           (!('uid' in request.resource.data) || (request.resource.data.uid is string && request.resource.data.uid == uid)) &&
@@ -676,8 +717,10 @@ service cloud.firestore {
       // Group admins may modify anything except ownerUid, joinCode and callSchedule.
       // A plain member may only remove legacy joinCode / callSchedule fields
       // during migration; active codes and rosters live in private/* instead.
+      // A reader joining or leaving steps memberCount, and nothing else.
       allow update: if (
           (
+            (isAuthenticated() && isOwnMembershipCount()) ||
             isGroupOwner() ||
             (isGroupOwnerOrAdmin() && areImmutableFieldsUnchanged(['ownerUid'])) ||
             (isMember() &&
@@ -751,7 +794,7 @@ service cloud.firestore {
         // Owner can create their own member record at group creation.
         // Admin/owner can create a member when approving a join request.
         // User can create their own member record (member role only) if the
-        // group is public or they hold an invitation.
+        // group is public, or they hold an invitation or the join code.
         allow create: if (
             isGroupOwner() &&
             isOwner(uid) &&
@@ -766,17 +809,19 @@ service cloud.firestore {
             isOwner(uid) &&
             (!('uid' in request.resource.data) || request.resource.data.uid == uid) &&
             (!('role' in request.resource.data) || request.resource.data.role == 'member') &&
+            isCounted(1) &&
             (
               (
                 exists(/databases/$(database)/documents/groups/$(groupId)) &&
                 'isPublic' in get(/databases/$(database)/documents/groups/$(groupId)).data &&
                 get(/databases/$(database)/documents/groups/$(groupId)).data.isPublic == true
               ) ||
-              exists(/databases/$(database)/documents/groups/$(groupId)/invites/$(request.auth.uid))
+              exists(/databases/$(database)/documents/groups/$(groupId)/invites/$(request.auth.uid)) ||
+              holdsJoinCode()
             )
           );
         // Members may remove their own record when leaving a Group.
-        allow delete: if isGroupOwnerOrAdmin() || isOwner(uid);
+        allow delete: if isGroupOwnerOrAdmin() || (isOwner(uid) && isCounted(-1));
         // Only the member themselves may agree to caller check-in; owners and
         // admins can manage the roster but cannot change another member's
         // agreement.
