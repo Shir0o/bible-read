@@ -1,0 +1,105 @@
+name: Android launch check
+
+# Builds the Android release variant with throwaway signing and opens it on an
+# emulator, so a change that builds but can't launch is caught before merge.
+# Runs only for changes that can break launch: resolved packages, native
+# Android code and start-up. release.yml repeats the check on the signed build.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'pubspec.lock'
+      - 'lib/main.dart'
+      - 'lib/services/app_check_service.dart'
+      - 'scripts/android_launch_check.sh'
+      - '.github/workflows/android-launch-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-launch-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch:
+    name: Open the Android release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Pull requests get no release secrets. These stand-ins only have to be
+      # well formed: launch doesn't sign anything in or reach the project.
+      - name: Create stand-in Firebase config and signing key
+        run: |
+          set -euo pipefail
+          key="$(printf 'A%.0s' $(seq 1 39))"
+          cat > android/app/google-services.json <<JSON
+          {
+            "project_info": {"project_number": "1", "project_id": "launch-check"},
+            "client": [{
+              "client_info": {
+                "mobilesdk_app_id": "1:1:android:1",
+                "android_client_info": {"package_name": "com.bibleread.challenge"}
+              },
+              "oauth_client": [],
+              "api_key": [{"current_key": "$key"}],
+              "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+          keytool -genkeypair -keystore "$RUNNER_TEMP/launch.keystore" -alias launch \
+            -storepass launchcheck -keypass launchcheck -keyalg RSA -validity 2 \
+            -dname "CN=Launch check"
+          cat > android/key.properties <<EOF_KEY
+          storePassword=launchcheck
+          keyPassword=launchcheck
+          keyAlias=launch
+          storeFile=$RUNNER_TEMP/launch.keystore
+          EOF_KEY
+
+      # Lint for the same reason as release.yml. The Crashlytics uploads would
+      # send this throwaway build's symbols to a project that doesn't exist.
+      - name: Skip release lint and Crashlytics uploads
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/launch-check.gradle" <<'GRADLE'
+          allprojects {
+            tasks.configureEach { task ->
+              if (task.name.startsWith('lintVital') ||
+                  task.name.startsWith('uploadCrashlytics')) {
+                task.enabled = false
+              }
+            }
+          }
+          GRADLE
+
+      - name: Build release APK for the emulator
+        run: flutter build apk --release --no-tree-shake-icons --target-platform android-x64
+
+      - name: Allow hardware acceleration for the emulator
+        run: sudo chmod 666 /dev/kvm
+
+      - name: Open the app on an emulator
+        run: scripts/android_launch_check.sh build/app/outputs/flutter-apk/app-release.apk
