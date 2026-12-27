@@ -8,6 +8,7 @@ import 'package:bible_read/services/apple_sign_in_service.dart';
 import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/services/google_sign_in_factory.dart';
 import 'package:bible_read/services/vibration_service.dart';
+import 'package:bible_read/services/web_sign_in.dart';
 import 'package:bible_read/theme/app_theme.dart';
 import 'package:bible_read/widgets/animated_page_route.dart';
 import 'package:bible_read/widgets/auth/apple_sign_in_button.dart';
@@ -173,21 +174,28 @@ class _LoginPageState extends State<LoginPage> {
     unawaited(widget.vibrationService.lightImpact());
 
     try {
-      final GoogleSignIn googleSignIn = widget.googleSignInProvider();
-      final GoogleSignInAccount account = await googleSignIn.authenticate();
-
-      final GoogleSignInAuthentication auth = account.authentication;
-      final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
-
-      final currentUser = widget.auth.currentUser;
-      if (currentUser != null && currentUser.isAnonymous) {
-        final linkingService = AccountLinkingService(
+      if (kIsWeb) {
+        await signInWithGooglePopup(
           auth: widget.auth,
           firestore: widget.firestore,
         );
-        await linkingService.linkCredential(credential);
       } else {
-        await widget.auth.signInWithCredential(credential);
+        final GoogleSignIn googleSignIn = widget.googleSignInProvider();
+        final GoogleSignInAccount account = await googleSignIn.authenticate();
+
+        final GoogleSignInAuthentication auth = account.authentication;
+        final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
+
+        final currentUser = widget.auth.currentUser;
+        if (currentUser != null && currentUser.isAnonymous) {
+          final linkingService = AccountLinkingService(
+            auth: widget.auth,
+            firestore: widget.firestore,
+          );
+          await linkingService.linkCredential(credential);
+        } else {
+          await widget.auth.signInWithCredential(credential);
+        }
       }
 
       if (mounted) {

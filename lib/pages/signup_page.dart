@@ -7,6 +7,7 @@ import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/services/google_sign_in_factory.dart';
 import 'package:bible_read/services/private_user_data_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
+import 'package:bible_read/services/web_sign_in.dart';
 import 'package:bible_read/widgets/animated_page_route.dart';
 import 'package:bible_read/widgets/success_animation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -221,13 +222,20 @@ class _SignupPageState extends State<SignupPage> {
     unawaited(widget.vibrationService.lightImpact());
 
     try {
-      final GoogleSignIn googleSignIn = widget.googleSignInProvider();
-      final GoogleSignInAccount account = await googleSignIn.authenticate();
+      if (kIsWeb) {
+        await signInWithGooglePopup(
+          auth: widget.auth,
+          firestore: widget.firestore,
+        );
+      } else {
+        final GoogleSignIn googleSignIn = widget.googleSignInProvider();
+        final GoogleSignInAccount account = await googleSignIn.authenticate();
 
-      final GoogleSignInAuthentication auth = account.authentication;
-      final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
+        final GoogleSignInAuthentication auth = account.authentication;
+        final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
 
-      await widget.auth.signInWithCredential(credential);
+        await widget.auth.signInWithCredential(credential);
+      }
 
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(

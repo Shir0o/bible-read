@@ -27,6 +27,7 @@ import '../services/reminder_service.dart';
 import '../services/user_preferences_service.dart';
 import '../services/google_sign_in_factory.dart';
 import '../services/vibration_service.dart';
+import '../services/web_sign_in.dart';
 import '../widgets/animated_action_button.dart';
 import '../widgets/animated_page_route.dart';
 import '../widgets/auth/apple_sign_in_button.dart';
@@ -40,7 +41,7 @@ import 'main_page.dart';
 import 'signup_page.dart';
 
 Future<void> _deleteFirebaseMessagingToken() async {
-  if (Firebase.apps.isEmpty) return;
+  if (kIsWeb || Firebase.apps.isEmpty) return;
   await FirebaseMessaging.instance.deleteToken();
 }
 
@@ -283,22 +284,30 @@ class SettingsPageState extends State<SettingsPage> {
       });
     }
     try {
-      final GoogleSignIn googleSignIn = widget.googleSignInProvider();
-      final GoogleSignInAccount account = await googleSignIn.authenticate();
-
-      final GoogleSignInAuthentication auth = account.authentication;
-      final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
-
-      final currentUser = widget.auth.currentUser;
-      if (currentUser != null && currentUser.isAnonymous) {
-        await widget.accountLinkingService.linkCredential(credential);
+      if (kIsWeb) {
+        await signInWithGooglePopup(
+          auth: widget.auth,
+          firestore: widget.firestore,
+        );
       } else {
-        await widget.auth.signInWithCredential(credential);
+        final GoogleSignIn googleSignIn = widget.googleSignInProvider();
+        final GoogleSignInAccount account = await googleSignIn.authenticate();
+
+        final GoogleSignInAuthentication auth = account.authentication;
+        final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
+
+        final currentUser = widget.auth.currentUser;
+        if (currentUser != null && currentUser.isAnonymous) {
+          await widget.accountLinkingService.linkCredential(credential);
+        } else {
+          await widget.auth.signInWithCredential(credential);
+        }
       }
 
       if (mounted) {
         final page = widget.mainPageBuilder?.call(context) ?? MainPage();
-        Navigator.of(context).pushReplacement(animatedPageRoute(page));
+        Navigator.of(context, rootNavigator: true)
+            .pushReplacement(animatedPageRoute(page));
       }
     } catch (error, st) {
       if (error is GoogleSignInException &&
@@ -355,7 +364,8 @@ class SettingsPageState extends State<SettingsPage> {
       }
       if (mounted) {
         final page = widget.mainPageBuilder?.call(context) ?? MainPage();
-        Navigator.of(context).pushReplacement(animatedPageRoute(page));
+        Navigator.of(context, rootNavigator: true)
+            .pushReplacement(animatedPageRoute(page));
       }
     } catch (error) {
       if (mounted) {
@@ -399,15 +409,18 @@ class SettingsPageState extends State<SettingsPage> {
     }
 
     await clearSilentSignInFlag();
-    final googleSignIn = widget.googleSignInProvider();
-    try {
-      await googleSignIn.signOut();
-      await googleSignIn.disconnect();
-    } catch (error, st) {
-      if (kDebugMode) {
-        debugPrint('Google sign out failed: $error');
+    // The web never starts the Google plugin, whose sign-out would then hang.
+    if (!kIsWeb) {
+      final googleSignIn = widget.googleSignInProvider();
+      try {
+        await googleSignIn.signOut();
+        await googleSignIn.disconnect();
+      } catch (error, st) {
+        if (kDebugMode) {
+          debugPrint('Google sign out failed: $error');
+        }
+        ErrorLogger.log(error, st);
       }
-      ErrorLogger.log(error, st);
     }
 
     try {
@@ -430,7 +443,8 @@ class SettingsPageState extends State<SettingsPage> {
         _isSigningOut = false;
       });
       final page = widget.mainPageBuilder?.call(context) ?? MainPage();
-      Navigator.of(context).pushReplacement(animatedPageRoute(page));
+      Navigator.of(context, rootNavigator: true)
+          .pushReplacement(animatedPageRoute(page));
     }
   }
 
@@ -484,18 +498,21 @@ class SettingsPageState extends State<SettingsPage> {
 
       // 4. Sign out from Google if connected.
       await clearSilentSignInFlag();
-      final googleSignIn = widget.googleSignInProvider();
-      try {
-        await googleSignIn.signOut();
-        await googleSignIn.disconnect();
-      } catch (_) {}
+      if (!kIsWeb) {
+        final googleSignIn = widget.googleSignInProvider();
+        try {
+          await googleSignIn.signOut();
+          await googleSignIn.disconnect();
+        } catch (_) {}
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.settingsAccountDeleted)),
         );
         final page = widget.mainPageBuilder?.call(context) ?? MainPage();
-        Navigator.of(context).pushReplacement(animatedPageRoute(page));
+        Navigator.of(context, rootNavigator: true)
+            .pushReplacement(animatedPageRoute(page));
       }
     } on FirebaseAuthException catch (e, st) {
       ErrorLogger.log(e, st);
@@ -565,9 +582,8 @@ class SettingsPageState extends State<SettingsPage> {
             VibrationButton(
               vibrationService: widget.vibrationService,
               onPressed: () {
-                Navigator.of(
-                  context,
-                ).push(animatedPageRoute(LoginPage(auth: widget.auth)));
+                Navigator.of(context, rootNavigator: true)
+                    .push(animatedPageRoute(LoginPage(auth: widget.auth)));
               },
               child: Text(context.l10n.settingsEmailSignIn),
             ),
@@ -575,7 +591,7 @@ class SettingsPageState extends State<SettingsPage> {
             VibrationButton(
               vibrationService: widget.vibrationService,
               onPressed: () {
-                Navigator.of(context).push(
+                Navigator.of(context, rootNavigator: true).push(
                   animatedPageRoute(
                     SignupPage(auth: widget.auth, firestore: widget.firestore),
                   ),

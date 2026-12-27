@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:bible_read/l10n/l10n.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -14,6 +15,7 @@ import '../services/apple_sign_in_service.dart';
 import '../services/error_logger.dart';
 import '../services/google_sign_in_factory.dart';
 import '../services/vibration_service.dart';
+import '../services/web_sign_in.dart';
 import '../theme/app_theme.dart';
 import 'animated_page_route.dart';
 import 'app_bottom_sheet.dart';
@@ -97,16 +99,23 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
     unawaited(widget.vibrationService.lightImpact());
 
     try {
-      final googleSignIn = widget.googleSignInProvider();
-      final account = await googleSignIn.authenticate();
-      final auth = account.authentication;
-      final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
-
-      final currentUser = widget.auth.currentUser;
-      if (currentUser != null && currentUser.isAnonymous) {
-        await widget.accountLinkingService.linkCredential(credential);
+      if (kIsWeb) {
+        await signInWithGooglePopup(
+          auth: widget.auth,
+          firestore: widget.firestore,
+        );
       } else {
-        await widget.auth.signInWithCredential(credential);
+        final googleSignIn = widget.googleSignInProvider();
+        final account = await googleSignIn.authenticate();
+        final auth = account.authentication;
+        final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
+
+        final currentUser = widget.auth.currentUser;
+        if (currentUser != null && currentUser.isAnonymous) {
+          await widget.accountLinkingService.linkCredential(credential);
+        } else {
+          await widget.auth.signInWithCredential(credential);
+        }
       }
 
       if (mounted) {

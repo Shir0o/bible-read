@@ -9,8 +9,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import 'account_linking_service.dart';
 import 'error_logger.dart';
 import 'private_user_data_service.dart';
+import 'web_sign_in.dart';
 
 /// Service abstraction for Apple Sign-In authentication.
 abstract class AppleSignInService {
@@ -41,7 +43,7 @@ class DefaultAppleSignInService implements AppleSignInService {
 
   @override
   bool get isSupported {
-    if (kIsWeb) return false;
+    if (kIsWeb) return true;
     return Platform.isIOS || Platform.isMacOS;
   }
 
@@ -65,6 +67,8 @@ class DefaultAppleSignInService implements AppleSignInService {
 
   @override
   Future<AuthCredential?> getCredential() async {
+    // The web popup signs in directly; callers fall back to [signIn].
+    if (kIsWeb) return null;
     final rawNonce = _generateNonce();
     final nonce = _sha256ofString(rawNonce);
 
@@ -94,6 +98,7 @@ class DefaultAppleSignInService implements AppleSignInService {
 
   @override
   Future<UserCredential?> signIn() async {
+    if (kIsWeb) return _signInWithPopup();
     final rawNonce = _generateNonce();
     final nonce = _sha256ofString(rawNonce);
 
@@ -119,20 +124,7 @@ class DefaultAppleSignInService implements AppleSignInService {
         // Apple only provides user fullName on the very first sign-in request.
         final givenName = appleCredential.givenName ?? '';
         final familyName = appleCredential.familyName ?? '';
-        final fullName = '$givenName $familyName'.trim();
-
-        if (fullName.isNotEmpty) {
-          if (user.displayName == null || user.displayName!.isEmpty) {
-            await user.updateDisplayName(fullName);
-          }
-          await firestore.collection('users').doc(user.uid).set({
-            'displayName': fullName,
-          }, SetOptions(merge: true));
-        }
-        if (user.email != null) {
-          await PrivateUserDataService(firestore: firestore)
-              .saveEmail(user.uid, user.email);
-        }
+        await _saveProfile(user, '$givenName $familyName'.trim());
       }
 
       return userCredential;
@@ -148,6 +140,39 @@ class DefaultAppleSignInService implements AppleSignInService {
       }
       ErrorLogger.log(error, st);
       rethrow;
+    }
+  }
+
+  Future<UserCredential?> _signInWithPopup() async {
+    try {
+      final credential = await signInWithProviderPopup(
+        AppleAuthProvider()
+          ..addScope('email')
+          ..addScope('name'),
+        auth: auth,
+        linkingService: AccountLinkingService(auth: auth, firestore: firestore),
+      );
+      final user = credential?.user;
+      if (user != null) await _saveProfile(user, user.displayName ?? '');
+      return credential;
+    } catch (error, st) {
+      ErrorLogger.log(error, st);
+      rethrow;
+    }
+  }
+
+  Future<void> _saveProfile(User user, String fullName) async {
+    if (fullName.isNotEmpty) {
+      if (user.displayName == null || user.displayName!.isEmpty) {
+        await user.updateDisplayName(fullName);
+      }
+      await firestore.collection('users').doc(user.uid).set({
+        'displayName': fullName,
+      }, SetOptions(merge: true));
+    }
+    if (user.email != null) {
+      await PrivateUserDataService(firestore: firestore)
+          .saveEmail(user.uid, user.email);
     }
   }
 }
