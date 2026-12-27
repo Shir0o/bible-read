@@ -52,9 +52,14 @@ void main() {
       'ownerUid': 'u1',
       'isPublic': false,
       'callRemindersEnabled': true,
-      'callSchedule': {
-        '${today.weekday}': {'time': '19:00', 'callerUid': callerUid},
-      },
+    });
+    await firestore
+        .collection('groups')
+        .doc('g1')
+        .collection('private')
+        .doc('callSchedule')
+        .set({
+      '${today.weekday}': {'time': '19:00', 'callerUid': callerUid},
     });
     await firestore
         .collection('groups')

@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'group_call_schedule.dart';
 import 'group_plan_config.dart';
 
 /// Represents a Bible reading group.
@@ -25,9 +24,6 @@ class Group {
   /// materialised schedule when absent.
   final GroupPlanDraft? planConfig;
 
-  /// Weekly roster of callers for the Group's reading call, by weekday.
-  final GroupCallSchedule callSchedule;
-
   /// Lifecycle fields (#776): an archived group is shelved for every member
   /// but keeps its schedule and history; a soft-deleted group sits in the
   /// Recently Deleted hub for 30 days before purge, restorable to the state
@@ -46,7 +42,6 @@ class Group {
     this.memberCount = 0,
     this.isPublic = false,
     this.planConfig,
-    this.callSchedule = GroupCallSchedule.empty,
     this.isArchived = false,
     this.archivedAt,
     this.deletedAt,
@@ -61,7 +56,6 @@ class Group {
     final planConfig = configData is Map<String, dynamic>
         ? GroupPlanDraft.fromMap(configData)
         : null;
-    final callSchedule = GroupCallSchedule.fromMap(data['callSchedule']);
     return Group(
       id: doc.id,
       name: data['name'] as String? ?? '',
@@ -69,7 +63,6 @@ class Group {
       memberCount: (data['memberCount'] as num?)?.toInt() ?? 0,
       isPublic: data['isPublic'] as bool? ?? false,
       planConfig: planConfig,
-      callSchedule: callSchedule,
       isArchived: data['isArchived'] as bool? ?? false,
       archivedAt: (data['archivedAt'] as Timestamp?)?.toDate(),
       deletedAt: (data['deletedAt'] as Timestamp?)?.toDate(),
@@ -84,7 +77,6 @@ class Group {
         'ownerUid': ownerUid,
         'memberCount': memberCount,
         'isPublic': isPublic,
-        if (callSchedule.isNotEmpty) 'callSchedule': callSchedule.toMap(),
       };
 
   @override
@@ -98,7 +90,6 @@ class Group {
         other.memberCount == memberCount &&
         other.isPublic == isPublic &&
         other.planConfig == planConfig &&
-        other.callSchedule == callSchedule &&
         other.isArchived == isArchived &&
         other.deletedAt == deletedAt;
   }
@@ -111,7 +102,6 @@ class Group {
         memberCount.hashCode ^
         isPublic.hashCode ^
         planConfig.hashCode ^
-        callSchedule.hashCode ^
         isArchived.hashCode ^
         deletedAt.hashCode;
   }

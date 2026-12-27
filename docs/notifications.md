@@ -40,7 +40,8 @@ the Seasonal Challenges page so the reward details are easy to review later.
 ### Caller reminders
 
 The `callerReminder` preference controls the morning reminder sent to the
-caller assigned to the day's weekday roster in a Group's `callSchedule`. It is
+caller assigned to the day's weekday roster in the member-only
+`groups/{groupId}/private/callSchedule` document. It is
 toggled under **Caller reminders** in notification settings and defaults to on.
 Callers can turn it off without leaving the roster; opting out is part of the
 experiment's measurement (see `sendCallerReminders` in `docs/functions.md`).

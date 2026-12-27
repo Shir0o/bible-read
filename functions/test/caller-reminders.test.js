@@ -3,7 +3,13 @@
 const assert = require('node:assert');
 const { runCallerReminders, calendarParts, reminderBody } = require('../caller-reminders');
 
-function makeDb({ groups = {}, users = {}, members = {}, schedules = {} } = {}) {
+function makeDb({
+  groups = {},
+  users = {},
+  members = {},
+  schedules = {},
+  callSchedules = {},
+} = {}) {
   const markers = new Map();
 
   function groupRef(id) {
@@ -11,6 +17,18 @@ function makeDb({ groups = {}, users = {}, members = {}, schedules = {} } = {}) 
       id,
       collection: (sub) => ({
         doc: (docId) => {
+          if (sub === 'private') {
+            return {
+              get: async () => {
+                const privateSchedule =
+                  docId === 'callSchedule' ? callSchedules[id] : undefined;
+                return {
+                  exists: Boolean(privateSchedule),
+                  data: () => privateSchedule,
+                };
+              },
+            };
+          }
           if (sub === 'members') {
             return {
               get: async () => ({
@@ -283,5 +301,51 @@ describe('runCallerReminders', () => {
 
     assert.strictEqual(stats.sent, 1);
     assert.strictEqual(d.sent[0].payload.body, 'Tap for the text to share for today’s call.');
+  });
+
+  it('reads the roster from the member-only private/callSchedule document', async () => {
+    const { db } = makeDb(
+      baseFixture({
+        groups: { g1: { callRemindersEnabled: true } },
+        callSchedules: {
+          g1: { 3: { time: '19:00', callerUid: 'u1' } },
+        },
+      }),
+    );
+    const d = deps();
+
+    const stats = await runCallerReminders({
+      db,
+      now: new Date('2026-03-04T16:10:00Z'),
+      ...d,
+    });
+
+    assert.deepStrictEqual(stats, { groups: 1, sent: 1, skipped: 0 });
+    assert.strictEqual(d.sent.length, 1);
+  });
+
+  it('prefers the private roster over a stale legacy root roster', async () => {
+    const { db } = makeDb(
+      baseFixture({
+        groups: {
+          g1: {
+            callRemindersEnabled: true,
+            callSchedule: { 4: { time: '19:00', callerUid: 'u1' } },
+          },
+        },
+        callSchedules: {
+          g1: { 3: { time: '19:00', callerUid: 'u1' } },
+        },
+      }),
+    );
+    const d = deps();
+
+    const stats = await runCallerReminders({
+      db,
+      now: new Date('2026-03-04T16:10:00Z'),
+      ...d,
+    });
+
+    assert.strictEqual(stats.sent, 1);
   });
 });

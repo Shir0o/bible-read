@@ -26,6 +26,13 @@ class GroupService {
   /// leaves room for a batch to carry an extra write alongside its documents.
   static const int _writeBatchSize = 450;
 
+  /// Member-only subcollection under a Group holding its active invite code
+  /// and weekday caller roster.
+  static const String privateCollection = 'private';
+
+  /// Document id inside [privateCollection] holding the weekday caller roster.
+  static const String callScheduleDocId = 'callSchedule';
+
   /// Firestore instance used for database operations.
   final FirebaseFirestore firestore;
 
@@ -1410,23 +1417,104 @@ class GroupService {
     }
   }
 
+  DocumentReference<Map<String, dynamic>> _callScheduleRef(String groupId) =>
+      firestore
+          .collection(GroupCollections.groups)
+          .doc(groupId)
+          .collection(privateCollection)
+          .doc(callScheduleDocId);
+
   /// Replace the group's weekly caller roster.
   ///
-  /// `callRemindersEnabled` mirrors whether any weekday has a caller so the
-  /// scheduled reminder function can query only Groups that need it.
+  /// The roster lives in the member-only `private/callSchedule` document.
+  /// `callRemindersEnabled` mirrors whether any weekday has a caller on the
+  /// root document so the scheduled reminder function can query only Groups
+  /// that need it, and any legacy root `callSchedule` is removed as part of
+  /// the write.
   Future<void> updateCallSchedule({
     required String groupId,
     required GroupCallSchedule schedule,
   }) async {
     try {
-      await firestore.collection(GroupCollections.groups).doc(groupId).set({
-        'callSchedule': schedule.toMap(),
-        'callRemindersEnabled': schedule.isNotEmpty,
-      }, SetOptions(merge: true));
+      final groupRef =
+          firestore.collection(GroupCollections.groups).doc(groupId);
+      final scheduleRef = _callScheduleRef(groupId);
+      await firestore.runTransaction((tx) async {
+        tx.set(scheduleRef, schedule.toMap());
+        tx.set(
+          groupRef,
+          {
+            'callRemindersEnabled': schedule.isNotEmpty,
+            'callSchedule': FieldValue.delete(),
+          },
+          SetOptions(merge: true),
+        );
+      });
     } catch (e, st) {
       await _safeLog(e, st);
       rethrow;
     }
+  }
+
+  /// Stream of the group's weekly caller roster from its member-only document.
+  ///
+  /// If the private document does not exist yet, lazily migrates a legacy
+  /// root `callSchedule` (removing the root field in the same transaction).
+  Stream<GroupCallSchedule> callSchedule(String groupId) {
+    final ref = _callScheduleRef(groupId);
+    return ref.snapshots().asyncMap((snap) async {
+      try {
+        if (snap.exists) return GroupCallSchedule.fromMap(snap.data());
+        return await _migrateLegacyCallSchedule(groupId);
+      } catch (e, st) {
+        await _safeLog(e, st);
+        rethrow;
+      }
+    });
+  }
+
+  /// One-shot read of the group's weekly caller roster, lazily migrating a
+  /// legacy root `callSchedule` when the private document is absent.
+  Future<GroupCallSchedule> fetchCallSchedule(String groupId) async {
+    try {
+      final snap = await _callScheduleRef(groupId).get();
+      if (snap.exists) return GroupCallSchedule.fromMap(snap.data());
+      return await _migrateLegacyCallSchedule(groupId);
+    } catch (e, st) {
+      await _safeLog(e, st);
+      rethrow;
+    }
+  }
+
+  Future<GroupCallSchedule> _migrateLegacyCallSchedule(String groupId) async {
+    final groupRef = firestore.collection(GroupCollections.groups).doc(groupId);
+    final scheduleRef = _callScheduleRef(groupId);
+    return firestore.runTransaction<GroupCallSchedule>((tx) async {
+      final scheduleSnap = await tx.get(scheduleRef);
+      final groupSnap = await tx.get(groupRef);
+      final data = groupSnap.data();
+      final hasLegacy = data != null && data.containsKey('callSchedule');
+
+      if (scheduleSnap.exists) {
+        if (hasLegacy) {
+          tx.update(groupRef, {'callSchedule': FieldValue.delete()});
+        }
+        return GroupCallSchedule.fromMap(scheduleSnap.data());
+      }
+      if (!groupSnap.exists) return GroupCallSchedule.empty;
+
+      final legacy = data?['callSchedule'];
+      final parsed = GroupCallSchedule.fromMap(legacy);
+      if (hasLegacy && legacy is Map && parsed.isNotEmpty) {
+        tx.set(scheduleRef, Map<String, dynamic>.from(legacy));
+        tx.update(groupRef, {'callSchedule': FieldValue.delete()});
+        return parsed;
+      }
+      if (hasLegacy) {
+        tx.update(groupRef, {'callSchedule': FieldValue.delete()});
+      }
+      return GroupCallSchedule.empty;
+    });
   }
 
   /// Remove a member from the group.
@@ -1565,6 +1653,11 @@ class GroupService {
         }
         if (codeSnap.exists) {
           await codeRef.delete();
+        }
+        final callScheduleRef = _callScheduleRef(groupId);
+        final callScheduleSnap = await callScheduleRef.get();
+        if (callScheduleSnap.exists) {
+          await callScheduleRef.delete();
         }
       } catch (e, st) {
         failures.add('private');

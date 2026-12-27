@@ -37,15 +37,32 @@ class _CallSchedulePageState extends State<CallSchedulePage> {
   final Map<int, TimeOfDay> _times = {};
   final Map<int, String?> _callers = {};
   bool _saving = false;
+  bool _loaded = false;
 
   @override
   void initState() {
     super.initState();
-    for (var weekday = DateTime.monday; weekday <= DateTime.sunday; weekday++) {
-      final slot = widget.group.callSchedule.slotForWeekday(weekday);
-      _times[weekday] = slot?.time ?? _defaultTime;
-      _callers[weekday] = slot?.callerUid;
+    _loadSchedule();
+  }
+
+  Future<void> _loadSchedule() async {
+    GroupCallSchedule schedule = GroupCallSchedule.empty;
+    try {
+      schedule = await widget.groupService.fetchCallSchedule(widget.group.id);
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
     }
+    if (!mounted) return;
+    setState(() {
+      for (var weekday = DateTime.monday;
+          weekday <= DateTime.sunday;
+          weekday++) {
+        final slot = schedule.slotForWeekday(weekday);
+        _times[weekday] = slot?.time ?? _defaultTime;
+        _callers[weekday] = slot?.callerUid;
+      }
+      _loaded = true;
+    });
   }
 
   GroupCallSchedule get _schedule {
@@ -119,9 +136,9 @@ class _CallSchedulePageState extends State<CallSchedulePage> {
                   }
                   final members = membersSnap.data;
                   return SkeletonLoader(
-                    loading: members == null,
+                    loading: members == null || !_loaded,
                     skeleton: _buildSkeleton(context),
-                    child: members == null
+                    child: members == null || !_loaded
                         ? const SizedBox.shrink()
                         : Container(
                             decoration: CommonStyles.backgroundDecoration(
@@ -168,7 +185,7 @@ class _CallSchedulePageState extends State<CallSchedulePage> {
               ),
               child: FilledButton(
                 key: const Key('call-schedule-save'),
-                onPressed: _saving ? null : _save,
+                onPressed: _saving || !_loaded ? null : _save,
                 child: Text(context.l10n.callScheduleSave),
               ),
             ),
