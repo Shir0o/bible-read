@@ -39,6 +39,14 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Firestore:** Recursively deletes `users/{uid}` (including `private/profile`), deletes empty owned Groups or transfers ownership to a remaining member, removes owned `custom_plans`, feedback, `friendCodes`, and collection-group `entries`, `members`, `joinRequests`, and `likes` authored by the user, then invalidates the in-memory notification cache entry for the user.
 * **Returns:** `void`.
 
+## remapGroupProgress
+
+* **Type:** HTTPS callable (App Check enforced), Group owner or admin only.
+* **Input:** `groupId`, `days` (the new schedule as `{ dateId, chapters }`), and `expectedRevision` (the Group's `planConfig.revision`, or `0` when it has none, read together with the old schedule).
+* **Order:** Call it *instead of* rewriting `groups/{groupId}/schedule` first. It writes the new schedule itself, moves every member's ticks to the day that now holds the same chapter, and bumps the revision.
+* **Refusal:** Throws `failed-precondition` and changes nothing when `expectedRevision` is missing or is not the stored revision, or when any tick points at a date or chapter position the stored schedule does not have. Older apps rewrite the schedule before calling and never send `expectedRevision`, so they are always refused and use their client-side fallback.
+* **Testing:** `functions/test/remapGroupProgress.test.js`.
+
 ## sendCallerReminders
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.

@@ -553,7 +553,7 @@ exports.remapGroupProgress = onCall({ region: 'us-central1', enforceAppCheck: tr
     throw new functions.https.HttpsError('unauthenticated', 'Sign in required');
   }
 
-  const { groupId, days } = req.data || {};
+  const { groupId, days, expectedRevision } = req.data || {};
   if (!groupId || typeof groupId !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'groupId required');
   }
@@ -590,6 +590,19 @@ exports.remapGroupProgress = onCall({ region: 'us-central1', enforceAppCheck: tr
   if (!isOwner && !isAdmin) {
     throw new functions.https.HttpsError('permission-denied', 'Owner/admin only');
   }
+
+  // Ticks are positions in the old schedule, so they can only be moved while
+  // that schedule is still stored. Shipped apps rewrite it before calling, and
+  // its contents cannot prove whether that happened. So the caller must name
+  // the plan revision it read the old schedule at; shipped apps never do.
+  const refuseRemap = () => {
+    throw new functions.https.HttpsError(
+      'failed-precondition',
+      'The old schedule is no longer stored, so progress cannot be moved.',
+    );
+  };
+  const storedRevision = (groupSnap.data().planConfig?.revision | 0) || 0;
+  if (expectedRevision !== storedRevision) refuseRemap();
 
   // Cap the synchronous path so a giant plan does not time out halfway. The
   // client falls back to per-member self-repair (Phase 5a) when this throws.
@@ -639,6 +652,16 @@ exports.remapGroupProgress = onCall({ region: 'us-central1', enforceAppCheck: tr
       }
     }
     progressDays.push({ dateId, entries });
+  }
+
+  // A tick the stored schedule cannot name (left by an earlier reschedule, or on
+  // a day without chapters) cannot be moved, and step 4 would delete it.
+  const storedChapters = new Map(oldDays.map((d) => [d.dateId, d.chapters]));
+  for (const { dateId, entries } of progressDays) {
+    const chapters = storedChapters.get(dateId);
+    for (const { indices } of entries) {
+      if (!chapters?.length || !indices.every((i) => i < chapters.length)) refuseRemap();
+    }
   }
 
   const remap = remapProgress({
