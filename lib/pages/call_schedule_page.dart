@@ -10,6 +10,8 @@ import '../services/group_service.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_styles.dart';
+import '../widgets/skeleton.dart';
+import '../widgets/skeleton_loader.dart';
 import '../widgets/sub_header.dart';
 
 /// Owner-only roster editor: a call time and caller for each weekday.
@@ -116,32 +118,37 @@ class _CallSchedulePageState extends State<CallSchedulePage> {
                     );
                   }
                   final members = membersSnap.data;
-                  if (members == null) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  return Container(
-                    decoration: CommonStyles.backgroundDecoration(colorScheme),
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.gap16,
-                        AppSpacing.gap8,
-                        AppSpacing.gap16,
-                        AppSpacing.gap24,
-                      ),
-                      children: [
-                        Text(
-                          context.l10n.callScheduleIntro,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                  return SkeletonLoader(
+                    loading: members == null,
+                    skeleton: _buildSkeleton(context),
+                    child: members == null
+                        ? const SizedBox.shrink()
+                        : Container(
+                            decoration: CommonStyles.backgroundDecoration(
+                              colorScheme,
+                            ),
+                            child: ListView(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.gap16,
+                                AppSpacing.gap8,
+                                AppSpacing.gap16,
+                                AppSpacing.gap24,
+                              ),
+                              children: [
+                                Text(
+                                  context.l10n.callScheduleIntro,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.gap16),
+                                for (var weekday = DateTime.monday;
+                                    weekday <= DateTime.sunday;
+                                    weekday++)
+                                  _weekdayRow(context, weekday, members),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.gap16),
-                        for (var weekday = DateTime.monday;
-                            weekday <= DateTime.sunday;
-                            weekday++)
-                          _weekdayRow(context, weekday, members),
-                      ],
-                    ),
                   );
                 },
               ),
@@ -167,6 +174,29 @@ class _CallSchedulePageState extends State<CallSchedulePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSkeleton(BuildContext context) {
+    return Container(
+      decoration:
+          CommonStyles.backgroundDecoration(Theme.of(context).colorScheme),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.gap16,
+        AppSpacing.gap8,
+        AppSpacing.gap16,
+        AppSpacing.gap24,
+      ),
+      child: ListView(
+        children: [
+          const Skeleton(height: 48, radius: AppSpacing.rInset),
+          const SizedBox(height: AppSpacing.gap16),
+          for (var i = 0; i < 5; i++) ...[
+            const Skeleton(height: 116, radius: AppSpacing.rInset),
+            const SizedBox(height: AppSpacing.gap12),
+          ],
+        ],
       ),
     );
   }
