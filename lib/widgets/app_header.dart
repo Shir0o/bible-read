@@ -6,6 +6,7 @@ import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import 'common_styles.dart';
 import 'navigation_menu_scope.dart';
 
@@ -188,6 +189,8 @@ class AppHeader extends StatelessWidget {
   }
 
   Widget _buildRightChrome(BuildContext context, {required User? user}) {
+    // The laptop top bar already holds the check-in and account buttons.
+    final inTopBar = Breakpoints.isLaptop(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -201,12 +204,14 @@ class AppHeader extends StatelessWidget {
             ),
           ),
         ],
-        if (status != null) ...[
+        if (!inTopBar) ...[
+          if (status != null) ...[
+            const SizedBox(width: AppSpacing.gap12),
+            status!,
+          ],
           const SizedBox(width: AppSpacing.gap12),
-          status!,
+          _Avatar(user: user, vibrationService: vibrationService),
         ],
-        const SizedBox(width: AppSpacing.gap12),
-        _Avatar(user: user, vibrationService: vibrationService),
       ],
     );
   }

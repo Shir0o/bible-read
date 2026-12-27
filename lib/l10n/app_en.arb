@@ -3053,6 +3053,14 @@
   "@signupSignInWithGoogle": {
     "description": "Screen reader label of the Google button."
   },
+  "shellNavigation": "Main",
+  "@shellNavigation": {
+    "description": "Screen reader name of the main navigation in the web and tablet layouts."
+  },
+  "shellAccount": "Your account and settings",
+  "@shellAccount": {
+    "description": "Screen reader label and tooltip of the account button in the top bar."
+  },
   "mainNavToday": "Today",
   "@mainNavToday": {
     "description": "Bottom navigation tab: Today."

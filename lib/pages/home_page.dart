@@ -145,10 +145,10 @@ class HomePage extends StatefulWidget {
   final ConnectivityService? connectivityService;
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<HomePage> createState() => HomePageState();
 }
 
-class _HomePageState extends State<HomePage>
+class HomePageState extends State<HomePage>
     with
         AutomaticKeepAliveClientMixin,
         SingleTickerProviderStateMixin,
@@ -300,7 +300,7 @@ class _HomePageState extends State<HomePage>
           if (!_readToday && shouldAutoOpenCheckIn) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!_disposed && mounted) {
-                _openCheckInPage();
+                openCheckInPage();
               }
             });
           }
@@ -884,7 +884,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Future<void> _openCheckInPage() async {
+  /// Opens the full-screen check-in for today.
+  Future<void> openCheckInPage() async {
     // Never stack a second check-in. A day rollover can request one while the
     // previous day's check-in is still on the stack; pushing again would leave
     // two "I READ" screens behind each other.
@@ -897,7 +898,7 @@ class _HomePageState extends State<HomePage>
         .contains('test');
 
     try {
-      await Navigator.of(context).push(
+      await Navigator.of(context, rootNavigator: true).push(
         PageRouteBuilder<void>(
           transitionDuration:
               isTestEnv ? Duration.zero : const Duration(milliseconds: 300),
@@ -1057,7 +1058,7 @@ class _HomePageState extends State<HomePage>
             status: SunMark(
               size: 34,
               done: _readToday,
-              onTap: _openCheckInPage,
+              onTap: openCheckInPage,
             ),
             syncIndicator: AmbientSyncIndicator(
               connectivityService: widget.connectivityService,

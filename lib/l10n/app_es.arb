@@ -610,6 +610,8 @@
   "signupCreateAccount": "Crear cuenta",
   "signupOrContinueWith": "O continúa con",
   "signupSignInWithGoogle": "Iniciar sesión con Google",
+  "shellNavigation": "Principal",
+  "shellAccount": "Tu cuenta y ajustes",
   "mainNavToday": "Hoy",
   "mainNavCircle": "Círculo",
   "mainNavPath": "Camino",

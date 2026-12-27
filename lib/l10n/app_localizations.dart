@@ -3755,6 +3755,18 @@ abstract class AppLocalizations {
   /// **'Sign in with Google'**
   String get signupSignInWithGoogle;
 
+  /// Screen reader name of the main navigation in the web and tablet layouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get shellNavigation;
+
+  /// Screen reader label and tooltip of the account button in the top bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and settings'**
+  String get shellAccount;
+
   /// Bottom navigation tab: Today.
   ///
   /// In en, this message translates to:

@@ -2415,6 +2415,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signupSignInWithGoogle => 'Sign in with Google';
 
   @override
+  String get shellNavigation => 'Main';
+
+  @override
+  String get shellAccount => 'Your account and settings';
+
+  @override
   String get mainNavToday => 'Today';
 
   @override
