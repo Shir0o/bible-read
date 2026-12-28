@@ -268,23 +268,33 @@ class NotificationNavigator {
 NotificationNavigator notificationNavigator = NotificationNavigator();
 
 /// Routes an incoming invite link to [JoinByCodePage]. A link that arrives
-/// while signed out, or before the navigator is ready, is held until sign-in
-/// so the invite is not lost.
+/// while signed out, or before the navigator is ready, is held so the invite is
+/// not lost; the signed-in [MainPage] asks for it once it is the page on show,
+/// after the sign-in pages have finished navigating.
 class IncomingLinkHandler {
-  final FirebaseAuth auth;
+  final FirebaseAuth? _auth;
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget Function(String code) pageBuilder;
 
   /// The held code; the website shows it to a signed-out visitor.
   final ValueNotifier<String?> heldCode = ValueNotifier<String?>(null);
 
+  bool _pageOpen = false;
+
+  /// Whether an invite is open or waiting to be, so that nothing else should
+  /// open by itself over it.
+  bool get hasInvite => _pageOpen || heldCode.value != null;
+
   IncomingLinkHandler({
     FirebaseAuth? auth,
     GlobalKey<NavigatorState>? navigatorKey,
     Widget Function(String code)? pageBuilder,
-  })  : auth = auth ?? FirebaseAuth.instance,
+  })  : _auth = auth,
         navigatorKey = navigatorKey ?? _rootNavigatorKey,
         pageBuilder = pageBuilder ?? _defaultInvitePage;
+
+  /// Looked up when needed, so a page can ask about invites without Firebase.
+  FirebaseAuth get auth => _auth ?? FirebaseAuth.instance;
 
   static Widget _defaultInvitePage(String code) {
     return JoinByCodePage(initialCode: code);
@@ -302,7 +312,7 @@ class IncomingLinkHandler {
     _show(code);
   }
 
-  /// Shows a held invite once a reader has signed in.
+  /// Shows a held invite once a reader has signed in and reached [MainPage].
   void onSignedIn() {
     final code = heldCode.value;
     if (code == null) return;
@@ -316,10 +326,11 @@ class IncomingLinkHandler {
       heldCode.value = code;
       return;
     }
+    _pageOpen = true;
     unawaited(
-      navigator.push(
-        MaterialPageRoute<void>(builder: (_) => pageBuilder(code)),
-      ),
+      navigator
+          .push(MaterialPageRoute<void>(builder: (_) => pageBuilder(code)))
+          .whenComplete(() => _pageOpen = false),
     );
   }
 }
@@ -331,11 +342,6 @@ Future<void> _setupIncomingLinks() async {
   // On the web the link is known at once, before there is a navigator to open
   // it with.
   if (kIsWeb) await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
-
-  // Drain a held invite when the reader signs in (story 4).
-  FirebaseAuth.instance.authStateChanges().listen((user) {
-    if (user != null) incomingLinkHandler.onSignedIn();
-  });
 
   // The stream replays links received before the first listen, including a
   // cold-start link, so one subscription covers every case.
