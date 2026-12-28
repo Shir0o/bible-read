@@ -2831,6 +2831,24 @@ abstract class AppLocalizations {
   /// **'Remove'**
   String get groupMembersRemoveConfirm;
 
+  /// Checkbox in the remove member dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the join code too'**
+  String get groupMembersRemoveChangeCode;
+
+  /// Checkbox detail in the remove member dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes and links you’ve already shared will stop working.'**
+  String get groupMembersRemoveChangeCodeDetail;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Member removed, but the join code couldn’t be changed. Try again from Invite people.'**
+  String get groupMembersRemoveCodeFailed;
+
   /// Snackbar.
   ///
   /// In en, this message translates to:

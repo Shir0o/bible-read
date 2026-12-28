@@ -939,20 +939,73 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
 
   Future<void> _confirmRemove(GroupMemberRole member) async {
     final l10n = context.l10n;
+    // Anyone can join a public group from the list, so a new code would not
+    // keep the removed member out.
+    final offerNewCode = !await _isPublicNow();
+    if (!mounted) return;
+    var changeCode = offerNewCode;
     final ok = await _confirm(
       title: l10n.groupMembersRemoveTitle,
       body: l10n
           .groupMembersRemoveBody(member.name ?? l10n.groupMembersThisMember),
       confirmLabel: l10n.groupMembersRemoveConfirm,
       danger: true,
+      option: !offerNewCode
+          ? null
+          : StatefulBuilder(
+              builder: (_, setDialogState) => CheckboxListTile(
+                key: const Key('group_members_change_code'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: changeCode,
+                onChanged: (value) =>
+                    setDialogState(() => changeCode = value ?? false),
+                title: Text(l10n.groupMembersRemoveChangeCode),
+                subtitle: Text(l10n.groupMembersRemoveChangeCodeDetail),
+              ),
+            ),
     );
     if (ok != true) return;
-    await _run(
-      () => widget.groupService.kickMember(
+    await _run(() async {
+      await widget.groupService.kickMember(
         groupId: widget.group.id,
         uid: member.uid,
-      ),
-    );
+      );
+      // Only once they are out: a member could still read the new code.
+      if (changeCode) await _changeCode();
+    });
+  }
+
+  /// Whether the group is public now; its settings, opened from this page, may
+  /// have changed that since [GroupMembersPage.group] was loaded.
+  Future<bool> _isPublicNow() async {
+    try {
+      final snap = await widget.groupService.firestore
+          .collection(GroupCollections.groups)
+          .doc(widget.group.id)
+          .get();
+      return snap.data()?['isPublic'] as bool? ?? widget.group.isPublic;
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+      return widget.group.isPublic;
+    }
+  }
+
+  /// Replaces the join code after a removal. The member is already out, so a
+  /// failure is reported as the code's alone.
+  Future<void> _changeCode() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    String message;
+    try {
+      await widget.groupService.joinCodeService.regenerate(widget.group.id);
+      message = l10n.shareCodeRegenerated;
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+      message = l10n.groupMembersRemoveCodeFailed;
+    }
+    if (!mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<bool?> _confirm({
@@ -960,13 +1013,26 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
     required String body,
     required String confirmLabel,
     bool danger = false,
+    Widget? option,
   }) {
     return showDialog<bool>(
       context: context,
       barrierColor: AppColors.of(context).scrim,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
-        content: Text(body),
+        content: option == null
+            ? Text(body)
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(body),
+                    const SizedBox(height: AppSpacing.gap8),
+                    option,
+                  ],
+                ),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),

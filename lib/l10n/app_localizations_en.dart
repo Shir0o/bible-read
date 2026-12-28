@@ -1903,6 +1903,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupMembersRemoveConfirm => 'Remove';
 
   @override
+  String get groupMembersRemoveChangeCode => 'Change the join code too';
+
+  @override
+  String get groupMembersRemoveChangeCodeDetail =>
+      'Codes and links you’ve already shared will stop working.';
+
+  @override
+  String get groupMembersRemoveCodeFailed =>
+      'Member removed, but the join code couldn’t be changed. Try again from Invite people.';
+
+  @override
   String get groupMembersGenericError =>
       'Something went wrong. Please try again.';
 

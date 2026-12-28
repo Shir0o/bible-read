@@ -1941,6 +1941,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get groupMembersRemoveConfirm => 'Quitar';
 
   @override
+  String get groupMembersRemoveChangeCode => 'Cambiar también el código';
+
+  @override
+  String get groupMembersRemoveChangeCodeDetail =>
+      'Los códigos y enlaces que ya compartiste dejarán de funcionar.';
+
+  @override
+  String get groupMembersRemoveCodeFailed =>
+      'Se quitó al miembro, pero no se pudo cambiar el código. Inténtalo de nuevo desde «Invitar personas».';
+
+  @override
   String get groupMembersGenericError => 'Algo salió mal. Inténtalo de nuevo.';
 
   @override
