@@ -2888,9 +2888,9 @@
   "@welcomeCreateAccount": {
     "description": "Welcome page link to sign up."
   },
-  "authSelectionCancelled": "Sign in cancelled",
+  "authSelectionCancelled": "Sign-in didn't finish. Please try again.",
   "@authSelectionCancelled": {
-    "description": "Snackbar when Google sign-in is cancelled."
+    "description": "Snackbar when Google sign-in is cancelled or stops before finishing."
   },
   "accountSomethingWentWrong": "Something went wrong",
   "@accountSomethingWentWrong": {

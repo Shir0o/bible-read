@@ -325,6 +325,9 @@ class SettingsPageState extends State<SettingsPage> {
     } catch (error, st) {
       if (error is GoogleSignInException &&
           error.code == GoogleSignInExceptionCode.canceled) {
+        // Android reports some setup errors, such as a missing signing
+        // fingerprint, as a cancel, so record these too.
+        ErrorLogger.log(error, st);
         if (mounted) {
           ScaffoldMessenger.of(
             context,

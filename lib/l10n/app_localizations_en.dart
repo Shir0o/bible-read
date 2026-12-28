@@ -2294,7 +2294,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeCreateAccount => 'Create an account';
 
   @override
-  String get authSelectionCancelled => 'Sign in cancelled';
+  String get authSelectionCancelled =>
+      'Sign-in didn\'t finish. Please try again.';
 
   @override
   String get accountSomethingWentWrong => 'Something went wrong';

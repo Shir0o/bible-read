@@ -572,7 +572,7 @@
   "welcomeStartReading": "Empezar a leer",
   "welcomeHaveAccount": "Ya tengo una cuenta",
   "welcomeCreateAccount": "Crear una cuenta",
-  "authSelectionCancelled": "Inicio de sesión cancelado",
+  "authSelectionCancelled": "No se completó el inicio de sesión. Inténtalo de nuevo.",
   "accountSomethingWentWrong": "Algo salió mal",
   "authSelectionTitle": "Únete al círculo",
   "authSelectionBody": "Crea una cuenta para seguir tu progreso y conectar con tu grupo de lectura.",
