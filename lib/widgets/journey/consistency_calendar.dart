@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../l10n/l10n.dart';
 import '../skeleton.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../../widgets/skeletons/consistency_calendar_skeleton.dart';
 import '../skeleton_loader.dart';
 import '../../services/reading_status_service.dart';
@@ -134,6 +135,8 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
         : const EdgeInsets.symmetric(horizontal: AppSpacing.hPadding);
     final isCurrentMonth =
         now.year == _currentMonth.year && now.month == _currentMonth.month;
+    // The website's Path shows this month alone: no arrows and no legend.
+    final compact = Breakpoints.web && widget.embedded;
 
     return Padding(
       padding: outerPadding,
@@ -165,63 +168,68 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
               child: Column(
                 children: [
                   // Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          DateFormat.yMMMM(_locale).format(_currentMonth),
-                          style: Theme.of(context).textTheme.titleMedium,
-                          overflow: TextOverflow.ellipsis,
+                  if (!compact) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            DateFormat.yMMMM(_locale).format(_currentMonth),
+                            style: Theme.of(context).textTheme.titleMedium,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.chevron_left),
-                            tooltip:
-                                context.l10n.consistencyCalendarPreviousMonth,
-                            onPressed: () => _changeMonth(-1),
-                          ),
-                          const SizedBox(width: AppSpacing.gap8),
-                          IconButton(
-                            icon: const Icon(Icons.chevron_right),
-                            tooltip: context.l10n.consistencyCalendarNextMonth,
-                            onPressed:
-                                isCurrentMonth ? null : () => _changeMonth(1),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.gap16),
+                        Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.chevron_left),
+                              tooltip:
+                                  context.l10n.consistencyCalendarPreviousMonth,
+                              onPressed: () => _changeMonth(-1),
+                            ),
+                            const SizedBox(width: AppSpacing.gap8),
+                            IconButton(
+                              icon: const Icon(Icons.chevron_right),
+                              tooltip:
+                                  context.l10n.consistencyCalendarNextMonth,
+                              onPressed:
+                                  isCurrentMonth ? null : () => _changeMonth(1),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.gap16),
+                  ],
 
                   _buildCalendarGrid(colorScheme),
 
-                  const SizedBox(height: AppSpacing.gap16),
+                  if (!compact) ...[
+                    const SizedBox(height: AppSpacing.gap16),
 
-                  // Legend
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      _buildLegendItem(
-                        colorScheme,
-                        label: context.l10n.consistencyCalendarMissed,
-                        color: Colors.transparent,
-                        // outlineVariant at half strength vanished on the
-                        // dark card; match the legend label's tone instead.
-                        borderColor: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.6,
+                    // Legend
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        _buildLegendItem(
+                          colorScheme,
+                          label: context.l10n.consistencyCalendarMissed,
+                          color: Colors.transparent,
+                          // outlineVariant at half strength vanished on the
+                          // dark card; match the legend label's tone instead.
+                          borderColor: colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.gap16),
-                      _buildLegendItem(
-                        colorScheme,
-                        label: context.l10n.consistencyCalendarRead,
-                        color: colorScheme.primary,
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: AppSpacing.gap16),
+                        _buildLegendItem(
+                          colorScheme,
+                          label: context.l10n.consistencyCalendarRead,
+                          color: colorScheme.primary,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -330,9 +338,17 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
     ).day;
 
     final cells = <Widget>[];
+    // The website leaves the days of the months around this one blank, and
+    // sets the days, which are not buttons, closer together.
+    final web = Breakpoints.web;
+    final dot = web ? 34.0 : 32.0;
 
     // Previous month days
     for (int i = 0; i < weekdayOffset; i++) {
+      if (web) {
+        cells.add(const SizedBox.shrink());
+        continue;
+      }
       final dayNum = prevMonthDays - weekdayOffset + i + 1;
       cells.add(
         SizedBox(
@@ -361,17 +377,21 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
           label: _dayLabel(date, isRead: isRead, isToday: isToday),
           excludeSemantics: true,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            constraints:
+                web ? null : const BoxConstraints(minHeight: 48, minWidth: 48),
             alignment: Alignment.center,
             child: Container(
-              width: 32,
-              height: 32,
+              width: dot,
+              height: dot,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isRead ? colorScheme.primary : Colors.transparent,
                 border: isToday && !isRead
                     ? Border.all(
-                        color: colorScheme.primary.withValues(alpha: 0.5),
+                        color: web
+                            ? colorScheme.primary
+                            : colorScheme.primary.withValues(alpha: 0.5),
+                        width: web ? 2 : 1,
                       )
                     : null,
               ),
@@ -400,6 +420,10 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
     final remainingCells = 7 - (cells.length % 7);
     if (remainingCells < 7) {
       for (int i = 1; i <= remainingCells; i++) {
+        if (web) {
+          cells.add(const SizedBox.shrink());
+          continue;
+        }
         cells.add(
           SizedBox(
             width: 32,
@@ -460,7 +484,9 @@ class _ConsistencyCalendarState extends State<ConsistencyCalendar> {
           children: rowCells.map((cell) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.gap4),
+                padding: EdgeInsets.symmetric(
+                  vertical: web ? AppSpacing.gap2 : AppSpacing.gap4,
+                ),
                 child: cell,
               ),
             );

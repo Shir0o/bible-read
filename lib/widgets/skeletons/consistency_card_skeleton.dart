@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../skeleton.dart';
 
 /// Placeholder for the Path tab's Consistency card: the two header figures
@@ -12,7 +13,7 @@ class ConsistencyCardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: AppSpacing.horizontal,
+      padding: Breakpoints.web ? EdgeInsets.zero : AppSpacing.horizontal,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
         decoration: BoxDecoration(

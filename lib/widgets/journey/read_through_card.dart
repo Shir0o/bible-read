@@ -10,8 +10,10 @@ import '../../services/coverage_ledger_service.dart';
 import '../../services/lap_progress_service.dart';
 import '../../services/read_through_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../skeleton_loader.dart';
 import '../skeletons/read_through_card_skeleton.dart';
+import '../web_page_parts.dart';
 
 /// How many times through, on the Journey tab.
 class ReadThroughCard extends StatelessWidget {
@@ -21,6 +23,13 @@ class ReadThroughCard extends StatelessWidget {
   final CoverageLedgerService? coverageService;
   final LapProgressService? lapService;
 
+  /// On the web, whether the card ends with the way into the Library. The app
+  /// always shows it.
+  final bool showLibraryRow;
+
+  /// On the web, leaves the counts out while there is nothing to count.
+  final bool compactWhenEmpty;
+
   const ReadThroughCard({
     super.key,
     required this.firestore,
@@ -28,6 +37,8 @@ class ReadThroughCard extends StatelessWidget {
     this.service,
     this.coverageService,
     this.lapService,
+    this.showLibraryRow = true,
+    this.compactWhenEmpty = false,
   });
 
   @override
@@ -53,22 +64,29 @@ class ReadThroughCard extends StatelessWidget {
             final loading =
                 countsSnapshot.connectionState == ConnectionState.waiting ||
                     lapSnapshot.connectionState == ConnectionState.waiting;
-            return SkeletonLoader(
-              loading: loading,
-              minTime: const Duration(milliseconds: 1000),
-              skeleton: const ReadThroughCardSkeleton(),
-              child: _Card(
-                counts: counts,
-                lap: lapSnapshot.data ?? LapCoverage.empty,
-                onOpenLibrary: () => Navigator.of(context).push(
+            void openLibrary() => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => BibleProgressPage(
                       firestore: firestore,
                       auth: auth,
                     ),
                   ),
-                ),
-              ),
+                );
+            final empty = counts.wholeBible == 0 &&
+                counts.newTestament == 0 &&
+                counts.oldTestament == 0;
+            return SkeletonLoader(
+              loading: loading,
+              minTime: const Duration(milliseconds: 1000),
+              skeleton: const ReadThroughCardSkeleton(),
+              child: compactWhenEmpty && empty
+                  ? _EmptyCard(onOpenLibrary: openLibrary)
+                  : _Card(
+                      counts: counts,
+                      lap: lapSnapshot.data ?? LapCoverage.empty,
+                      showLibraryRow: showLibraryRow,
+                      onOpenLibrary: openLibrary,
+                    ),
             );
           },
         );
@@ -77,17 +95,54 @@ class ReadThroughCard extends StatelessWidget {
   }
 }
 
+/// The website's card before the first testament is finished.
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({required this.onOpenLibrary});
+
+  final VoidCallback onOpenLibrary;
+
+  @override
+  Widget build(BuildContext context) => WebCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.l10n.readThroughCardEmpty,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: AppSpacing.gap8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onOpenLibrary,
+                style: const ButtonStyle(
+                  padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                  minimumSize: WidgetStatePropertyAll(Size(44, 44)),
+                ),
+                child: Text(
+                  context.l10n.webOpenLibrary,
+                  style: const TextStyle(decoration: TextDecoration.underline),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
 double _lapFraction(LapCoverage lap, ReadThroughScope scope) =>
     lap.booksComplete(scope) / LapCoverage.booksOf(scope).length;
 
 class _Card extends StatelessWidget {
   final ReadThroughCounts counts;
   final LapCoverage lap;
+  final bool showLibraryRow;
   final VoidCallback onOpenLibrary;
 
   const _Card({
     required this.counts,
     required this.lap,
+    required this.showLibraryRow,
     required this.onOpenLibrary,
   });
 
@@ -96,11 +151,15 @@ class _Card extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final appColors = AppColors.of(context);
+    final web = Breakpoints.web;
 
     return Padding(
-      padding: AppSpacing.horizontal,
+      // On the web the page already sets the side padding.
+      padding: web ? EdgeInsets.zero : AppSpacing.horizontal,
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        padding: EdgeInsets.all(
+          web ? AppSpacing.gap20 : AppSpacing.cardPadding,
+        ),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(AppSpacing.rCard),
@@ -153,9 +212,20 @@ class _Card extends StatelessWidget {
                 style: textTheme.bodySmall,
               ),
             ],
-            const SizedBox(height: AppSpacing.gap12),
-            Divider(height: 1, color: appColors.border),
-            _LibraryRow(onTap: onOpenLibrary),
+            if (showLibraryRow) ...[
+              const SizedBox(height: AppSpacing.gap12),
+              Divider(height: 1, color: appColors.border),
+              if (web)
+                WebLinkRow(
+                  title: context.l10n.readThroughCardLibrary,
+                  onTap: onOpenLibrary,
+                  divider: false,
+                  minHeight: 52,
+                  padding: EdgeInsets.zero,
+                )
+              else
+                _LibraryRow(onTap: onOpenLibrary),
+            ],
           ],
         ),
       ),
