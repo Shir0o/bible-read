@@ -353,6 +353,8 @@ class MainPageState extends State<MainPage> {
               canPop: false,
               onPopInvokedWithResult: (didPop, result) {
                 if (didPop) return;
+                // A sign-in message belongs to this screen only.
+                ScaffoldMessenger.of(context).clearSnackBars();
                 setState(() {
                   _showAuthSelection = false;
                 });

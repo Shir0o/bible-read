@@ -325,7 +325,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthBackground(
+    final page = AuthBackground(
       dimHero: true,
       builder: (context) {
         final colorScheme = Theme.of(context).colorScheme;
@@ -707,6 +707,14 @@ class _LoginPageState extends State<LoginPage> {
           },
         );
       },
+    );
+
+    return PopScope(
+      // A sign-in message belongs to this page; don't carry it back.
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) ScaffoldMessenger.of(context).clearSnackBars();
+      },
+      child: page,
     );
   }
 

@@ -2340,7 +2340,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get welcomeDescription =>
-      'Vive la Biblia en comunidad. Crea calendarios compartidos, comenta lo que aprendes y anímense unos a otros cada día.';
+      'Sigue un plan bíblico con amigos y anímense unos a otros cada día.';
 
   @override
   String get welcomeStartReading => 'Empezar a leer';
@@ -2929,6 +2929,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get noticeAtCollectionBody =>
       'Recopilamos tu actividad de lectura y datos de diagnóstico para que la app funcione. Si inicias sesión con Google, Apple o correo electrónico, también recibimos tu nombre, tu correo y tu foto de perfil. No vendemos tu información personal. ';
+
+  @override
+  String get noticeAtCollectionBriefBody =>
+      'Recopilamos tu actividad de lectura y datos de diagnóstico para que la app funcione, además de tu nombre, correo y foto si inicias sesión. No vendemos tu información personal. ';
 
   @override
   String get createPlanDescriptionSequential =>
