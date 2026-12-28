@@ -14,8 +14,12 @@ class NoticeAtCollection extends StatefulWidget {
   const NoticeAtCollection({
     super.key,
     this.showTerms = true,
+    this.brief = false,
     this.textAlign = TextAlign.center,
   });
+
+  /// True where the notice has to fit on one screen with the sign-in buttons.
+  final bool brief;
 
   final TextAlign textAlign;
 
@@ -72,7 +76,11 @@ class _NoticeAtCollectionState extends State<NoticeAtCollection> {
             text: context.l10n.noticeAtCollectionTitle,
             style: baseStyle?.copyWith(fontWeight: FontWeight.w600),
           ),
-          TextSpan(text: context.l10n.noticeAtCollectionBody),
+          TextSpan(
+            text: widget.brief
+                ? context.l10n.noticeAtCollectionBriefBody
+                : context.l10n.noticeAtCollectionBody,
+          ),
           legalLinkSpan(
             text: context.l10n.signupPrivacyPolicy,
             style: linkStyle,
