@@ -20,6 +20,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../theme/breakpoints.dart';
+import '../widgets/auth/web_auth.dart';
 import '../widgets/legal_consent_line.dart';
 
 class LoginPage extends StatefulWidget {
@@ -331,8 +333,164 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  Widget _emailInput(BuildContext context) => _buildStyledInput(
+        context: context,
+        controller: _emailController,
+        label: context.l10n.accountEmailLabel,
+        key: const Key('loginEmailField'),
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        textInputAction: TextInputAction.next,
+        autofocus: true,
+        validator: (val) {
+          if (val == null || val.trim().isEmpty) {
+            return context.l10n.loginFillAllFields;
+          }
+          if (!_isValidEmail(val.trim())) {
+            return context.l10n.accountInvalidEmail;
+          }
+          return null;
+        },
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _emailController,
+          builder: (context, value, child) {
+            return value.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    tooltip: context.l10n.loginClear,
+                    onPressed: () {
+                      _emailController.clear();
+                    },
+                  )
+                : const SizedBox.shrink();
+          },
+        ),
+      );
+
+  Widget _passwordInput(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    void toggle() => setState(() => _isPasswordVisible = !_isPasswordVisible);
+
+    return _buildStyledInput(
+      context: context,
+      controller: _passwordController,
+      label: context.l10n.accountPasswordLabel,
+      key: const Key('loginPasswordField'),
+      obscureText: !_isPasswordVisible,
+      autofillHints: [AutofillHints.password],
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _submit(),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return context.l10n.loginFillAllFields;
+        }
+        return null;
+      },
+      suffixIcon: Breakpoints.web
+          ? WebShowPassword(visible: _isPasswordVisible, onPressed: toggle)
+          : IconButton(
+              tooltip: _isPasswordVisible
+                  ? context.l10n.accountHidePassword
+                  : context.l10n.accountShowPassword,
+              icon: Icon(
+                _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
+                color: colorScheme.onSurfaceVariant,
+                size: 20, // text-xl
+              ),
+              onPressed: toggle,
+            ),
+    );
+  }
+
+  Widget _buildWeb(BuildContext context) {
+    final theme = Theme.of(context);
+    return WebAuthLayout(
+      title: context.l10n.loginWelcomeBack,
+      subtitle: context.l10n.loginSubtitle,
+      children: [
+        WebProviderButton(
+          icon: const FaIcon(FontAwesomeIcons.google, size: 20),
+          label: context.l10n.accountContinueWithGoogle,
+          busy: _isGoogleSigningIn,
+          onPressed: _handleGoogleSignIn,
+        ),
+        if (widget.appleSignInService.isSupported) ...[
+          const SizedBox(height: AppSpacing.gap12),
+          AppleSignInButton(
+            service: widget.appleSignInService,
+            onPressed: _handleAppleSignIn,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.gap12),
+        // Right by the buttons above, so it is on screen with all of them.
+        const LegalConsentLine(textAlign: TextAlign.start),
+        const WebOrDivider(),
+        Form(
+          key: _formKey,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _emailInput(context),
+                const SizedBox(height: AppSpacing.gap20),
+                _passwordInput(context),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.gap4),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const Key('forgotPasswordSemantics'),
+            style: webLinkStyle(context),
+            onPressed: _handleForgotPassword,
+            child: Text(context.l10n.loginForgotPassword),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.gap12),
+        WebSubmitButton(
+          label: context.l10n.authSelectionLogIn,
+          busy: _loading,
+          onPressed: _submit,
+        ),
+        const SizedBox(height: AppSpacing.gap16),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.gap8,
+          children: [
+            Text(context.l10n.loginNoAccount,
+                style: theme.textTheme.bodyMedium),
+            TextButton(
+              key: const Key('signUpSemantics'),
+              style: webLinkStyle(context),
+              onPressed: _openSignUp,
+              child: Text(context.l10n.loginSignUp),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _openSignUp() {
+    Navigator.of(context).push(
+      animatedPageRoute(
+        SignupPage(
+          auth: widget.auth,
+          firestore: widget.firestore,
+          vibrationService: widget.vibrationService,
+          googleSignInProvider: widget.googleSignInProvider,
+          appleSignInService: widget.appleSignInService,
+          mainPageBuilder: widget.mainPageBuilder,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     return AuthBackground(
       dimHero: true,
       builder: (context) {
@@ -410,75 +568,10 @@ class _LoginPageState extends State<LoginPage> {
                           child: Column(
                             children: [
                               // Email
-                              _buildStyledInput(
-                                context: context,
-                                controller: _emailController,
-                                label: context.l10n.accountEmailLabel,
-                                key: const Key('loginEmailField'),
-                                keyboardType: TextInputType.emailAddress,
-                                autofillHints: const [AutofillHints.email],
-                                textInputAction: TextInputAction.next,
-                                autofocus: true,
-                                validator: (val) {
-                                  if (val == null || val.trim().isEmpty) {
-                                    return context.l10n.loginFillAllFields;
-                                  }
-                                  if (!_isValidEmail(val.trim())) {
-                                    return context.l10n.accountInvalidEmail;
-                                  }
-                                  return null;
-                                },
-                                suffixIcon:
-                                    ValueListenableBuilder<TextEditingValue>(
-                                  valueListenable: _emailController,
-                                  builder: (context, value, child) {
-                                    return value.text.isNotEmpty
-                                        ? IconButton(
-                                            icon: const Icon(Icons.clear),
-                                            tooltip: context.l10n.loginClear,
-                                            onPressed: () {
-                                              _emailController.clear();
-                                            },
-                                          )
-                                        : const SizedBox.shrink();
-                                  },
-                                ),
-                              ),
+                              _emailInput(context),
                               const SizedBox(height: AppSpacing.gap16), // gap-4
                               // Password
-                              _buildStyledInput(
-                                context: context,
-                                controller: _passwordController,
-                                label: context.l10n.accountPasswordLabel,
-                                key: const Key('loginPasswordField'),
-                                obscureText: !_isPasswordVisible,
-                                autofillHints: [AutofillHints.password],
-                                textInputAction: TextInputAction.done,
-                                onSubmitted: (_) => _submit(),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return context.l10n.loginFillAllFields;
-                                  }
-                                  return null;
-                                },
-                                suffixIcon: IconButton(
-                                  tooltip: _isPasswordVisible
-                                      ? context.l10n.accountHidePassword
-                                      : context.l10n.accountShowPassword,
-                                  icon: Icon(
-                                    _isPasswordVisible
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                    color: colorScheme.onSurfaceVariant,
-                                    size: 20, // text-xl
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _isPasswordVisible = !_isPasswordVisible;
-                                    });
-                                  },
-                                ),
-                              ),
+                              _passwordInput(context),
                             ],
                           ),
                         ),
@@ -673,20 +766,7 @@ class _LoginPageState extends State<LoginPage> {
                                       unawaited(
                                         widget.vibrationService.lightImpact(),
                                       );
-                                      Navigator.of(context).push(
-                                        animatedPageRoute(
-                                          SignupPage(
-                                            auth: widget.auth,
-                                            firestore: widget.firestore,
-                                            vibrationService:
-                                                widget.vibrationService,
-                                            googleSignInProvider:
-                                                widget.googleSignInProvider,
-                                            mainPageBuilder:
-                                                widget.mainPageBuilder,
-                                          ),
-                                        ),
-                                      );
+                                      _openSignUp();
                                     },
                                     child: Padding(
                                       padding:
@@ -735,7 +815,8 @@ class _LoginPageState extends State<LoginPage> {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return TextFormField(
+    final web = Breakpoints.web;
+    final field = TextFormField(
       key: key,
       controller: controller,
       obscureText: obscureText,
@@ -745,12 +826,17 @@ class _LoginPageState extends State<LoginPage> {
       autofocus: autofocus,
       onFieldSubmitted: onSubmitted,
       validator: validator,
-      style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
+      style: textTheme.bodyMedium?.copyWith(
+        color: colorScheme.onSurface,
+        fontSize: web ? 16 : null,
+      ),
       decoration: InputDecoration(
-        labelText: label,
+        labelText: web ? null : label,
         suffixIcon: suffixIcon,
       ),
     );
+    // The website puts the label above the field.
+    return web ? WebLabeled(label: label, child: field) : field;
   }
 }
 
