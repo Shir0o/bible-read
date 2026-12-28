@@ -3506,7 +3506,7 @@ abstract class AppLocalizations {
   /// Welcome page description.
   ///
   /// In en, this message translates to:
-  /// **'Experience the Bible together. Create shared schedules, discuss insights, and keep each other accountable every day.'**
+  /// **'Follow a Bible plan with friends and encourage each other every day.'**
   String get welcomeDescription;
 
   /// Welcome page primary button.
@@ -4445,6 +4445,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. '**
   String get noticeAtCollectionBody;
+
+  /// Shorter Notice at Collection for the welcome screen, including its trailing space.
+  ///
+  /// In en, this message translates to:
+  /// **'We collect your reading activity and diagnostic data to run the app, plus your name, email, and photo if you sign in. We don\'t sell your personal information. '**
+  String get noticeAtCollectionBriefBody;
 
   /// Saved description of an in-order plan.
   ///

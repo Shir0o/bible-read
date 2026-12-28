@@ -2872,7 +2872,7 @@
   "@welcomeTitleLine2": {
     "description": "Second line of the welcome title (accent colour)."
   },
-  "welcomeDescription": "Experience the Bible together. Create shared schedules, discuss insights, and keep each other accountable every day.",
+  "welcomeDescription": "Follow a Bible plan with friends and encourage each other every day.",
   "@welcomeDescription": {
     "description": "Welcome page description."
   },
@@ -3567,6 +3567,10 @@
   "noticeAtCollectionBody": "We collect your reading activity and diagnostic data to run the app. If you sign in with Google, Apple, or email, we also receive your name, email, and profile photo. We do not sell your personal information. ",
   "@noticeAtCollectionBody": {
     "description": "Body of the Notice at Collection, before the legal links (keep the trailing space)."
+  },
+  "noticeAtCollectionBriefBody": "We collect your reading activity and diagnostic data to run the app, plus your name, email, and photo if you sign in. We don't sell your personal information. ",
+  "@noticeAtCollectionBriefBody": {
+    "description": "Shorter Notice at Collection for the welcome screen, including its trailing space."
   },
   "createPlanDescriptionSequential": "Read the Bible sequentially from Genesis to Revelation.",
   "@createPlanDescriptionSequential": {
