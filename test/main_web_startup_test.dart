@@ -1,4 +1,4 @@
-import 'package:bible_read/main.dart';
+import 'package:bible_read/services/app_check_service.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -2240,7 +2240,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get appCheckErrorMessage =>
-      'No se pudo verificar la app. Reinstálala o revisa tu dispositivo.';
+      'No se pudo verificar Bible Read, así que esto no se completó. Revisa tu conexión e inténtalo de nuevo.';
 
   @override
   String get menuButtonTooltip => 'Menú';

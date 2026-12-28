@@ -102,7 +102,6 @@ Future<void> main() async {
   });
   runApp(
     MyApp(
-      appCheckFailed: false,
       firestore: firestore,
       auth: auth,
       messaging: _NoMessaging(),

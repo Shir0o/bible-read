@@ -28,6 +28,9 @@ internal-track-first, Play App Signing, App Store Connect API Key, etc.) see
      - Assembles `key.properties` from secrets.
      - Derives `versionCode` using `tool/version_code.dart`.
      - Builds signed AAB + APK with `--build-number="$VERSION_CODE"`.
+     - Opens the signed APK on an emulator (`scripts/android_launch_check.sh`).
+       The run stops here, before any upload, if the first screen doesn't
+       appear or App Check doesn't start.
      - Attaches both to the GitHub Release.
      - Uploads the AAB to Play Console internal testing track via `fastlane play_upload` as draft.
    - **iOS (`.github/workflows/release-ios.yml`)**:

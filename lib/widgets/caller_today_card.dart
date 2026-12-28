@@ -10,6 +10,7 @@ import '../l10n/l10n.dart';
 import '../models/group.dart';
 import '../models/group_call_schedule.dart';
 import '../models/group_member_role.dart';
+import '../services/app_check_service.dart';
 import '../services/call_checkin_service.dart';
 import '../services/caller_activity_service.dart';
 import '../services/caller_messages.dart';
@@ -174,7 +175,13 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
         _selectedAttendees.addAll(previousSelected);
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.callerCheckInFailed)),
+        SnackBar(
+          content: Text(
+            e is AppCheckRefusedException
+                ? context.l10n.appCheckErrorMessage
+                : context.l10n.callerCheckInFailed,
+          ),
+        ),
       );
     }
   }

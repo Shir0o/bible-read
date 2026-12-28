@@ -44,7 +44,7 @@ void main() {
 
   testWidgets('the app is wired to the choice', (tester) async {
     // MyApp needs Firebase to build its pages; its MaterialApp is enough here.
-    final app = const MyApp(appCheckFailed: false);
+    final app = const MyApp();
     late BuildContext context;
     await tester.pumpWidget(
       Builder(builder: (c) {

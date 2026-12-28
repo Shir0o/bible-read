@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.50.0](https://github.com/Shir0o/bible-read/compare/v1.49.1...v1.50.0) (2026-12-27)
+
+
+### Features
+
+* finish Spanish, confirm 13+, and keep plan changes on reading days ([#1180](https://github.com/Shir0o/bible-read/issues/1180)) ([f97eed2](https://github.com/Shir0o/bible-read/commit/f97eed29f831d3cb53642c5f78b618f169276f02))
+
+## [1.49.1](https://github.com/Shir0o/bible-read/compare/v1.49.0...v1.49.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **app-check:** open the app when verification is slow or fails ([#1181](https://github.com/Shir0o/bible-read/issues/1181)) ([73725e1](https://github.com/Shir0o/bible-read/commit/73725e161f79d4206e5b52a88395d3f6e55f1a8c))
+* **ios:** retry transient network steps in ci_post_clone.sh ([#1184](https://github.com/Shir0o/bible-read/issues/1184)) ([46f9e05](https://github.com/Shir0o/bible-read/commit/46f9e0568442d94aa64271f7ea73e3bf19114ce5))
+
 ## [1.49.0](https://github.com/Shir0o/bible-read/compare/v1.48.0...v1.49.0) (2026-12-27)
 
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bible_read/models/group.dart';
 import 'package:bible_read/models/group_call_schedule.dart';
+import 'package:bible_read/services/app_check_service.dart';
 import 'package:bible_read/services/call_checkin_service.dart';
 import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/services/group_service.dart';
@@ -265,6 +266,25 @@ void main() {
       find.text('Could not mark today\'s Reading. Try again.'),
       findsOneWidget,
     );
+    expect(find.text('Mark reading for 1 person'), findsOneWidget);
+  });
+
+  testWidgets('a refused app check says so and keeps the selection',
+      (tester) async {
+    await seedAttendanceMembers();
+    await pumpCard(
+      tester,
+      callCheckinService: CallCheckinService(
+        invoker: (_) async => throw const AppCheckRefusedException(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('caller-checkin-member-u3')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('caller-checkin-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('couldn’t be verified'), findsOneWidget);
     expect(find.text('Mark reading for 1 person'), findsOneWidget);
   });
 }

@@ -11,6 +11,7 @@ import '../models/group_call_schedule.dart';
 import '../models/circle_member.dart';
 import '../models/group_invite.dart';
 import '../models/group_member_role.dart';
+import 'app_check_service.dart';
 import 'circle_service.dart';
 import 'error_logger.dart';
 import 'group_collections.dart';
@@ -2445,24 +2446,26 @@ class GroupService {
     required int expectedRevision,
     required List<GroupSchedule> newDays,
   }) async {
-    await FirebaseFunctions.instanceFor(region: 'us-central1')
-        .httpsCallable(
+    final callable =
+        FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(
       'remapGroupProgress',
       // Outlasts the function's own 120 s limit, so giving up here means it
       // has finished or been stopped.
       options: HttpsCallableOptions(timeout: const Duration(seconds: 130)),
-    )
-        .call({
-      'groupId': groupId,
-      'expectedRevision': expectedRevision,
-      'days': [
-        for (final day in newDays)
-          {
-            'dateId': dateId(day.date),
-            'chapters': day.chapters,
-          },
-      ],
-    });
+    );
+    await AppCheckService.instance.guard(
+      () => callable.call({
+        'groupId': groupId,
+        'expectedRevision': expectedRevision,
+        'days': [
+          for (final day in newDays)
+            {
+              'dateId': dateId(day.date),
+              'chapters': day.chapters,
+            },
+        ],
+      }),
+    );
   }
 }
 

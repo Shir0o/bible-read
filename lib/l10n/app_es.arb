@@ -539,7 +539,7 @@
   "feedCardLikesMore": "{names} y {count, plural, =1{1 persona más} other{{count} personas más}}",
   "profileSummaryReaderFallback": "Lector",
   "profileSummaryViewProfile": "Ver perfil",
-  "appCheckErrorMessage": "No se pudo verificar la app. Reinstálala o revisa tu dispositivo.",
+  "appCheckErrorMessage": "No se pudo verificar Bible Read, así que esto no se completó. Revisa tu conexión e inténtalo de nuevo.",
   "menuButtonTooltip": "Menú",
   "subHeaderBackTooltip": "Atrás",
   "sunMarkDoneLabel": "Ya leíste hoy — abrir tu registro",

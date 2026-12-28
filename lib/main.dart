@@ -21,6 +21,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'firebase_options.dart';
 import 'l10n/l10n.dart';
 import 'services/account_deletion_service.dart';
+import 'services/app_check_service.dart';
 import 'services/error_logger.dart';
 import 'services/google_sign_in_factory.dart';
 import 'services/locale_service.dart';
@@ -73,6 +74,29 @@ String _truncateAppCheckText(String input, int maxChars) {
   return '${input.substring(0, maxChars - 3)}...';
 }
 
+/// Records why App Check did not start, without holding up launch.
+void _reportAppCheckFailure(Object error, StackTrace stack) {
+  if (kDebugMode) {
+    debugPrint('AppCheck activation failed: $error\n$stack');
+    return;
+  }
+  unawaited(ErrorLogger.log(error, stack));
+  unawaited(
+    FirebaseFirestore.instance.collection('app_check_errors').add({
+      'timestamp': Timestamp.now(),
+      'error': _truncateAppCheckText(
+        _redactAppCheckText('${error.runtimeType}: $error'),
+        _maxAppCheckErrorChars,
+      ),
+      'stack': _truncateAppCheckText(
+        _redactAppCheckText(stack.toString()),
+        _maxAppCheckStackChars,
+      ),
+      'platform': defaultTargetPlatform.toString(),
+    }).then<void>((_) {}, onError: ErrorLogger.log),
+  );
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -98,62 +122,19 @@ void main() async {
     // Lets several browser tabs share the offline cache (web only).
     webPersistentTabManager: WebPersistentMultipleTabManager(),
   );
-  bool appCheckFailed = false;
-  try {
-    if (kIsWeb) {
-      final provider = webAppCheckProvider();
-      if (provider != null) {
-        await FirebaseAppCheck.instance
-            .activate(providerWeb: provider)
-            .timeout(const Duration(seconds: 4));
-      }
-    } else if (kDebugMode) {
-      await FirebaseAppCheck.instance.activate(
-        providerAndroid: AndroidDebugProvider(),
-        providerApple: AppleDebugProvider(),
+  if (!kIsWeb || webAppCheckProvider() != null) {
+    await AppCheckService.instance.start(onFailure: _reportAppCheckFailure);
+  }
+  if (kDebugMode && AppCheckService.instance.isActive) {
+    // Try to get token to trigger debug token print in logs
+    try {
+      final token = await FirebaseAppCheck.instance.getToken();
+      debugPrint('Firebase App Check debug token: $token');
+    } catch (e) {
+      debugPrint('AppCheck getToken failed (normal for simulators): $e');
+      debugPrint(
+        'TIP: If using an emulator, you may need to add a Debug Token in the Firebase Console under App Check.',
       );
-      // Try to get token to trigger debug token print in logs
-      try {
-        final token = await FirebaseAppCheck.instance.getToken();
-        debugPrint('Firebase App Check debug token: $token');
-      } catch (e) {
-        debugPrint('AppCheck getToken failed (normal for simulators): $e');
-        debugPrint(
-          'TIP: If using an emulator, you may need to add a Debug Token in the Firebase Console under App Check.',
-        );
-      }
-    } else {
-      await FirebaseAppCheck.instance
-          .activate(
-            providerAndroid: AndroidPlayIntegrityProvider(),
-            providerApple: AppleAppAttestProvider(),
-          )
-          .timeout(const Duration(seconds: 4));
-    }
-  } catch (e, st) {
-    if (kDebugMode) {
-      debugPrint('AppCheck activation failed (non-fatal in debug): $e\n$st');
-    } else {
-      ErrorLogger.log(e, st);
-      try {
-        final errorText = _truncateAppCheckText(
-          _redactAppCheckText('${e.runtimeType}: $e'),
-          _maxAppCheckErrorChars,
-        );
-        final stackText = _truncateAppCheckText(
-          _redactAppCheckText(st.toString()),
-          _maxAppCheckStackChars,
-        );
-        await FirebaseFirestore.instance.collection('app_check_errors').add({
-          'timestamp': Timestamp.now(),
-          'error': errorText,
-          'stack': stackText,
-          'platform': defaultTargetPlatform.toString(),
-        });
-      } catch (firestoreError, st) {
-        ErrorLogger.log(firestoreError, st);
-      }
-      appCheckFailed = true;
     }
   }
   // Crashlytics has no web support.
@@ -211,7 +192,7 @@ void main() async {
     // accessibility" button.
     SemanticsBinding.instance.ensureSemantics();
   }
-  runApp(MyApp(appCheckFailed: appCheckFailed));
+  runApp(const MyApp());
 }
 
 /// Uses plain paths such as `/circle` for web addresses. The part after `#` is
@@ -219,15 +200,6 @@ void main() async {
 void useWebUrls() => setUrlStrategy(
       PathUrlStrategy(BrowserPlatformLocation(), true),
     );
-
-/// The App Check provider for the web, or `null` when the build carries no
-/// reCAPTCHA Enterprise key (`--dart-define=RECAPTCHA_SITE_KEY=...`), in which
-/// case App Check is left off.
-@visibleForTesting
-WebProvider? webAppCheckProvider({
-  String siteKey = const String.fromEnvironment('RECAPTCHA_SITE_KEY'),
-}) =>
-    siteKey.isEmpty ? null : ReCaptchaEnterpriseProvider(siteKey);
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -485,14 +457,12 @@ Future<void> _syncPrivateDataOnSignIn([FirebaseMessaging? messaging]) async {
 }
 
 class MyApp extends StatelessWidget {
-  final bool appCheckFailed;
   final FirebaseFirestore? firestore;
   final FirebaseAuth? auth;
   final FirebaseMessaging? messaging;
 
   const MyApp({
     super.key,
-    required this.appCheckFailed,
     this.firestore,
     this.auth,
     this.messaging,
@@ -526,7 +496,6 @@ class MyApp extends StatelessWidget {
   }
 
   Widget _mainPage({int initialIndex = 0}) => MainPage(
-        appCheckFailed: appCheckFailed,
         firestore: firestore,
         auth: auth,
         messaging: messaging,

@@ -21,6 +21,7 @@ import 'package:bible_read/pages/welcome_page.dart';
 import 'package:bible_read/pages/auth_selection_page.dart';
 import 'package:bible_read/pages/login_page.dart'; // Added
 import 'package:bible_read/widgets/animated_page_route.dart'; // Added
+import '../services/app_check_service.dart';
 import '../services/circle_service.dart';
 import '../services/google_sign_in_factory.dart';
 import '../services/group_service.dart';
@@ -37,7 +38,6 @@ import '../widgets/app_top_bar.dart';
 import '../widgets/check_in_calendar_button.dart';
 import '../widgets/guest_account_sheet.dart';
 import '../widgets/read_through_host.dart';
-import 'app_check_error_page.dart';
 
 typedef SendLikeNotification = Future<void> Function({
   required String ownerUid,
@@ -68,7 +68,6 @@ class MainPage extends StatefulWidget {
   final FirebaseMessaging messaging;
   final VibrationService vibrationService;
   final ReadingStatusService? readingStatusService;
-  final bool appCheckFailed;
   final FirebaseFunctions? functions;
 
   /// The tab to show first. Used when a notification opens Circle.
@@ -86,7 +85,6 @@ class MainPage extends StatefulWidget {
     VibrationService? vibrationService,
     this.readingStatusService,
     this.sendLikeNotification,
-    this.appCheckFailed = false,
     this.functions,
     this.initialIndex = 0,
     this.onNavigate,
@@ -197,10 +195,12 @@ class MainPageState extends State<MainPage> {
             ({required String ownerUid, required String likerName}) async {
               final functions = widget.functions ??
                   FirebaseFunctions.instanceFor(region: 'us-central1');
-              await functions.httpsCallable('sendLikeNotification').call({
-                'ownerUid': ownerUid,
-                'likerName': likerName,
-              });
+              await AppCheckService.instance.guard(
+                () => functions.httpsCallable('sendLikeNotification').call({
+                  'ownerUid': ownerUid,
+                  'likerName': likerName,
+                }),
+              );
             },
         dateProvider: () => DateTime.now(),
       ),
@@ -342,7 +342,6 @@ class MainPageState extends State<MainPage> {
   }
 
   void _onItemTapped(int index) {
-    if (widget.appCheckFailed) return;
     final user = widget.auth.currentUser;
     if (user == null && !_isOfflineGuest) return;
     if (widget.onNavigate != null && !widget.onNavigate!(index)) return;
@@ -373,7 +372,6 @@ class MainPageState extends State<MainPage> {
   }
 
   void _navigateFromMenu(int index) {
-    if (widget.appCheckFailed) return;
     final user = widget.auth.currentUser;
     if (user == null && !_isOfflineGuest) return;
     if (widget.onNavigate != null && !widget.onNavigate!(index)) return;
@@ -418,10 +416,6 @@ class MainPageState extends State<MainPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.appCheckFailed) {
-      return const AppCheckErrorPage();
-    }
-
     final currentUser = widget.auth.currentUser;
 
     return StreamBuilder<User?>(
@@ -576,7 +570,6 @@ class MainPageState extends State<MainPage> {
       googleSignInProvider: widget.googleSignInProvider,
       readingStatusService: widget.readingStatusService,
       sendLikeNotification: widget.sendLikeNotification,
-      appCheckFailed: widget.appCheckFailed,
       onNavigate: widget.onNavigate,
     );
   }
