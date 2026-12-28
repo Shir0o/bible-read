@@ -4173,8 +4173,8 @@ abstract class AppLocalizations {
   /// Description of the calendar event for the caller's day.
   ///
   /// In en, this message translates to:
-  /// **'Reading: {reading}\nOpen Bible Read: {link}'**
-  String callerCalendarDetails(String reading, String link);
+  /// **'Reading: {reading}'**
+  String callerCalendarDetails(String reading);
 
   /// Heading above the caller's attendance picker on the Today caller card.
   ///

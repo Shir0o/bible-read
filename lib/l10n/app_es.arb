@@ -679,7 +679,7 @@
   "callerCardShareFailed": "No se pudo abrir para compartir",
   "callerCardCalendarFailed": "No se pudo abrir el calendario",
   "callerCalendarTitle": "Llamada de lectura de {group}",
-  "callerCalendarDetails": "Lectura: {reading}\nAbre Bible Read: {link}",
+  "callerCalendarDetails": "Lectura: {reading}",
   "callerCheckInTitle": "¿Quién estuvo en la llamada?",
   "callerCheckInSubtitle": "Marca la lectura de hoy para quienes aceptaron el registro por el responsable. Pueden deshacerlo.",
   "callerCheckInMarked": "Ya marcada",

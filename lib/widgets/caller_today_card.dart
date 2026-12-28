@@ -71,7 +71,6 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
   final TextEditingController _messageController = TextEditingController();
   late final CallerActivityService _activity;
   late final CallCheckinService _callCheckin;
-  String? _link;
   bool _initialized = false;
   bool _busy = false;
   List<GroupMemberRole> _optedInMembers = const [];
@@ -194,7 +193,6 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
     if (_initialized) return;
     _initialized = true;
     if (widget.appLink != null) {
-      _link = widget.appLink;
       _messageController.text = _messageFor(widget.appLink!);
     } else {
       unawaited(_loadLink());
@@ -223,7 +221,6 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
     }
     if (!mounted) return;
     setState(() {
-      _link = link;
       if (_messageController.text.isEmpty) {
         _messageController.text = _messageFor(link);
       }
@@ -324,11 +321,10 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
   }
 
   Future<void> _openCalendar() async {
-    final link = _link ?? '';
     final l10n = context.l10n;
     final url = CallerMessages.calendarUrl(
       title: l10n.callerCalendarTitle(widget.group.name),
-      details: l10n.callerCalendarDetails(_readingLabel(), link),
+      details: l10n.callerCalendarDetails(_readingLabel()),
       date: widget.date,
       time: widget.slot.time,
     );

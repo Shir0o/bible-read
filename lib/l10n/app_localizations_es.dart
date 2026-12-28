@@ -2706,8 +2706,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String callerCalendarDetails(String reading, String link) {
-    return 'Lectura: $reading\nAbre Bible Read: $link';
+  String callerCalendarDetails(String reading) {
+    return 'Lectura: $reading';
   }
 
   @override

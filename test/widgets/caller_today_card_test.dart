@@ -153,7 +153,8 @@ void main() {
     expect(openedUrl!.queryParameters['text'], 'Study Bible reading call');
     expect(openedUrl!.queryParameters['details'], contains('John 3'));
     expect(openedUrl!.queryParameters['details'],
-        contains('https://example.test/app'));
+        isNot(contains('https://example.test/app')));
+    expect(openedUrl!.queryParameters['details'], isNot(contains('#c=')));
 
     final events = await firestore
         .collection('groups')
