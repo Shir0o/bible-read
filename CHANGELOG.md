@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.53.0](https://github.com/Shir0o/bible-read/compare/v1.52.1...v1.53.0) (2026-12-28)
+
+
+### Features
+
+* **web:** offer the language switch at the top of the front page ([#1204](https://github.com/Shir0o/bible-read/issues/1204)) ([443a389](https://github.com/Shir0o/bible-read/commit/443a38912d2483c01b0d17a4747c6ef224b379a5))
+
+
+### Bug Fixes
+
+* **privacy:** block legacy group fields on public writes and drop code from calendar URL (closes [#1199](https://github.com/Shir0o/bible-read/issues/1199)) ([#1206](https://github.com/Shir0o/bible-read/issues/1206)) ([0f93ee4](https://github.com/Shir0o/bible-read/commit/0f93ee4230a413cdde4ad7db92599b0f5d990ff5))
+
 ## [1.52.1](https://github.com/Shir0o/bible-read/compare/v1.52.0...v1.52.1) (2026-12-28)
 
 
