@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -14,10 +15,12 @@ import '../services/plan_pace.dart';
 import '../services/plan_pace_service.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import '../widgets/plan_day_list.dart';
 import '../widgets/rebuild_confirm_dialog.dart';
 import '../widgets/schedule_preview.dart';
 import '../widgets/sub_header.dart';
+import '../widgets/web_page_parts.dart';
 
 /// Which re-pacing the reader chose. The screen pops this; the opener owns
 /// persistence — the screen writes nothing itself, matching AdjustDaysPage.
@@ -151,6 +154,9 @@ class AdjustPacePage extends StatefulWidget {
   final DateTime today;
   final VibrationService vibrationService;
 
+  /// The plan's name, for the website's link back.
+  final String? planTitle;
+
   const AdjustPacePage({
     super.key,
     required this.days,
@@ -159,6 +165,7 @@ class AdjustPacePage extends StatefulWidget {
     required this.shared,
     required this.today,
     this.vibrationService = const VibrationService(),
+    this.planTitle,
   });
 
   @override
@@ -166,7 +173,9 @@ class AdjustPacePage extends StatefulWidget {
 }
 
 class _AdjustPacePageState extends State<AdjustPacePage> {
-  PaceOption? _selected;
+  // The website shows what a choice changes beside the choices, so it opens on
+  // the first one.
+  PaceOption? _selected = Breakpoints.web ? PaceOption.stretch : null;
   int _chaptersPerDay = 2;
   bool _showingReview = false;
 
@@ -281,6 +290,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     return PopScope(
       canPop: !_showingReview,
       onPopInvokedWithResult: (didPop, _) {
@@ -298,34 +308,291 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
     );
   }
 
+  List<(PaceOption, String, String)> _options(AppLocalizations l10n) => [
+        (
+          PaceOption.stretch,
+          l10n.adjustPaceStretchTitle,
+          l10n.adjustPaceStretchBody(widget.daysBehind),
+        ),
+        (
+          PaceOption.keepFinish,
+          l10n.adjustPaceKeepFinishTitle,
+          l10n.adjustPaceKeepFinishBody,
+        ),
+        (
+          PaceOption.chaptersPerDay,
+          l10n.adjustPaceChaptersTitle,
+          l10n.adjustPaceChaptersBody,
+        ),
+        (
+          PaceOption.beginAgain,
+          l10n.adjustPaceBeginAgainTitle,
+          l10n.adjustPaceBeginAgainBody,
+        ),
+      ];
+
+  void _confirm() {
+    unawaited(widget.vibrationService.lightImpact());
+    Navigator.pop(
+      context,
+      AdjustPaceResult(
+        _selected!,
+        chaptersPerDay:
+            _selected == PaceOption.chaptersPerDay ? _chaptersPerDay : null,
+      ),
+    );
+  }
+
+  /// The website's page: the options beside what the chosen one changes, so
+  /// there is no separate review step.
+  Widget _buildWeb(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final locale = planDateLocale(context);
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      body: WebSubPage(
+        backLabel: widget.planTitle ?? l10n.adjustPaceBack,
+        title: l10n.adjustPaceTitle,
+        titleGap: AppSpacing.gap12,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Text(
+                  l10n.adjustPaceIntro(widget.daysBehind),
+                  style: textTheme.bodyLarge?.copyWith(
+                    fontSize: 17,
+                    height: 1.55,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.gap24),
+            WebColumns(
+              sideWidth: 440,
+              main: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WebGrid(
+                    columns:
+                        Breakpoints.of(context) == ScreenSize.tablet ? 2 : 1,
+                    children: [
+                      for (final (option, title, body) in _options(l10n))
+                        WebChoiceCard(
+                          title: title,
+                          subtitle: body,
+                          detail: switch (_previewFinish(option)) {
+                            final finish? => l10n.webPaceEnds(
+                                formatPlanDateShortWithYear(finish, locale),
+                              ),
+                            null => '',
+                          },
+                          selected: _selected == option,
+                          onTap: () => setState(() => _selected = option),
+                          child: option == PaceOption.chaptersPerDay &&
+                                  _selected == option
+                              ? Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.gap20,
+                                    0,
+                                    AppSpacing.gap20,
+                                    AppSpacing.gap20,
+                                  ),
+                                  child: _buildChaptersStepper(context),
+                                )
+                              : null,
+                        ),
+                    ],
+                  ),
+                  if (widget.shared) ...[
+                    const SizedBox(height: AppSpacing.gap16),
+                    Text(
+                      l10n.adjustPaceSharedNote,
+                      style: textTheme.bodyMedium,
+                    ),
+                  ],
+                ],
+              ),
+              side: _buildWebChanges(context, _selected!),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebChanges(BuildContext context, PaceOption option) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+    final locale = planDateLocale(context);
+    final adjusted = _computeAdjusted(option);
+    final completed = option == PaceOption.beginAgain
+        ? const <String>{}
+        : widget.completedDateIds;
+
+    String finish(List<GroupSchedule> days) =>
+        switch (PlanPace.finishOf(days)) {
+          final date? => formatPlanDateShortWithYear(date, locale),
+          null => '—',
+        };
+    int behind(List<GroupSchedule> days, Set<String> done) =>
+        PlanPace.daysBehind(days, done, today: widget.today);
+    // The most chapters on a day still ahead.
+    String perDay(List<GroupSchedule> days, Set<String> done) {
+      final most = days
+          .where((day) => !done.contains(PlanPace.dateId(day.date)))
+          .fold(0, (most, day) => math.max(most, day.chapters.length));
+      return l10n.webPaceUpTo(most);
+    }
+
+    final rows = [
+      (l10n.webPaceLastDay, finish(widget.days), finish(adjusted)),
+      (
+        l10n.createPlanChaptersADay,
+        perDay(widget.days, widget.completedDateIds),
+        perDay(adjusted, completed),
+      ),
+      (
+        l10n.webPaceReadingsBehind,
+        '${widget.daysBehind}',
+        '${behind(adjusted, completed)}',
+      ),
+    ];
+    final next = adjusted
+        .where(
+          (day) =>
+              !completed.contains(PlanPace.dateId(day.date)) &&
+              day.chapters.isNotEmpty,
+        )
+        .take(5);
+
+    TableRow row(String label, Widget now, Widget after, {bool line = true}) =>
+        TableRow(
+          decoration: BoxDecoration(
+            border: line
+                ? Border(top: BorderSide(color: AppColors.of(context).border))
+                : null,
+          ),
+          children: [
+            for (final cell in [
+              Text(label, style: textTheme.bodyMedium),
+              now,
+              after
+            ])
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  line ? AppSpacing.gap12 : AppSpacing.gap4,
+                  AppSpacing.gap8,
+                  line ? AppSpacing.gap12 : AppSpacing.gap6,
+                ),
+                child: cell,
+              ),
+          ],
+        );
+    final heading = textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600);
+
+    return WebCard(
+      padding: const EdgeInsets.all(AppSpacing.gap24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(l10n.webPaceWhatChanges, style: webSerif(context, 26)),
+          ),
+          const SizedBox(height: AppSpacing.gap8),
+          Table(
+            defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            columnWidths: const {
+              0: FlexColumnWidth(),
+              1: FlexColumnWidth(),
+              2: FlexColumnWidth(),
+            },
+            children: [
+              row(
+                '',
+                Text(l10n.webPaceNow, style: heading),
+                Text(l10n.webPaceNew, style: heading),
+                line: false,
+              ),
+              for (final (label, now, after) in rows)
+                row(
+                  label,
+                  Text(
+                    now,
+                    style: textTheme.bodyLarge
+                        ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                  Text(
+                    after,
+                    style: textTheme.labelLarge?.copyWith(
+                      color: colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.gap6),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gap16,
+              vertical: AppSpacing.gap12,
+            ),
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(AppSpacing.rField),
+            ),
+            child: Text(
+              option == PaceOption.beginAgain
+                  ? l10n.adjustPaceEffectBeginAgain
+                  : l10n.webPaceKept(widget.completedDateIds.length),
+              style: textTheme.titleSmall,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.gap20),
+          Semantics(
+            header: true,
+            child: Text(l10n.webPaceNextDays, style: webSerif(context, 20)),
+          ),
+          const SizedBox(height: AppSpacing.gap8),
+          WebDayRows(
+            days: [
+              for (final day in next)
+                (
+                  date: formatPlanDate(day.date, locale),
+                  passage: webPassage(context, day.chapters),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.gap12),
+          FilledButton(
+            style: webButton(54),
+            onPressed: _confirm,
+            child: Text(l10n.webPaceUse),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOptions(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final appColors = AppColors.of(context);
 
     final l10n = context.l10n;
-    final options = [
-      (
-        PaceOption.stretch,
-        l10n.adjustPaceStretchTitle,
-        l10n.adjustPaceStretchBody(widget.daysBehind),
-      ),
-      (
-        PaceOption.keepFinish,
-        l10n.adjustPaceKeepFinishTitle,
-        l10n.adjustPaceKeepFinishBody,
-      ),
-      (
-        PaceOption.chaptersPerDay,
-        l10n.adjustPaceChaptersTitle,
-        l10n.adjustPaceChaptersBody,
-      ),
-      (
-        PaceOption.beginAgain,
-        l10n.adjustPaceBeginAgainTitle,
-        l10n.adjustPaceBeginAgainBody,
-      ),
-    ];
+    final options = _options(l10n);
 
     return Column(
       children: [
@@ -578,18 +845,7 @@ class _AdjustPacePageState extends State<AdjustPacePage> {
               const SizedBox(width: AppSpacing.gap12),
               Expanded(
                 child: FilledButton(
-                  onPressed: () {
-                    unawaited(widget.vibrationService.lightImpact());
-                    Navigator.pop(
-                      context,
-                      AdjustPaceResult(
-                        _selected!,
-                        chaptersPerDay: _selected == PaceOption.chaptersPerDay
-                            ? _chaptersPerDay
-                            : null,
-                      ),
-                    );
-                  },
+                  onPressed: _confirm,
                   child: Text(l10n.adjustPaceConfirm),
                 ),
               ),
@@ -743,6 +999,7 @@ Future<bool> adjustPersonalPace(
         shared: false,
         today: today,
         vibrationService: vibrationService,
+        planTitle: plan.title,
       ),
     ),
   );
@@ -838,6 +1095,7 @@ Future<bool> adjustSharedPace(
         shared: true,
         today: today,
         vibrationService: vibrationService,
+        planTitle: groupName,
       ),
     ),
   );
