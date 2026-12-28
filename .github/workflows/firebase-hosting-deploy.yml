@@ -1,0 +1,61 @@
+name: Deploy Website
+
+# Started by hand only: merging never puts the website online.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Deploys never overlap, and a running one is never cancelled halfway.
+concurrency:
+  group: firebase-hosting-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy website to Firebase Hosting
+    # workflow_dispatch can be started from any branch; only main may deploy.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # The reCAPTCHA Enterprise site key is public: the website sends it to
+      # every visitor. It only works on the domains listed on the key.
+      - name: Build website
+        env:
+          RECAPTCHA_SITE_KEY: 6LdvHFMuAAAAACLJRlplexaKNBb0Ukr2cz8D_EbD
+        run: >-
+          flutter build web --no-pub --no-web-resources-cdn
+          --dart-define=RECAPTCHA_SITE_KEY="$RECAPTCHA_SITE_KEY"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools@~16.0.1
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Deploy website
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID" --non-interactive
