@@ -533,6 +533,8 @@ class MyApp extends StatelessWidget {
   static ThemeData _platformTheme(ThemeData theme) {
     if (!kIsWeb) return theme;
     return theme.copyWith(
+      // Desktop browsers would otherwise make every button 8px shorter.
+      visualDensity: VisualDensity.standard,
       focusColor: theme.colorScheme.primary.withValues(alpha: 0.24),
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
