@@ -8,6 +8,7 @@ import 'package:bible_read/services/apple_sign_in_service.dart';
 import 'package:bible_read/services/locale_service.dart';
 import 'package:bible_read/theme/app_theme.dart';
 import 'package:bible_read/theme/breakpoints.dart';
+import 'package:bible_read/widgets/community/invite_welcome.dart';
 import 'package:bible_read/widgets/guest_account_sheet.dart';
 import 'package:bible_read/widgets/legal_consent_line.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -286,6 +287,36 @@ void main() {
     await tapVisible(tester, find.text("Browser's language"));
     expect(LocaleService.locale.value, isNull);
   });
+
+  final frontPages = <String, Widget>{
+    'the front page': WelcomePage(onGetStarted: () {}, onLogin: () {}),
+    'the invite page': InviteWelcome(
+      code: 'K7M4QD',
+      onCreateAccount: () {},
+      onLogin: () {},
+    ),
+  };
+  for (final MapEntry(key: name, value: page) in frontPages.entries) {
+    for (final size in [_narrow, _phone, _tablet, _laptop]) {
+      testWidgets('switching language at the top of $name at ${size.width}',
+          (tester) async {
+        await pump(tester, page, size: size);
+
+        final spanish = find.text('Español').first;
+        if (name == 'the front page') {
+          expect(tester.getRect(spanish).bottom, lessThan(140));
+        }
+        await tapVisible(tester, spanish);
+        expect(LocaleService.locale.value, const Locale('es'));
+
+        await tester.binding.setLocale('es', '');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tapVisible(tester, find.text('English').first);
+        expect(LocaleService.locale.value, const Locale('en'));
+      });
+    }
+  }
 
   testWidgets('a guest is asked about deleting reading, not an account',
       (tester) async {

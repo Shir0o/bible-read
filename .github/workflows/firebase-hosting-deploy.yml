@@ -1,7 +1,18 @@
 name: Deploy Website
 
-# Started by hand only: merging never puts the website online.
+# Merging a change that affects the website updates the live site.
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'firebase.json'
+      - '.github/workflows/firebase-hosting-deploy.yml'
   workflow_dispatch:
 
 permissions:

@@ -1,10 +1,12 @@
 // The pieces the website's sign-in surfaces share. Unused in the apps.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:bible_read/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../services/locale_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/breakpoints.dart';
 import '../focus_ring_ink_well.dart';
@@ -73,6 +75,30 @@ ButtonStyle webLinkStyle(BuildContext context, {Color? color}) {
           : BorderSide.none,
     ),
   );
+}
+
+/// Switches the website between English and Spanish. It names the language it
+/// switches to in that language, so a visitor can find their own.
+class WebLanguageSwitch extends StatelessWidget {
+  const WebLanguageSwitch({super.key, this.color});
+
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final spanish = Localizations.localeOf(context).languageCode == 'es';
+    return TextButton.icon(
+      style: webLinkStyle(context, color: color),
+      onPressed: () =>
+          unawaited(LocaleService.set(Locale(spanish ? 'en' : 'es'))),
+      icon: const Icon(Icons.language, size: AppSpacing.iconSm),
+      label: Text(
+        spanish
+            ? context.l10n.webLanguageEnglish
+            : context.l10n.webLanguageSpanish,
+      ),
+    );
+  }
 }
 
 /// A widest width that also holds while a parent measures heights, so that text

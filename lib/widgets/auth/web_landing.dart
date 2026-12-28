@@ -8,7 +8,6 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../legal_links.dart';
-import '../../services/locale_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/breakpoints.dart';
 import '../../theme/check_in_sky.dart';
@@ -65,6 +64,7 @@ class WebLanding extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: AppSpacing.gap20,
                 children: [
+                  const WebLanguageSwitch(),
                   TextButton(
                     style: webLinkStyle(context),
                     onPressed: onLogin,
@@ -771,16 +771,11 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final spanish = Localizations.localeOf(context).languageCode == 'es';
 
-    Widget link(String label, VoidCallback onPressed) => TextButton(
+    Widget page(String label, String url) => TextButton(
           style: webLinkStyle(context, color: CheckInSky.cream),
-          onPressed: onPressed,
+          onPressed: () => unawaited(launchUrl(Uri.parse(url))),
           child: Text(label),
-        );
-    Widget page(String label, String url) => link(
-          label,
-          () => unawaited(launchUrl(Uri.parse(url))),
         );
 
     return DecoratedBox(
@@ -814,14 +809,7 @@ class _Footer extends StatelessWidget {
                       context.l10n.settingsDeleteAccount,
                       LegalLinks.deleteAccount,
                     ),
-                    link(
-                      spanish
-                          ? context.l10n.webLanguageEnglish
-                          : context.l10n.webLanguageSpanish,
-                      () => unawaited(
-                        LocaleService.set(Locale(spanish ? 'en' : 'es')),
-                      ),
-                    ),
+                    const WebLanguageSwitch(color: CheckInSky.cream),
                   ],
                 ),
               ],
