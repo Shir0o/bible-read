@@ -20,6 +20,7 @@ import 'dart:async';
 import 'package:bible_read/pages/welcome_page.dart';
 import 'package:bible_read/pages/auth_selection_page.dart';
 import 'package:bible_read/pages/login_page.dart'; // Added
+import 'package:bible_read/pages/signup_page.dart';
 import 'package:bible_read/widgets/animated_page_route.dart'; // Added
 import '../services/app_check_service.dart';
 import '../services/circle_service.dart';
@@ -456,21 +457,12 @@ class MainPageState extends State<MainPage> {
             );
           }
           return WelcomePage(
-            onStartReading: () async {
-              unawaited(widget.vibrationService.lightImpact());
-              try {
-                await widget.auth.signInAnonymously();
-                unawaited(_recordAppOpen());
-              } catch (e, st) {
-                ErrorLogger.log(e, st);
-                if (mounted) {
-                  setState(() {
-                    _isOfflineGuest = true;
-                  });
-                }
-              }
-            },
+            onStartReading: _startAsGuest,
             onGetStarted: () {
+              if (Breakpoints.web) {
+                _openWebSignUp(context);
+                return;
+              }
               setState(() {
                 _showAuthSelection = true;
               });
@@ -557,6 +549,41 @@ class MainPageState extends State<MainPage> {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _startAsGuest() async {
+    unawaited(widget.vibrationService.lightImpact());
+    try {
+      await widget.auth.signInAnonymously();
+      unawaited(_recordAppOpen());
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+      if (mounted) {
+        setState(() {
+          _isOfflineGuest = true;
+        });
+      }
+    }
+  }
+
+  /// The website's account screen, which also starts a guest.
+  void _openWebSignUp(BuildContext context) {
+    final navigator = Navigator.of(context);
+    navigator.push(
+      animatedPageRoute(
+        SignupPage(
+          auth: widget.auth,
+          firestore: widget.firestore,
+          googleSignInProvider: widget.googleSignInProvider,
+          vibrationService: widget.vibrationService,
+          mainPageBuilder: (context) => buildMainPage(context),
+          onStartWithoutAccount: () {
+            navigator.popUntil((route) => route.isFirst);
+            unawaited(_startAsGuest());
+          },
+        ),
+      ),
     );
   }
 

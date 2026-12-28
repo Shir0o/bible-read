@@ -18,9 +18,11 @@ import '../models/user_preferences.dart';
 import '../app_version.dart';
 import '../legal_links.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import '../services/account_deletion_service.dart';
 import '../services/apple_sign_in_service.dart';
 import '../services/error_logger.dart';
+import '../services/locale_service.dart';
 import '../services/notification_preferences_service.dart';
 import '../services/private_user_data_service.dart';
 import '../services/reminder_service.dart';
@@ -31,6 +33,7 @@ import '../services/web_sign_in.dart';
 import '../widgets/animated_action_button.dart';
 import '../widgets/animated_page_route.dart';
 import '../widgets/auth/apple_sign_in_button.dart';
+import '../widgets/auth/web_auth.dart';
 import '../widgets/common_styles.dart';
 import '../widgets/guest_account_sheet.dart';
 import '../widgets/sub_header.dart';
@@ -458,12 +461,25 @@ class SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// A guest on the website deletes their reading; there is no account to name.
+  bool get _webGuest =>
+      Breakpoints.web && widget.auth.currentUser?.isAnonymous == true;
+
   Future<void> _confirmDeleteAccount() async {
+    final guest = _webGuest;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.settingsDeleteDialogTitle),
-        content: Text(context.l10n.settingsDeleteDialogBody),
+        title: Text(
+          guest
+              ? context.l10n.webDeleteReadingTitle
+              : context.l10n.settingsDeleteDialogTitle,
+        ),
+        content: Text(
+          guest
+              ? context.l10n.webDeleteReadingBody
+              : context.l10n.settingsDeleteDialogBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -472,7 +488,11 @@ class SettingsPageState extends State<SettingsPage> {
           FilledButton(
             style: AppButtonStyles.destructiveFilled(context),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(context.l10n.settingsDelete),
+            child: Text(
+              guest
+                  ? context.l10n.webDeleteReadingConfirm
+                  : context.l10n.settingsDelete,
+            ),
           ),
         ],
       ),
@@ -551,6 +571,650 @@ class SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Widget _rowDivider(ColorScheme colorScheme) {
+    // Edge to edge on the website.
+    final inset = Breakpoints.web ? 0.0 : AppSpacing.hPadding;
+    return Divider(
+      height: 1,
+      indent: inset,
+      endIndent: inset,
+      color: colorScheme.outlineVariant,
+    );
+  }
+
+  Widget _appSettingsCard(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final web = Breakpoints.web;
+    return CommonStyles.buildBorderedCard(
+      context: context,
+      child: Column(
+        children: [
+          SkeletonLoader(
+            loading: _prefsLoading,
+            skeleton: const ListRowsSkeleton(
+              count: 2,
+              showAvatar: false,
+            ),
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: Text(context.l10n.settingsAutoMarkTitle),
+                  subtitle: Text(context.l10n.settingsAutoMarkBody),
+                  value: _prefs.autoMarkPlanRead,
+                  onChanged: _updatePreference,
+                  // The website keeps Material's white thumb.
+                  activeThumbColor: web ? null : colorScheme.primary,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.hPadding,
+                    vertical: AppSpacing.gap4,
+                  ),
+                ),
+                _rowDivider(colorScheme),
+                SwitchListTile(
+                  title: Text(
+                    context.l10n.settingsUsageMeasurementTitle,
+                  ),
+                  subtitle: Text(
+                    context.l10n.settingsUsageMeasurementBody,
+                  ),
+                  value: _prefs.usageMeasurementEnabled,
+                  onChanged: _updateUsageMeasurement,
+                  // The website keeps Material's white thumb.
+                  activeThumbColor: web ? null : colorScheme.primary,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.hPadding,
+                    vertical: AppSpacing.gap4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (web) ...[
+            _rowDivider(colorScheme),
+            _languageRow(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _notificationsCard(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final web = Breakpoints.web;
+    return CommonStyles.buildBorderedCard(
+      context: context,
+      child: Column(
+        children: [
+          if (!web) ...[
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.hPadding,
+              ),
+              title: Text(context.l10n.settingsDailyReminder),
+              subtitle: Text(
+                _reminderEnabled
+                    ? context.l10n.settingsReminderAt(
+                        _reminderTime.format(context),
+                      )
+                    : context.l10n.settingsReminderOff,
+              ),
+              value: _reminderEnabled,
+              onChanged: _toggleReminder,
+            ),
+            if (_reminderEnabled) ...[
+              _rowDivider(colorScheme),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.hPadding,
+                ),
+                title: Text(context.l10n.settingsTime),
+                trailing: Text(
+                  _reminderTime.format(context),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                onTap: _pickReminderTime,
+              ),
+            ],
+            _rowDivider(colorScheme),
+          ],
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            title: Text(context.l10n.settingsAmens),
+            subtitle: web ? Text(context.l10n.webAmensBody) : null,
+            value: _notifPrefs[NotificationType.amen],
+            onChanged: (v) => _toggleNotifPref(NotificationType.amen, v),
+          ),
+          _rowDivider(colorScheme),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            title: Text(context.l10n.settingsNudges),
+            subtitle: web ? Text(context.l10n.webNudgesBody) : null,
+            value: _notifPrefs[NotificationType.nudge],
+            onChanged: (v) => _toggleNotifPref(NotificationType.nudge, v),
+          ),
+          _rowDivider(colorScheme),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            title: Text(context.l10n.settingsCallerReminders),
+            subtitle: web ? Text(context.l10n.webCallerBody) : null,
+            value: _notifPrefs[NotificationType.callerReminder],
+            onChanged: (v) =>
+                _toggleNotifPref(NotificationType.callerReminder, v),
+          ),
+          _rowDivider(colorScheme),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            title: Text(context.l10n.settingsCatchUpReminders),
+            value: _notifPrefs[NotificationType.catchUpReminder],
+            onChanged: (v) =>
+                _toggleNotifPref(NotificationType.catchUpReminder, v),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _privacyCard(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final web = Breakpoints.web;
+    return CommonStyles.buildBorderedCard(
+      context: context,
+      child: Column(
+        children: [
+          ListTile(
+            leading: web ? null : const Icon(Icons.privacy_tip_outlined),
+            title: Text(context.l10n.signupPrivacyPolicy),
+            subtitle: Text(context.l10n.settingsPrivacySubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            onTap: () => _launchLegalUrl(LegalLinks.privacy),
+          ),
+          _rowDivider(colorScheme),
+          ListTile(
+            leading: web ? null : const Icon(Icons.description_outlined),
+            title: Text(context.l10n.signupTermsOfService),
+            subtitle: Text(context.l10n.settingsTermsSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            onTap: () => _launchLegalUrl(LegalLinks.terms),
+          ),
+          _rowDivider(colorScheme),
+          ListTile(
+            leading: web ? null : const Icon(Icons.rule_folder_outlined),
+            title: Text(context.l10n.settingsPrivacyChoices),
+            subtitle: Text(context.l10n.settingsPrivacyChoicesSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            onTap: () => _launchLegalUrl(LegalLinks.deleteAccount),
+          ),
+          _rowDivider(colorScheme),
+          ListTile(
+            leading: web ? null : const Icon(Icons.help_outline),
+            title: Text(context.l10n.settingsSupport),
+            subtitle: Text(context.l10n.settingsSupportSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.hPadding,
+            ),
+            onTap: () => _launchLegalUrl(LegalLinks.support),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accountCard(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final web = Breakpoints.web;
+    return CommonStyles.buildBorderedCard(
+      context: context,
+      child: ListTile(
+        leading: web
+            ? null
+            : Icon(
+                Icons.delete_forever_outlined,
+                color: colorScheme.error,
+              ),
+        title: Text(
+          _webGuest
+              ? context.l10n.webDeleteReading
+              : context.l10n.settingsDeleteAccount,
+          style: TextStyle(color: colorScheme.error),
+        ),
+        subtitle: Text(
+          _webGuest
+              ? context.l10n.webDeleteReadingSubtitle
+              : context.l10n.settingsDeleteAccountSubtitle,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.hPadding,
+        ),
+        onTap: () {
+          unawaited(widget.vibrationService.lightImpact());
+          _confirmDeleteAccount();
+        },
+      ),
+    );
+  }
+
+  /// The website's language choice: the browser's, or one of the app's two.
+  Widget _languageRow(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: LocaleService.locale,
+      builder: (context, chosen, _) {
+        Widget choice(String label, Locale? locale) {
+          final selected = chosen?.languageCode == locale?.languageCode;
+          return Semantics(
+            selected: selected,
+            child: OutlinedButton(
+              style: webButtonStyle(
+                context,
+                foreground: colors.primary,
+                height: 44,
+              ).copyWith(
+                backgroundColor: WidgetStatePropertyAll(
+                  selected
+                      ? AppColors.of(context).primarySoft
+                      : colors.surfaceContainerLowest,
+                ),
+              ),
+              onPressed: () => unawaited(LocaleService.set(locale)),
+              child: Text(label),
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.hPadding,
+            vertical: AppSpacing.gap12,
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.gap16,
+              runSpacing: AppSpacing.gap8,
+              children: [
+                Text(
+                  context.l10n.webLanguage,
+                  style: theme.textTheme.titleMedium,
+                ),
+                Wrap(
+                  spacing: AppSpacing.gap6,
+                  runSpacing: AppSpacing.gap6,
+                  children: [
+                    choice(context.l10n.webLanguageBrowser, null),
+                    choice(
+                      context.l10n.webLanguageEnglish,
+                      const Locale('en'),
+                    ),
+                    choice(
+                      context.l10n.webLanguageSpanish,
+                      const Locale('es'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opens a full-page account screen, then shows who is signed in now.
+  Future<void> _openFullPage(Widget page) async {
+    await Navigator.of(context, rootNavigator: true)
+        .push(animatedPageRoute(page));
+    if (mounted) setState(() {});
+  }
+
+  /// The website's invitation to a guest to keep their reading.
+  Widget _webGuestCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final phone = Breakpoints.of(context) == ScreenSize.phone;
+
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          context.l10n.settingsGuestSession,
+          style: theme.textTheme.titleSmall
+              ?.copyWith(color: colors.onPrimaryContainer),
+        ),
+        const SizedBox(height: AppSpacing.gap6),
+        Semantics(
+          header: true,
+          child: Text(
+            context.l10n.settingsBackUpTitle,
+            style: theme.textTheme.headlineSmall?.copyWith(fontSize: 26),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.gap8),
+        Text(context.l10n.settingsBackUpBody, style: theme.textTheme.bodyLarge),
+      ],
+    );
+    final buttons = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        WebSubmitButton(
+          label: context.l10n.welcomeCreateAccount,
+          onPressed: () => unawaited(
+            _openFullPage(
+              SignupPage(
+                auth: widget.auth,
+                firestore: widget.firestore,
+                googleSignInProvider: widget.googleSignInProvider,
+                appleSignInService: widget.appleSignInService,
+                vibrationService: widget.vibrationService,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.gap12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            style: webButtonStyle(context, foreground: colors.primary),
+            onPressed: () => unawaited(
+              _openFullPage(
+                LoginPage(
+                  auth: widget.auth,
+                  firestore: widget.firestore,
+                  googleSignInProvider: widget.googleSignInProvider,
+                  appleSignInService: widget.appleSignInService,
+                  vibrationService: widget.vibrationService,
+                ),
+              ),
+            ),
+            child: Text(context.l10n.authSelectionLogIn),
+          ),
+        ),
+      ],
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gap24),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(AppSpacing.rCard),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (phone) ...[
+            words,
+            const SizedBox(height: AppSpacing.gap16),
+            buttons,
+          ] else
+            Row(
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: AppSpacing.gap24),
+                SizedBox(width: 220, child: buttons),
+              ],
+            ),
+          const SizedBox(height: AppSpacing.gap16),
+          const LegalConsentLine(textAlign: TextAlign.start),
+        ],
+      ),
+    );
+  }
+
+  /// The website's account row: who is signed in, and signing out.
+  Widget _webProfileCard(
+    BuildContext context, {
+    required String name,
+    required String email,
+    required String? photoUrl,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return CommonStyles.buildBorderedCard(
+      context: context,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.gap20),
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.gap16,
+            runSpacing: AppSpacing.gap16,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: CircleAvatar(
+                      radius: 28,
+                      backgroundColor: colors.surfaceContainerHighest,
+                      foregroundImage: photoUrl == null || photoUrl.isEmpty
+                          ? null
+                          : CachedNetworkImageProvider(photoUrl),
+                      child: Text(
+                        name.isEmpty ? '?' : name[0].toUpperCase(),
+                        style:
+                            theme.textTheme.titleMedium?.copyWith(fontSize: 22),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gap16),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          name,
+                          style: theme.textTheme.titleLarge
+                              ?.copyWith(fontSize: 22),
+                        ),
+                        if (email.isNotEmpty)
+                          Text(email, style: theme.textTheme.bodyMedium),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              OutlinedButton(
+                style: webButtonStyle(context, foreground: colors.primary),
+                onPressed:
+                    _isSigningOut ? null : () => unawaited(_handleSignOut()),
+                child: _isSigningOut
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          // token-exempt: button submitting
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Text(context.l10n.settingsSignOut),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The website's layout: two columns of cards on a laptop, one below.
+  Widget _buildWeb(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final screen = Breakpoints.of(context);
+    final user = widget.auth.currentUser;
+    final guest = user?.isAnonymous == true;
+
+    Widget section(String title, Widget card) => Padding(
+          padding: const EdgeInsets.only(top: 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 15,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.gap12),
+              card,
+            ],
+          ),
+        );
+
+    final first = [
+      section(context.l10n.settingsAppSection, _appSettingsCard(context)),
+      // A guest has no notifications to choose between in a browser.
+      if (!guest)
+        section(
+          context.l10n.settingsNotificationsSection,
+          _notificationsCard(context),
+        ),
+    ];
+    final second = [
+      section(context.l10n.settingsPrivacySection, _privacyCard(context)),
+      section(
+        context.l10n.settingsAccountSection,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _accountCard(context),
+            if (guest)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.gap12),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    style: webLinkStyle(context),
+                    onPressed: _isSigningOut
+                        ? null
+                        : () => unawaited(_handleSignOut()),
+                    child: Text(context.l10n.settingsSignOut),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: PageWidth(
+            child: ListTileTheme(
+              data: ListTileTheme.of(context).copyWith(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.hPadding,
+                  vertical: AppSpacing.gap4,
+                ),
+                minTileHeight: 68,
+                titleTextStyle: theme.textTheme.titleMedium,
+                subtitleTextStyle: theme.textTheme.bodyMedium,
+                iconColor: colors.primary,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (Navigator.of(context).canPop())
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        style: webLinkStyle(context, color: colors.primary),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.chevron_left),
+                        label: Text(context.l10n.subHeaderBackTooltip),
+                      ),
+                    ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      context.l10n.appMenuSettings,
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontSize: switch (screen) {
+                          ScreenSize.phone => 28,
+                          ScreenSize.tablet => 34,
+                          ScreenSize.laptop => 42,
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.gap24),
+                  if (guest)
+                    _webGuestCard(context)
+                  else
+                    _webProfileCard(
+                      context,
+                      name: widget.user?.displayName ??
+                          user?.displayName ??
+                          context.l10n.settingsNoName,
+                      email: widget.user?.email ?? user?.email ?? '',
+                      photoUrl: widget.user?.photoUrl ?? user?.photoURL,
+                    ),
+                  if (screen == ScreenSize.laptop)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: first,
+                          ),
+                        ),
+                        const SizedBox(width: 48),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: second,
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    ...first,
+                    ...second,
+                  ],
+                  const SizedBox(height: AppSpacing.gap24),
+                  Text(
+                    'Bible Read · v$appVersion',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Serif section title matching the redesigned design system.
   Widget _sectionTitle(BuildContext context, String title) {
     return Text(
@@ -566,6 +1230,9 @@ class SettingsPageState extends State<SettingsPage> {
     final googleUser = widget.user;
     final firebaseUser = widget.auth.currentUser;
     final colorScheme = Theme.of(context).colorScheme;
+    if (Breakpoints.web && (firebaseUser != null || googleUser != null)) {
+      return _buildWeb(context);
+    }
 
     Widget body;
     if (firebaseUser == null && googleUser == null) {
@@ -815,259 +1482,25 @@ class SettingsPageState extends State<SettingsPage> {
             // App settings
             _sectionTitle(context, context.l10n.settingsAppSection),
             const SizedBox(height: AppSpacing.gap12),
-            CommonStyles.buildBorderedCard(
-              context: context,
-              child: Column(
-                children: [
-                  SkeletonLoader(
-                    loading: _prefsLoading,
-                    skeleton: const ListRowsSkeleton(
-                      count: 2,
-                      showAvatar: false,
-                    ),
-                    child: Column(
-                      children: [
-                        SwitchListTile(
-                          title: Text(context.l10n.settingsAutoMarkTitle),
-                          subtitle: Text(context.l10n.settingsAutoMarkBody),
-                          value: _prefs.autoMarkPlanRead,
-                          onChanged: _updatePreference,
-                          activeThumbColor: colorScheme.primary,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.hPadding,
-                            vertical: AppSpacing.gap4,
-                          ),
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: AppSpacing.hPadding,
-                          endIndent: AppSpacing.hPadding,
-                          color: colorScheme.outlineVariant,
-                        ),
-                        SwitchListTile(
-                          title: Text(
-                            context.l10n.settingsUsageMeasurementTitle,
-                          ),
-                          subtitle: Text(
-                            context.l10n.settingsUsageMeasurementBody,
-                          ),
-                          value: _prefs.usageMeasurementEnabled,
-                          onChanged: _updateUsageMeasurement,
-                          activeThumbColor: colorScheme.primary,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.hPadding,
-                            vertical: AppSpacing.gap4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _appSettingsCard(context),
             const SizedBox(height: AppSpacing.gap24),
 
             // Notifications
             _sectionTitle(context, context.l10n.settingsNotificationsSection),
             const SizedBox(height: AppSpacing.gap12),
-            CommonStyles.buildBorderedCard(
-              context: context,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    title: Text(context.l10n.settingsDailyReminder),
-                    subtitle: Text(
-                      _reminderEnabled
-                          ? context.l10n.settingsReminderAt(
-                              _reminderTime.format(context),
-                            )
-                          : context.l10n.settingsReminderOff,
-                    ),
-                    value: _reminderEnabled,
-                    onChanged: _toggleReminder,
-                  ),
-                  if (_reminderEnabled) ...[
-                    Divider(
-                      height: 1,
-                      indent: AppSpacing.hPadding,
-                      endIndent: AppSpacing.hPadding,
-                      color: colorScheme.outlineVariant,
-                    ),
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.hPadding,
-                      ),
-                      title: Text(context.l10n.settingsTime),
-                      trailing: Text(
-                        _reminderTime.format(context),
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      onTap: _pickReminderTime,
-                    ),
-                  ],
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.hPadding,
-                    endIndent: AppSpacing.hPadding,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    title: Text(context.l10n.settingsAmens),
-                    value: _notifPrefs[NotificationType.amen],
-                    onChanged: (v) =>
-                        _toggleNotifPref(NotificationType.amen, v),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.hPadding,
-                    endIndent: AppSpacing.hPadding,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    title: Text(context.l10n.settingsNudges),
-                    value: _notifPrefs[NotificationType.nudge],
-                    onChanged: (v) =>
-                        _toggleNotifPref(NotificationType.nudge, v),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.hPadding,
-                    endIndent: AppSpacing.hPadding,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    title: Text(context.l10n.settingsCallerReminders),
-                    value: _notifPrefs[NotificationType.callerReminder],
-                    onChanged: (v) =>
-                        _toggleNotifPref(NotificationType.callerReminder, v),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.hPadding,
-                    endIndent: AppSpacing.hPadding,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    title: Text(context.l10n.settingsCatchUpReminders),
-                    value: _notifPrefs[NotificationType.catchUpReminder],
-                    onChanged: (v) =>
-                        _toggleNotifPref(NotificationType.catchUpReminder, v),
-                  ),
-                ],
-              ),
-            ),
+            _notificationsCard(context),
             const SizedBox(height: AppSpacing.gap24),
 
             // Privacy, terms and support
             _sectionTitle(context, context.l10n.settingsPrivacySection),
             const SizedBox(height: AppSpacing.gap12),
-            CommonStyles.buildBorderedCard(
-              context: context,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.privacy_tip_outlined),
-                    title: Text(context.l10n.signupPrivacyPolicy),
-                    subtitle: Text(context.l10n.settingsPrivacySubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    onTap: () => _launchLegalUrl(LegalLinks.privacy),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.hPadding,
-                    endIndent: AppSpacing.hPadding,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.description_outlined),
-                    title: Text(context.l10n.signupTermsOfService),
-                    subtitle: Text(context.l10n.settingsTermsSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    onTap: () => _launchLegalUrl(LegalLinks.terms),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.hPadding,
-                    endIndent: AppSpacing.hPadding,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.rule_folder_outlined),
-                    title: Text(context.l10n.settingsPrivacyChoices),
-                    subtitle: Text(context.l10n.settingsPrivacyChoicesSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    onTap: () => _launchLegalUrl(LegalLinks.deleteAccount),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.hPadding,
-                    endIndent: AppSpacing.hPadding,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.help_outline),
-                    title: Text(context.l10n.settingsSupport),
-                    subtitle: Text(context.l10n.settingsSupportSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.hPadding,
-                    ),
-                    onTap: () => _launchLegalUrl(LegalLinks.support),
-                  ),
-                ],
-              ),
-            ),
+            _privacyCard(context),
             const SizedBox(height: AppSpacing.gap24),
 
             // Account / Danger zone
             _sectionTitle(context, context.l10n.settingsAccountSection),
             const SizedBox(height: AppSpacing.gap12),
-            CommonStyles.buildBorderedCard(
-              context: context,
-              child: ListTile(
-                leading: Icon(
-                  Icons.delete_forever_outlined,
-                  color: colorScheme.error,
-                ),
-                title: Text(
-                  context.l10n.settingsDeleteAccount,
-                  style: TextStyle(color: colorScheme.error),
-                ),
-                subtitle: Text(context.l10n.settingsDeleteAccountSubtitle),
-                trailing: const Icon(Icons.chevron_right),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.hPadding,
-                ),
-                onTap: () {
-                  unawaited(widget.vibrationService.lightImpact());
-                  _confirmDeleteAccount();
-                },
-              ),
-            ),
+            _accountCard(context),
             const SizedBox(height: AppSpacing.gap20),
             Text(
               'Bible Read · v$appVersion',
