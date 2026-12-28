@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:bible_read/l10n/bible_books.dart';
 import 'package:bible_read/l10n/l10n.dart';
+import 'package:intl/intl.dart';
 
 import '../models/read_through.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
+import 'today_web.dart';
 
 /// The full-screen moment shown when a user finishes a testament.
 ///
@@ -94,6 +98,7 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
 
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     final testament = widget.testament;
     final bible = widget.wholeBible;
 
@@ -232,6 +237,182 @@ class _ReadThroughCelebrationState extends State<ReadThroughCelebration>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The website's celebration: the words beside the testament's books, which
+  /// fill in one after the other.
+  Widget _buildWeb(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final screen = Breakpoints.of(context);
+    final phone = screen == ScreenSize.phone;
+    final laptop = screen == ScreenSize.laptop;
+    final testament = widget.testament;
+    final bible = widget.wholeBible;
+    final dim = colorScheme.onSurfaceVariant;
+
+    final finished = l10n.webFinishedOn(
+      DateFormat.MMMMEEEEd(locale?.toString()).format(testament.completedAt),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.webFinishedLap(
+            _scopeLabel(l10n, testament.scope),
+            testament.lapNumber,
+          ),
+          style: webText(
+            context,
+            14,
+            weight: FontWeight.w700,
+            color: colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Semantics(
+          header: true,
+          child: Text(
+            _headline(l10n, testament).replaceAll('\n', ' '),
+            // Already display-sized, so it grows less than the rest.
+            textScaler:
+                MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+            style: webSerifText(
+              context,
+              phone ? 44 : 68,
+              height: 1.06,
+              letterSpacing: -1,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          bible != null
+              ? finished
+              : '$finished ${_soloFooter(l10n, widget.counts, testament)}',
+          style: webText(context, 17, height: 1.5, color: dim),
+        ),
+        if (bible != null) ...[
+          const SizedBox(height: AppSpacing.gap24),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.gap20),
+            decoration: BoxDecoration(
+              color: appColors.accentSoft,
+              borderRadius: BorderRadius.circular(AppSpacing.rCard),
+              border: Border.all(
+                color: colorScheme.tertiary.withValues(alpha: 0.18),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.gap6,
+              children: [
+                Text(
+                  l10n.readThroughWholeBibleEyebrow(
+                    _ordinal(l10n, widget.counts.wholeBible).toUpperCase(),
+                  ),
+                  style: webText(
+                    context,
+                    13,
+                    weight: FontWeight.w700,
+                    color: colorScheme.onTertiaryContainer,
+                  ),
+                ),
+                Text(
+                  l10n.readThroughPairedOff,
+                  style: webSerifText(context, 20),
+                ),
+                Text(
+                  l10n.readThroughTally(
+                    widget.counts.newTestament,
+                    widget.counts.oldTestament,
+                    widget.counts.wholeBible,
+                  ),
+                  style: webText(context, 15, height: 1.45, color: dim),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final books = _FinishedBooks(
+      oldTestament: testament.scope == ReadThroughScope.oldTestament,
+    );
+    final keep = WebButton(
+      label: l10n.readThroughKeepIt,
+      onPressed: widget.onDismiss,
+    );
+
+    return Material(
+      color: colorScheme.surface,
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Padding(
+                  padding: phone
+                      ? const EdgeInsets.symmetric(horizontal: 20, vertical: 48)
+                      : const EdgeInsets.symmetric(
+                          horizontal: 56,
+                          vertical: 64,
+                        ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1160),
+                    child: laptop
+                        ? Row(
+                            spacing: 72,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    words,
+                                    const SizedBox(height: 32),
+                                    SizedBox(width: 240, child: keep),
+                                  ],
+                                ),
+                              ),
+                              Expanded(child: books),
+                            ],
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              words,
+                              const SizedBox(height: 32),
+                              books,
+                              const SizedBox(height: 36),
+                              Center(
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 420),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: keep,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -386,6 +567,91 @@ class _WholeBibleBand extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A tile for each book of the testament, filled in one after the other.
+class _FinishedBooks extends StatelessWidget {
+  const _FinishedBooks({required this.oldTestament});
+
+  final bool oldTestament;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final phone = Breakpoints.of(context) == ScreenSize.phone;
+    final columns = phone ? 4 : 6;
+    final gap = phone ? AppSpacing.gap8 : AppSpacing.gap12;
+    final names = shortBookNames(
+      Localizations.maybeLocaleOf(context)?.languageCode,
+      oldTestament: oldTestament,
+    );
+    // The last tile starts 200 + 45 ms per book in and takes 500 ms.
+    final length = 700 + 45 * names.length;
+
+    Widget tile(int index, double ms) {
+      final fill =
+          Curves.ease.transform(((ms - 200 - 45 * index) / 500).clamp(0, 1));
+      return Container(
+        height: phone ? 46 : 68,
+        decoration: BoxDecoration(
+          color: Color.lerp(
+            colorScheme.surfaceContainerHighest,
+            colorScheme.primary,
+            fill,
+          ),
+          borderRadius: BorderRadius.circular(AppSpacing.rChip),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap4),
+        alignment: Alignment.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            names[index],
+            style: webText(
+              context,
+              phone ? 14 : 16,
+              weight: FontWeight.w600,
+              color: Color.lerp(
+                colorScheme.onSurfaceVariant,
+                colorScheme.onPrimary,
+                fill,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      image: true,
+      label: context.l10n.webFinishedBooks(oldTestament ? 'old' : 'new'),
+      excludeSemantics: true,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: length.toDouble()),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : Duration(milliseconds: length),
+        builder: (context, ms, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: gap,
+          children: [
+            for (var row = 0; row < names.length; row += columns)
+              Row(
+                spacing: gap,
+                children: [
+                  for (var i = row; i < row + columns; i++)
+                    Expanded(
+                      child: i < names.length
+                          ? tile(i, ms)
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
