@@ -6,11 +6,18 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/l10n.dart';
 import '../legal_links.dart';
+import 'legal_consent_line.dart';
 
 /// California Notice at Collection summary with links to the Privacy Policy
 /// and Terms of Service, shown before guest and social sign-in.
 class NoticeAtCollection extends StatefulWidget {
-  const NoticeAtCollection({super.key, this.showTerms = true});
+  const NoticeAtCollection({
+    super.key,
+    this.showTerms = true,
+    this.textAlign = TextAlign.center,
+  });
+
+  final TextAlign textAlign;
 
   /// False where a [LegalConsentLine] on the same screen already links the
   /// Terms of Service. The Privacy Policy link always stays.
@@ -66,14 +73,14 @@ class _NoticeAtCollectionState extends State<NoticeAtCollection> {
             style: baseStyle?.copyWith(fontWeight: FontWeight.w600),
           ),
           TextSpan(text: context.l10n.noticeAtCollectionBody),
-          TextSpan(
+          legalLinkSpan(
             text: context.l10n.signupPrivacyPolicy,
             style: linkStyle,
             recognizer: _privacyRecognizer,
           ),
           if (widget.showTerms) ...[
             TextSpan(text: context.l10n.signupTermsAnd),
-            TextSpan(
+            legalLinkSpan(
               text: context.l10n.signupTermsOfService,
               style: linkStyle,
               recognizer: _termsRecognizer,
@@ -82,7 +89,7 @@ class _NoticeAtCollectionState extends State<NoticeAtCollection> {
           TextSpan(text: context.l10n.signupTermsSuffix),
         ],
       ),
-      textAlign: TextAlign.center,
+      textAlign: widget.textAlign,
     );
   }
 }
