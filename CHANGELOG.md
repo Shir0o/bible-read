@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.51.0](https://github.com/Shir0o/bible-read/compare/v1.50.0...v1.51.0) (2026-12-28)
+
+
+### Features
+
+* **web:** add the website version of Bible Read ([#1193](https://github.com/Shir0o/bible-read/issues/1193)) ([f5b66af](https://github.com/Shir0o/bible-read/commit/f5b66afd0af55a9baaed3d53a7c60ee2a03535b2))
+
+
+### Bug Fixes
+
+* **groups:** keep everyone's reading marks when the owner reschedules ([#1191](https://github.com/Shir0o/bible-read/issues/1191)) ([c4989da](https://github.com/Shir0o/bible-read/commit/c4989daa96f71d379bf8b20f70c84421be65f55f))
+* **groups:** let readers join and leave groups, and join private ones by code ([#1189](https://github.com/Shir0o/bible-read/issues/1189)) ([e8948b9](https://github.com/Shir0o/bible-read/commit/e8948b96face8c44314f69923d347a21c2ec60ab))
+* **privacy:** remove all of a reader's data when they delete their account ([#1188](https://github.com/Shir0o/bible-read/issues/1188)) ([0ab6fbb](https://github.com/Shir0o/bible-read/commit/0ab6fbbeb6440f08d2dbf40613ec5aed488b9b8d))
+* **welcome:** keep text off the photo and tidy the welcome screen ([#1192](https://github.com/Shir0o/bible-read/issues/1192)) ([85da972](https://github.com/Shir0o/bible-read/commit/85da9720d765a5b1c155f4c74abf44d3570ac0f4))
+
 ## [1.50.0](https://github.com/Shir0o/bible-read/compare/v1.49.1...v1.50.0) (2026-12-27)
 
 
