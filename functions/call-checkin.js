@@ -739,7 +739,10 @@ async function runMarkCallAttendees({
       await batch.commit();
       result.marked.push(uid);
     } catch (err) {
-      logger.error('Failed to mark call attendee', uid, err);
+      logger.error(
+        'Failed to mark call attendee',
+        err?.code ?? err?.name ?? 'unknown',
+      );
       result.skipped.push(uid);
     }
   }

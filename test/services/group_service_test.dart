@@ -148,7 +148,7 @@ void main() {
           .get();
       expect(member.data()?['name'], 'Display Name');
 
-      // 3. Email Username
+      // 3. Email only: no name is derived from the email address.
       await firestore.collection('users').doc('u3').set({
         'email': 'user@test.com',
       });
@@ -159,7 +159,7 @@ void main() {
           .collection(GroupCollections.members)
           .doc('u3')
           .get();
-      expect(member.data()?['name'], 'user');
+      expect(member.data()?['name'], isNull);
     });
 
     test('joinGroup adds member directly', () async {
@@ -541,7 +541,7 @@ void main() {
     });
 
     test(
-      'memberNames falls back to displayName or email when name is missing',
+      'memberNames falls back to displayName and ignores email when name is missing',
       () async {
         final groupRef =
             firestore.collection(GroupCollections.groups).doc('g1');
@@ -563,7 +563,7 @@ void main() {
           'role': 'member',
         });
 
-        // Member 3: Has email in users (Fallback case 2)
+        // Member 3: Has email only in users (no derived name).
         await firestore.collection('users').doc('u3').set({
           'email': 'charlie@test.com',
         });
@@ -578,7 +578,6 @@ void main() {
             isA<List<String>>().having((l) => l.toSet(), 'names', {
               'Alice',
               'Bob',
-              'charlie',
             }),
           ),
         );

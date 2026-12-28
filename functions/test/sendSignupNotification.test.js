@@ -141,7 +141,8 @@ afterEach(() => utils.invalidateUserCache());
 
     assert.ok(stderrStub.called);
     const log = stderrStub.getCall(0).args[0];
-    assert.match(log, /No FCM token for admin user admin1/);
+    assert.match(log, /No FCM token configured for admin user/);
+    assert.ok(!log.includes('admin1'), 'log should not include raw admin UID');
     assert.equal(sent, false);
 
     stderrStub.restore();
