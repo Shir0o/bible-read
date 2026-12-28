@@ -5,7 +5,7 @@ import 'package:bible_read/theme/breakpoints.dart';
 import 'package:bible_read/widgets/app_menu_sheet.dart';
 import 'package:bible_read/widgets/app_top_bar.dart';
 import 'package:bible_read/widgets/check_in_calendar_button.dart';
-import 'package:bible_read/pages/check_in_page.dart';
+import 'package:bible_read/pages/tear_check_in_page.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -178,7 +178,7 @@ void main() {
     await tester.tap(find.byType(CheckInCalendarButton));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(CheckInPage), findsOneWidget);
+    expect(find.byType(TearCheckInPage), findsOneWidget);
     expect(find.byType(AppTopBar), findsNothing);
   });
 }

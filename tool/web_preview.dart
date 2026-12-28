@@ -10,6 +10,10 @@
 ///   ?as=new     signed in, with no plan and no group yet
 ///   ?as=guest   reading without an account
 ///   ?as=out     signed out
+///   ?as=rest    the same as member, on a day without a reading
+///   ?as=ended   the same, after the plan's last day
+///   ?as=sync    the same, and marking a reading asks the one-time question
+///   ?as=finished  the same, with the New Testament just finished
 ///   &read=1     today is already read
 ///   &lang=es    in Spanish
 /// Changes last until the page is reloaded. Anything that needs a Cloud
@@ -128,15 +132,16 @@ class _Seeder {
     if (scenario == 'guest') return _seedPlan();
     await _user.set({'displayName': _circle[_sam]});
     await _user.collection('settings').doc('general').set({
-      'syncPromptAnswered': true,
-      'autoMarkPlanRead': true,
+      'syncPromptAnswered': scenario != 'sync',
+      'autoMarkPlanRead': scenario != 'sync',
       'pinnedReadingId': 'plan:bible-in-a-year',
     });
     if (scenario == 'new') return;
-    await _seedPlan();
+    final rest = scenario == 'rest';
+    await _seedPlan(rest: rest, ended: scenario == 'ended');
     await _seedDaysRead();
-    await _seedLibrary();
-    await _seedGroup();
+    await _seedLibrary(justFinished: scenario == 'finished');
+    await _seedGroup(rest: rest);
     if (scenario == 'caller') {
       await _group.collection('private').doc('callSchedule').set({
         '${today.weekday}': const CallerSlot(
@@ -149,8 +154,8 @@ class _Seeder {
 
   /// Four Old Testament chapters and one New every weekday. Today is reading
   /// 214 of 260 and the two before it are missed.
-  Future<void> _seedPlan() async {
-    const todayIndex = 213;
+  Future<void> _seedPlan({bool rest = false, bool ended = false}) async {
+    final todayIndex = ended ? 259 : 213;
     List<String> chapters(Iterable<String> books) => [
           for (final book in books)
             for (var c = 1; c <= ReferenceParser.chapterCount(book)!; c++)
@@ -159,7 +164,11 @@ class _Seeder {
     final old = chapters(ReferenceParser.allBooks.take(39));
     final newer = chapters(ReferenceParser.allBooks.skip(39));
 
-    final dates = _readingDays(before: todayIndex, after: 46);
+    final dates = _readingDays(
+      before: ended ? 260 : todayIndex,
+      after: ended ? 0 : 46,
+      withToday: !rest && !ended,
+    );
     final start = dates.first;
     final plan = ReadingPlan(
       id: 'bible-in-a-year',
@@ -184,7 +193,13 @@ class _Seeder {
       userId: _sam,
       startDate: start,
       completedDays: [
-        for (final day in plan.schedule.take(todayIndex - 2)) day.day,
+        if (rest || ended) ...[
+          // The two missed ones are from the week before.
+          for (final (i, day) in plan.schedule.indexed)
+            if (i <= todayIndex && dates[i].isBefore(today))
+              if (i != todayIndex - 8 && i != todayIndex - 6) day.day,
+        ] else
+          for (final day in plan.schedule.take(todayIndex - 2)) day.day,
       ],
     );
     await _user
@@ -208,7 +223,7 @@ class _Seeder {
 
   /// Once through the whole Bible and a second time through the New
   /// Testament, now up to Ezekiel and Hebrews.
-  Future<void> _seedLibrary() async {
+  Future<void> _seedLibrary({bool justFinished = false}) async {
     var coverage = LapCoverage.empty;
     final books = ReferenceParser.allBooks;
     coverage = coverage.plus({
@@ -225,14 +240,21 @@ class _Seeder {
         .doc('current')
         .set(coverage.toMap());
 
-    Future<void> finished(String id, ReadThroughScope scope, int daysAgo) =>
+    Future<void> finished(
+      String id,
+      ReadThroughScope scope,
+      int daysAgo, {
+      int lap = 1,
+      bool celebrated = true,
+    }) =>
         _user.collection('read_throughs').doc(id).set({
           ...ReadThrough(
             id: id,
             scope: scope,
             completedAt: _shift(-daysAgo),
             source: ReadThroughSource.backfilled,
-            celebrated: true,
+            lapNumber: lap,
+            celebrated: celebrated,
             pairedOtId: scope == ReadThroughScope.wholeBible ? 'ot1' : null,
             pairedNtId: scope == ReadThroughScope.wholeBible ? 'nt1' : null,
           ).toFirestore(),
@@ -240,12 +262,21 @@ class _Seeder {
     await finished('ot1', ReadThroughScope.oldTestament, 420);
     await finished('nt1', ReadThroughScope.newTestament, 420);
     await finished('whole1', ReadThroughScope.wholeBible, 420);
-    await finished('nt2', ReadThroughScope.newTestament, 90);
+    await finished('nt2', ReadThroughScope.newTestament, 90, lap: 2);
+    if (justFinished) {
+      await finished(
+        'nt3',
+        ReadThroughScope.newTestament,
+        0,
+        lap: 3,
+        celebrated: false,
+      );
+    }
   }
 
   /// Morning Light reads a chapter of Luke every weekday; today is Luke 14.
-  Future<void> _seedGroup() async {
-    final dates = _readingDays(before: 13, after: 10);
+  Future<void> _seedGroup({bool rest = false}) async {
+    final dates = _readingDays(before: 13, after: 10, withToday: !rest);
     await _group.set({
       'name': 'Morning Light',
       'ownerUid': 'elias',
@@ -348,7 +379,12 @@ class _Seeder {
 
   /// Weekdays around today: [before] of them, today, then [after] more. Today
   /// is always one, so the sample looks the same at the weekend.
-  List<DateTime> _readingDays({required int before, required int after}) {
+  /// Leave it out with [withToday].
+  List<DateTime> _readingDays({
+    required int before,
+    required int after,
+    bool withToday = true,
+  }) {
     List<DateTime> walk(int count, int step) {
       final days = <DateTime>[];
       for (var offset = step; days.length < count; offset += step) {
@@ -358,6 +394,10 @@ class _Seeder {
       return days;
     }
 
-    return [...walk(before, -1).reversed, today, ...walk(after, 1)];
+    return [
+      ...walk(before, -1).reversed,
+      if (withToday) today,
+      ...walk(after, 1),
+    ];
   }
 }
