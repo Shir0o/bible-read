@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.52.1](https://github.com/Shir0o/bible-read/compare/v1.52.0...v1.52.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **auth:** keep a guest's reading history when they sign up ([#1194](https://github.com/Shir0o/bible-read/issues/1194)) ([47b39ed](https://github.com/Shir0o/bible-read/commit/47b39ed46a14b671baf30cbc126d7eb6e791efbe))
+* **auth:** let a guest log in to an account they already have ([#1202](https://github.com/Shir0o/bible-read/issues/1202)) ([aa7bab2](https://github.com/Shir0o/bible-read/commit/aa7bab284dfffa38ed45168b2051a6eb1e8da987))
+
 ## [1.52.0](https://github.com/Shir0o/bible-read/compare/v1.51.1...v1.52.0) (2026-12-28)
 
 
