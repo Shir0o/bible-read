@@ -45,7 +45,12 @@ class AppTopBar extends StatelessWidget {
             height: height,
             constraints:
                 const BoxConstraints(maxWidth: Breakpoints.maxPageWidth),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap40),
+            // The account button's circle is 4px inside its target; this much
+            // less padding puts it on the page's right edge.
+            padding: const EdgeInsets.only(
+              left: AppSpacing.gap40,
+              right: AppSpacing.gap40 - AppSpacing.gap4,
+            ),
             // The bar has a fixed height, so its text may only grow so far.
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.3,

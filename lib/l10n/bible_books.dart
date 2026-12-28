@@ -85,3 +85,34 @@ extension BibleBookNamesX on BuildContext {
         Localizations.maybeLocaleOf(this)?.languageCode,
       );
 }
+
+/// Short book names for small tiles, in Bible order.
+const List<String> _englishShortNames = [
+  'Gen', 'Exod', 'Lev', 'Num', 'Deut', 'Josh', 'Judg', 'Ruth', '1 Sam', //
+  '2 Sam', '1 Kgs', '2 Kgs', '1 Chr', '2 Chr', 'Ezra', 'Neh', 'Esth', 'Job',
+  'Ps', 'Prov', 'Eccl', 'Song', 'Isa', 'Jer', 'Lam', 'Ezek', 'Dan', 'Hos',
+  'Joel', 'Amos', 'Obad', 'Jonah', 'Mic', 'Nah', 'Hab', 'Zeph', 'Hag',
+  'Zech', 'Mal', 'Matt', 'Mark', 'Luke', 'John', 'Acts', 'Rom', '1 Cor',
+  '2 Cor', 'Gal', 'Eph', 'Phil', 'Col', '1 Th', '2 Th', '1 Tim', '2 Tim',
+  'Titus', 'Phlm', 'Heb', 'Jas', '1 Pet', '2 Pet', '1 Jn', '2 Jn', '3 Jn',
+  'Jude', 'Rev',
+];
+const List<String> _spanishShortNames = [
+  'Gén', 'Éx', 'Lev', 'Núm', 'Deut', 'Jos', 'Jue', 'Rut', '1 Sam', //
+  '2 Sam', '1 Rey', '2 Rey', '1 Cr', '2 Cr', 'Esd', 'Neh', 'Est', 'Job',
+  'Sal', 'Prov', 'Ecl', 'Cant', 'Is', 'Jer', 'Lam', 'Ez', 'Dan', 'Os',
+  'Joel', 'Am', 'Abd', 'Jon', 'Miq', 'Nah', 'Hab', 'Sof', 'Hag',
+  'Zac', 'Mal', 'Mat', 'Mar', 'Luc', 'Juan', 'Hech', 'Rom', '1 Cor',
+  '2 Cor', 'Gál', 'Ef', 'Fil', 'Col', '1 Tes', '2 Tes', '1 Tim', '2 Tim',
+  'Tito', 'Flm', 'Heb', 'Sant', '1 Ped', '2 Ped', '1 Jn', '2 Jn', '3 Jn',
+  'Jud', 'Apoc',
+];
+
+/// The short names of the 39 books of the Old Testament or the 27 of the New.
+List<String> shortBookNames(
+  String? languageCode, {
+  required bool oldTestament,
+}) {
+  final names = languageCode == 'es' ? _spanishShortNames : _englishShortNames;
+  return oldTestament ? names.sublist(0, 39) : names.sublist(39);
+}

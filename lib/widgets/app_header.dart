@@ -7,6 +7,7 @@ import 'package:bible_read/l10n/l10n.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/breakpoints.dart';
+import 'app_top_bar.dart';
 import 'common_styles.dart';
 import 'navigation_menu_scope.dart';
 
@@ -41,6 +42,10 @@ class AppHeader extends StatelessWidget {
   /// Optional ambient sync status indicator shown beside the date eyebrow.
   final Widget? syncIndicator;
 
+  /// Whether the header adds the page's side padding itself. False on web
+  /// pages inside a [PageWidth], which already has it.
+  final bool padded;
+
   const AppHeader({
     super.key,
     required this.auth,
@@ -52,6 +57,7 @@ class AppHeader extends StatelessWidget {
     this.action,
     this.status,
     this.syncIndicator,
+    this.padded = true,
   });
 
   static const double _maxTitleScale = 1.15;
@@ -71,13 +77,15 @@ class AppHeader extends StatelessWidget {
         final useCompactLayout =
             compact || constraints.maxWidth < _compactWidthBreakpoint;
         return Container(
-          constraints: const BoxConstraints(minHeight: 80),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.hPadding,
-            AppSpacing.gap8,
-            AppSpacing.hPadding,
-            AppSpacing.gap16,
-          ),
+          constraints: BoxConstraints(minHeight: padded ? 80 : 0),
+          padding: padded
+              ? const EdgeInsets.fromLTRB(
+                  AppSpacing.hPadding,
+                  AppSpacing.gap8,
+                  AppSpacing.hPadding,
+                  AppSpacing.gap16,
+                )
+              : const EdgeInsets.only(bottom: AppSpacing.gap20),
           child: useCompactLayout
               ? _buildCompactContent(
                   context,
@@ -161,9 +169,11 @@ class AppHeader extends StatelessWidget {
         Text(
           eyebrow.toUpperCase(),
           key: const ValueKey('app_header_eyebrow'),
-          style: AppTextStyles.caption(
-            context,
-          ).copyWith(color: colorScheme.onSurfaceVariant),
+          style: AppTextStyles.caption(context).copyWith(
+            color: colorScheme.onSurfaceVariant,
+            fontSize: Breakpoints.web ? 12 : null,
+            letterSpacing: Breakpoints.web ? 1.4 : null,
+          ),
         ),
         if (syncIndicator != null) syncIndicator!,
       ],
@@ -181,9 +191,16 @@ class AppHeader extends StatelessWidget {
         key: const ValueKey('app_header_title'),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.topBarTitle(
-          context,
-        ).copyWith(color: colorScheme.onSurface),
+        style: AppTextStyles.topBarTitle(context).copyWith(
+          color: colorScheme.onSurface,
+          fontSize: !Breakpoints.web
+              ? null
+              : switch (Breakpoints.of(context)) {
+                  ScreenSize.phone => 28,
+                  ScreenSize.tablet => 34,
+                  ScreenSize.laptop => 42,
+                },
+        ),
       ),
     );
   }
@@ -209,8 +226,23 @@ class AppHeader extends StatelessWidget {
             const SizedBox(width: AppSpacing.gap12),
             status!,
           ],
-          const SizedBox(width: AppSpacing.gap12),
-          _Avatar(user: user, vibrationService: vibrationService),
+          if (Breakpoints.web)
+            // The round button is 4px smaller than its target on each side;
+            // moved out by that much, it ends on the page's edge.
+            Transform.translate(
+              offset: const Offset(AppSpacing.gap4, 0),
+              child: TopBarAccountButton(
+                user: user,
+                onPressed: () {
+                  vibrationService.lightImpact();
+                  NavigationMenuScope.maybeOf(context)?.showMenu(context);
+                },
+              ),
+            )
+          else ...[
+            const SizedBox(width: AppSpacing.gap12),
+            _Avatar(user: user, vibrationService: vibrationService),
+          ],
         ],
       ],
     );

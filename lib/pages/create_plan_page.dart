@@ -58,6 +58,14 @@ class CreatePlanPage extends StatefulWidget {
   /// on [PlanAudience.group].
   final PlanAudience initialAudience;
 
+  /// What a new plan starts out reading, when the reader picked it on the way
+  /// here: a method, or some books with [PlanType.sequential].
+  final PlanType initialType;
+  final List<String>? initialBooks;
+
+  /// A new plan's length in days; a year when null.
+  final int? initialDays;
+
   const CreatePlanPage({
     super.key,
     required this.firestore,
@@ -67,6 +75,9 @@ class CreatePlanPage extends StatefulWidget {
     this.editingProgress,
     this.groupService,
     this.initialAudience = PlanAudience.solo,
+    this.initialType = PlanType.sequential,
+    this.initialBooks,
+    this.initialDays,
   });
 
   @override
@@ -100,7 +111,15 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   void initState() {
     super.initState();
     final plan = widget.editingPlan;
-    if (plan == null) return;
+    if (plan == null) {
+      _selectedType = widget.initialType;
+      if (widget.initialBooks case final books?) {
+        _isCustomPlanExpanded = true;
+        _applyBooks(books);
+      }
+      if (widget.initialDays case final days?) _setLength(days);
+      return;
+    }
 
     // Pre-fill from the plan being edited so the form mirrors its current
     // configuration. Anchor the start date to the existing progress so the
