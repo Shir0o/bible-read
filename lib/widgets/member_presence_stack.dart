@@ -22,12 +22,17 @@ class MemberPresenceStack extends StatelessWidget {
   /// Whether to overlay a success check on finished members.
   final bool showDoneBadge;
 
+  /// The ring around each avatar: the colour behind the stack. The page's
+  /// surface when null.
+  final Color? ringColor;
+
   const MemberPresenceStack({
     super.key,
     required this.members,
     this.size = 32,
     this.max = 3,
     this.showDoneBadge = true,
+    this.ringColor,
   });
 
   @override
@@ -93,7 +98,10 @@ class MemberPresenceStack extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: colorScheme.surfaceContainerHighest,
-            border: Border.all(color: colorScheme.surface, width: 2),
+            border: Border.all(
+              color: ringColor ?? colorScheme.surface,
+              width: 2,
+            ),
             image: member.photoUrl != null
                 ? DecorationImage(
                     image: CachedNetworkImageProvider(member.photoUrl!),

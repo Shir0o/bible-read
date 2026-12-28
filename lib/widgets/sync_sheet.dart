@@ -1,9 +1,11 @@
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:bible_read/l10n/l10n.dart';
 
 import 'app_bottom_sheet.dart';
 import 'common_styles.dart';
+import 'today_web.dart';
 
 /// The one-time choice that lets finishing a plan reading also count as
 /// "showing up" for the day.
@@ -20,6 +22,13 @@ class SyncSheet extends StatelessWidget {
 
   /// Shows the sheet and resolves to the user's choice (see class docs).
   static Future<bool?> show(BuildContext context) {
+    if (Breakpoints.web) {
+      return showDialog<bool>(
+        context: context,
+        barrierColor: AppColors.of(context).scrim,
+        builder: (context) => const _SyncDialog(),
+      );
+    }
     return showAppSheet<bool>(
       context: context,
       builder: (context) => const SyncSheet(),
@@ -122,6 +131,98 @@ class SyncSheet extends StatelessWidget {
             child: Text(context.l10n.syncSheetKeepSeparate),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The same question on the website: a dialog, resting on the bottom edge of
+/// a phone.
+class _SyncDialog extends StatelessWidget {
+  const _SyncDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final phone = Breakpoints.of(context) == ScreenSize.phone;
+    const corner = Radius.circular(AppSpacing.rSheet);
+    final dim = colorScheme.onSurfaceVariant;
+
+    return Dialog(
+      alignment: phone ? Alignment.bottomCenter : Alignment.center,
+      insetPadding: phone ? EdgeInsets.zero : const EdgeInsets.all(20),
+      constraints: BoxConstraints(
+        minWidth: phone ? double.infinity : 0,
+        maxWidth: phone ? double.infinity : 480,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: phone
+            ? const BorderRadius.vertical(top: corner)
+            : const BorderRadius.all(corner),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        padding: phone
+            ? const EdgeInsets.fromLTRB(20, 24, 20, 28)
+            : const EdgeInsets.all(AppSpacing.gap32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.gap12,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.gap4,
+                    children: [
+                      Text(
+                        l10n.syncSheetTitle,
+                        style: webSerifText(context, 26, height: 1.2),
+                      ),
+                      Text(
+                        l10n.syncSheetSubtitle,
+                        style: webText(context, 15, height: 1.5, color: dim),
+                      ),
+                    ],
+                  ),
+                ),
+                // Its cross, not its 44px target, lines up with the text.
+                Transform.translate(
+                  offset: const Offset(10, -8),
+                  child: IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    tooltip:
+                        MaterialLocalizations.of(context).closeButtonTooltip,
+                    constraints:
+                        const BoxConstraints.tightFor(width: 44, height: 44),
+                    icon: Icon(Icons.close_rounded, size: 22, color: dim),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(l10n.webSyncBody, style: webText(context, 16, height: 1.5)),
+            const SizedBox(height: 22),
+            WebButton(
+              label: l10n.syncSheetConfirm,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            const SizedBox(height: 10),
+            WebButton(
+              label: l10n.syncSheetKeepSeparate,
+              onPressed: () => Navigator.of(context).pop(false),
+              primary: false,
+            ),
+            const SizedBox(height: AppSpacing.gap16),
+            Text(
+              l10n.webSyncSettingsHint,
+              style: webText(context, 14, height: 1.5, color: dim),
+            ),
+          ],
+        ),
       ),
     );
   }

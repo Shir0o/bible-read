@@ -3997,5 +3997,304 @@
   "webNudgeSent": "Nudge sent",
   "@webNudgeSent": {
     "description": "A member's row once a nudge has gone to them."
+  },
+  "webTodayBehindSubtitle": "Any order, no rush",
+  "@webTodayBehindSubtitle": {
+    "description": "Under \"2 readings behind\" on Today."
+  },
+  "webTodayShownUp": "You’ve shown up today",
+  "@webTodayShownUp": {
+    "description": "Shown once the reader has checked in today."
+  },
+  "webTodayRead": "Read",
+  "@webTodayRead": {
+    "description": "Shown once today's reading is marked, and read out for a check mark in the week list."
+  },
+  "webTodayThisWeek": "This week",
+  "@webTodayThisWeek": {
+    "description": "Heading over this week's readings."
+  },
+  "webTodayNothingThisWeek": "Nothing planned this week",
+  "@webTodayNothingThisWeek": {
+    "description": "In the week list when the plan has no reading this week."
+  },
+  "webTodayReaders": "{count, plural, =0{No one has read yet today} =1{1 read today} other{{count} read today}}",
+  "@webTodayReaders": {
+    "description": "How many people in the reader's groups have read today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webTodayReadersMore": "{count, plural, =1{{names} & 1 other} other{{names} & {count} others}}",
+  "@webTodayReadersMore": {
+    "description": "Who has read today: up to two names, then how many more.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webTodayTwoReaders": "{first} and {second}",
+  "@webTodayTwoReaders": {
+    "description": "The two people who have read today.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "webTodayYou": "You",
+  "@webTodayYou": {
+    "description": "The reader, in the list of who has read today."
+  },
+  "webTodayRestDay": "Nothing planned today.",
+  "@webTodayRestDay": {
+    "description": "On a rest day with no later reading."
+  },
+  "webTodayRestNextTomorrow": "Nothing planned today. Next is {reading}, tomorrow.",
+  "@webTodayRestNextTomorrow": {
+    "description": "On a rest day, when the next reading is tomorrow.",
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
+  "webTodayRestNextOn": "Nothing planned today. Next is {reading}, {date}.",
+  "@webTodayRestNextOn": {
+    "description": "On a rest day, with the day of the next reading.",
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webTodayNextTomorrow": "Next is {reading}, tomorrow",
+  "@webTodayNextTomorrow": {
+    "description": "Under another plan's name on a rest day.",
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
+  "webTodayNextOn": "Next is {reading}, {date}",
+  "@webTodayNextOn": {
+    "description": "Under another plan's name on a rest day.",
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webTodayShowUp": "Show up today",
+  "@webTodayShowUp": {
+    "description": "Opens the check-in."
+  },
+  "webTodayFinishAtYourPace": "Finish at your pace",
+  "@webTodayFinishAtYourPace": {
+    "description": "Large heading once a plan's last day has passed."
+  },
+  "webTodayEndedBody": "{remaining, plural, =1{1 reading left of {total}. The window closed on {date}, but it stays here until you finish. No rush.} other{{remaining} readings left of {total}. The window closed on {date}, but it stays here until you finish. No rush.}}",
+  "@webTodayEndedBody": {
+    "description": "Explains a plan whose last day has passed.",
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webTodayReadingsLeft": "Readings left",
+  "@webTodayReadingsLeft": {
+    "description": "Heading over the unread readings of a plan that has ended."
+  },
+  "webTodayFromDate": "From {date}",
+  "@webTodayFromDate": {
+    "description": "The day an unread reading was planned for.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webTodayNextPlan": "Start your next plan",
+  "@webTodayNextPlan": {
+    "description": "Opens the new plan page."
+  },
+  "webTodayNextPlanSubtitle": "Keep going once this one is done",
+  "@webTodayNextPlanSubtitle": {
+    "description": "Under \"Start your next plan\"."
+  },
+  "webTodayYourReading": "Your reading",
+  "@webTodayYourReading": {
+    "description": "Heading over Today before the first plan."
+  },
+  "webTodayFirstPlan": "Your first plan",
+  "@webTodayFirstPlan": {
+    "description": "Small label on the card that invites to a first plan."
+  },
+  "webTodayFirstPlanBody": "Optional: a gentle rhythm to read by, on your own or together.",
+  "@webTodayFirstPlanBody": {
+    "description": "Under \"Start a reading plan\"."
+  },
+  "webTodayChooseReading": "Choose what to read",
+  "@webTodayChooseReading": {
+    "description": "Opens the new plan page."
+  },
+  "webTodayGoodPlaces": "Good places to begin",
+  "@webTodayGoodPlaces": {
+    "description": "Heading over four ready-made choices for a first plan."
+  },
+  "webTodayWholeBible": "The whole Bible",
+  "@webTodayWholeBible": {
+    "description": "A choice for a first plan."
+  },
+  "webTodayWholeBibleSubtitle": "1,189 chapters, about a year",
+  "@webTodayWholeBibleSubtitle": {
+    "description": "Size of a first plan."
+  },
+  "webTodayNewTestamentSubtitle": "260 chapters, about 3 months",
+  "@webTodayNewTestamentSubtitle": {
+    "description": "Size of a first plan."
+  },
+  "webTodayGospels": "The Gospels",
+  "@webTodayGospels": {
+    "description": "A choice for a first plan."
+  },
+  "webTodayGospelsSubtitle": "89 chapters, about a month",
+  "@webTodayGospelsSubtitle": {
+    "description": "Size of a first plan."
+  },
+  "webTodayPsalmsSubtitle": "150 psalms, about 2 months",
+  "@webTodayPsalmsSubtitle": {
+    "description": "Size of a first plan."
+  },
+  "webTodayShowUpSubtitle": "Any reading counts, plan or not",
+  "@webTodayShowUpSubtitle": {
+    "description": "Under \"Show up today\"."
+  },
+  "webTodayFindGroupSubtitle": "Join an open group to read together",
+  "@webTodayFindGroupSubtitle": {
+    "description": "Under \"Find a group\"."
+  },
+  "webTodayHaveCodeSubtitle": "Enter one a friend sent you",
+  "@webTodayHaveCodeSubtitle": {
+    "description": "Under \"Have a code?\"."
+  },
+  "webSyncBody": "When you finish a reading from a plan, should it also count as showing up for the day? Your daily habit can stand on its own. This just saves you the second tap.",
+  "@webSyncBody": {
+    "description": "The one-time question after the first plan reading."
+  },
+  "webSyncSettingsHint": "You can change this anytime in Settings.",
+  "@webSyncSettingsHint": {
+    "description": "Under the one-time question."
+  },
+  "webCheckInTearHint": "Tear off today’s page.",
+  "@webCheckInTearHint": {
+    "description": "Under \"Did you read today?\" beside a tear-off calendar."
+  },
+  "webCheckInTearLabel": "I read today",
+  "@webCheckInTearLabel": {
+    "description": "Read out for the calendar page that checks in when pressed."
+  },
+  "webCheckInIRead": "I read",
+  "@webCheckInIRead": {
+    "description": "On the calendar page that checks in when pressed."
+  },
+  "webCheckInReaders": "{others, plural, =0{You read today.} =1{You and one other read today.} other{You and {words} others read today.}}",
+  "@webCheckInReaders": {
+    "description": "After checking in: how many others in the reader’s groups have read today; words is webCheckInCount.",
+    "placeholders": {
+      "others": {
+        "type": "int"
+      },
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "webCheckInCount": "{key, select, n2{two} n3{three} n4{four} n5{five} n6{six} n7{seven} n8{eight} n9{nine} n10{ten} other{{count}}}",
+  "@webCheckInCount": {
+    "description": "A small number in words, for webCheckInReaders.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webCheckInNotYet": "Not yet",
+  "@webCheckInNotYet": {
+    "description": "Closes the check-in without checking in."
+  },
+  "webCheckInDayShownUp": "{date}, shown up",
+  "@webCheckInDayShownUp": {
+    "description": "Read out for a day of the week the reader checked in.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webCheckInDayToday": "{date}, today",
+  "@webCheckInDayToday": {
+    "description": "Read out for today in the week.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webFinishedLap": "{scope}, lap {lap}",
+  "@webFinishedLap": {
+    "description": "Small label over the celebration of a finished testament.",
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "lap": {
+        "type": "int"
+      }
+    }
+  },
+  "webFinishedOn": "Finished {date}.",
+  "@webFinishedOn": {
+    "description": "The day a testament was finished.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webFinishedBooks": "{testament, select, old{All 39 Old Testament books read} other{All 27 New Testament books read}}",
+  "@webFinishedBooks": {
+    "description": "Read out for the picture of the testament’s books.",
+    "placeholders": {
+      "testament": {
+        "type": "String"
+      }
+    }
   }
 }
