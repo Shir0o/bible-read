@@ -9,10 +9,14 @@ import '../services/group_service.dart';
 import '../services/join_code_service.dart';
 import '../services/vibration_service.dart';
 import '../widgets/common_styles.dart';
+import '../widgets/community/empty_group_state.dart';
+import '../widgets/community/web_page.dart';
 import '../widgets/join_code_keys.dart';
 import '../widgets/sub_header.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
+import 'main_page.dart';
 
 /// Page to enter a 6-character group join code to preview and join a group.
 class JoinByCodePage extends StatefulWidget {
@@ -167,8 +171,204 @@ class _JoinByCodePageState extends State<JoinByCodePage> {
   String _memberCountText(int count) =>
       context.l10n.communityMemberCount(count);
 
+  /// The website's layout: the field and the group found in cards, with the
+  /// other ways into a group beside them.
+  Widget _buildWeb(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final match = _match;
+    return WebSubPage(
+      backLabel: l10n.communityTitle,
+      title: widget.title ?? l10n.joinByCodeTitle,
+      side: WebAside(
+        title: l10n.webNoCode,
+        rows: [
+          WebLinkRow(
+            title: l10n.communityFindGroup,
+            detail: l10n.webFindGroupDetail,
+            minHeight: 72,
+            onTap: () => EmptyGroupState.openFindGroup(
+              context,
+              groupService: widget.groupService,
+              auth: widget.auth,
+              vibrationService: widget.vibrationService,
+              replace: true,
+            ),
+          ),
+          WebLinkRow(
+            title: l10n.communityCreateGroup,
+            detail: l10n.webCreateGroupDetail,
+            minHeight: 72,
+            onTap: () => EmptyGroupState.openCreateGroup(
+              context,
+              firestore: widget.groupService.firestore,
+              auth: widget.auth,
+              groupService: widget.groupService,
+              vibrationService: widget.vibrationService,
+            ),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildWebCodeCard(context),
+          if (match != null) ...[
+            const SizedBox(height: AppSpacing.gap16),
+            KeyedSubtree(
+              key: JoinCodeKeys.previewCard,
+              child: WebCard(
+                padding: const EdgeInsets.all(AppSpacing.gap24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        match.group.name,
+                        style: theme.textTheme.titleLarge
+                            ?.copyWith(fontSize: 28, height: 1.2),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.gap6),
+                    Text(
+                      _memberCountText(match.group.memberCount),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.gap20),
+                    if (match.isMember) ...[
+                      Text(
+                        l10n.joinByCodeAlreadyMember,
+                        key: JoinCodeKeys.memberNote,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.gap16),
+                      OutlinedButton(
+                        style: WebButtons.outlined(context),
+                        onPressed: () {
+                          Navigator.of(context)
+                              .popUntil((route) => route.isFirst);
+                          MainPage.requestedTab.value = MainPage.circleTabIndex;
+                        },
+                        child: Text(l10n.webGoToCircle),
+                      ),
+                    ] else ...[
+                      Text(l10n.webJoinSeenBy,
+                          style: theme.textTheme.bodyLarge),
+                      const SizedBox(height: AppSpacing.gap20),
+                      FilledButton(
+                        key: JoinCodeKeys.confirmButton,
+                        style: WebButtons.filled(context),
+                        onPressed: _joining ? null : _confirmJoin,
+                        child: Text(l10n.joinByCodeJoin),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWebCodeCard(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final field = Semantics(
+      label: l10n.webGroupCodeLabel,
+      child: TextField(
+        key: JoinCodeKeys.codeField,
+        controller: _controller,
+        textCapitalization: TextCapitalization.characters,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _findCode(),
+        style: theme.textTheme.titleMedium
+            ?.copyWith(fontSize: 26, letterSpacing: 4, height: 1.25),
+        decoration: const InputDecoration(
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.gap20,
+            vertical: AppSpacing.gap16,
+          ),
+        ),
+      ),
+    );
+    final button = FilledButton(
+      key: JoinCodeKeys.findButton,
+      style: WebButtons.filled(context, height: 64),
+      onPressed: _lookingUp ? null : _findCode,
+      child: _lookingUp
+          ? SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                // token-exempt: button submitting
+                strokeWidth: 2,
+                color: colorScheme.onPrimary,
+              ),
+            )
+          : Text(l10n.joinByCodeFind),
+    );
+    return WebCard(
+      padding: const EdgeInsets.all(AppSpacing.gap24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Text(
+              l10n.webGroupCodeLabel,
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.gap4),
+          Text(l10n.webGroupCodeNote, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.gap12),
+          if (Breakpoints.of(context) == ScreenSize.phone) ...[
+            field,
+            const SizedBox(height: AppSpacing.gap12),
+            button,
+          ] else
+            Row(
+              children: [
+                Expanded(child: field),
+                const SizedBox(width: AppSpacing.gap12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 140),
+                  child: button,
+                ),
+              ],
+            ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.gap12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  key: JoinCodeKeys.errorText,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 15,
+                    color: colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(

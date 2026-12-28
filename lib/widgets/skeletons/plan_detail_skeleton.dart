@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../skeleton.dart';
 
 class PlanDetailSkeleton extends StatelessWidget {
@@ -8,7 +9,9 @@ class PlanDetailSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.gap16),
+      padding: Breakpoints.web
+          ? EdgeInsets.zero
+          : const EdgeInsets.all(AppSpacing.gap16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -69,7 +69,7 @@ class BurstUndoController {
           ),
           action: SnackBarAction(
             label: context.l10n.burstUndoUndo,
-            onPressed: _undoAll,
+            onPressed: undoAll,
           ),
         ),
       );
@@ -82,7 +82,8 @@ class BurstUndoController {
     }
   }
 
-  void _undoAll() {
+  /// Reverts the whole burst, as the toast's Undo does.
+  void undoAll() {
     if (_disposed) return;
     _timer?.cancel();
     final actions = List<VoidCallback>.from(_undoActions);

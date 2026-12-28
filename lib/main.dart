@@ -10,10 +10,12 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firebase_options.dart';
@@ -22,6 +24,7 @@ import 'services/account_deletion_service.dart';
 import 'services/app_check_service.dart';
 import 'services/error_logger.dart';
 import 'services/google_sign_in_factory.dart';
+import 'services/locale_service.dart';
 import 'services/private_user_data_service.dart';
 import 'services/reminder_service.dart';
 import 'theme/app_theme.dart';
@@ -116,8 +119,12 @@ void main() async {
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+    // Lets several browser tabs share the offline cache (web only).
+    webPersistentTabManager: WebPersistentMultipleTabManager(),
   );
-  await AppCheckService.instance.start(onFailure: _reportAppCheckFailure);
+  if (!kIsWeb || webAppCheckProvider() != null) {
+    await AppCheckService.instance.start(onFailure: _reportAppCheckFailure);
+  }
   if (kDebugMode && AppCheckService.instance.isActive) {
     // Try to get token to trigger debug token print in logs
     try {
@@ -130,9 +137,13 @@ void main() async {
       );
     }
   }
-  await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-    !kDebugMode,
-  );
+  // Crashlytics has no web support.
+  if (!kIsWeb) {
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+      !kDebugMode,
+    );
+  }
+  await LocaleService.load();
 
   unawaited(
     initializeGoogleSignIn().catchError((Object error, StackTrace st) {
@@ -156,7 +167,10 @@ void main() async {
 
   if (!skipMessagingSetup) {
     unawaited(
-      _setupMessaging().catchError((Object error, StackTrace st) {
+      // No push on the web yet: it needs a service worker and a VAPID key, and
+      // asking for permission without them would only annoy people.
+      (kIsWeb ? _syncPrivateDataOnSignIn() : _setupMessaging())
+          .catchError((Object error, StackTrace st) {
         if (kDebugMode) {
           debugPrint('Messaging setup failed: $error');
         }
@@ -172,8 +186,20 @@ void main() async {
       }),
     );
   }
+  if (kIsWeb) {
+    useWebUrls();
+    // Without this, screen readers must first find a hidden "enable
+    // accessibility" button.
+    SemanticsBinding.instance.ensureSemantics();
+  }
   runApp(const MyApp());
 }
+
+/// Uses plain paths such as `/circle` for web addresses. The part after `#` is
+/// kept: it carries the code of an invite link. Call before `runApp`.
+void useWebUrls() => setUrlStrategy(
+      PathUrlStrategy(BrowserPlatformLocation(), true),
+    );
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -242,22 +268,33 @@ class NotificationNavigator {
 NotificationNavigator notificationNavigator = NotificationNavigator();
 
 /// Routes an incoming invite link to [JoinByCodePage]. A link that arrives
-/// while signed out, or before the navigator is ready, is held until sign-in
-/// so the invite is not lost.
+/// while signed out, or before the navigator is ready, is held so the invite is
+/// not lost; the signed-in [MainPage] asks for it once it is the page on show,
+/// after the sign-in pages have finished navigating.
 class IncomingLinkHandler {
-  final FirebaseAuth auth;
+  final FirebaseAuth? _auth;
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget Function(String code) pageBuilder;
 
-  String? _pendingCode;
+  /// The held code; the website shows it to a signed-out visitor.
+  final ValueNotifier<String?> heldCode = ValueNotifier<String?>(null);
+
+  bool _pageOpen = false;
+
+  /// Whether an invite is open or waiting to be, so that nothing else should
+  /// open by itself over it.
+  bool get hasInvite => _pageOpen || heldCode.value != null;
 
   IncomingLinkHandler({
     FirebaseAuth? auth,
     GlobalKey<NavigatorState>? navigatorKey,
     Widget Function(String code)? pageBuilder,
-  })  : auth = auth ?? FirebaseAuth.instance,
+  })  : _auth = auth,
         navigatorKey = navigatorKey ?? _rootNavigatorKey,
         pageBuilder = pageBuilder ?? _defaultInvitePage;
+
+  /// Looked up when needed, so a page can ask about invites without Firebase.
+  FirebaseAuth get auth => _auth ?? FirebaseAuth.instance;
 
   static Widget _defaultInvitePage(String code) {
     return JoinByCodePage(initialCode: code);
@@ -269,30 +306,31 @@ class IncomingLinkHandler {
     final code = JoinCodeService.codeFromUri(uri);
     if (code == null) return;
     if (auth.currentUser == null) {
-      _pendingCode = code;
+      heldCode.value = code;
       return;
     }
     _show(code);
   }
 
-  /// Shows a held invite once a reader has signed in.
+  /// Shows a held invite once a reader has signed in and reached [MainPage].
   void onSignedIn() {
-    final code = _pendingCode;
+    final code = heldCode.value;
     if (code == null) return;
-    _pendingCode = null;
+    heldCode.value = null;
     _show(code);
   }
 
   void _show(String code) {
     final navigator = navigatorKey.currentState;
     if (navigator == null) {
-      _pendingCode = code;
+      heldCode.value = code;
       return;
     }
+    _pageOpen = true;
     unawaited(
-      navigator.push(
-        MaterialPageRoute<void>(builder: (_) => pageBuilder(code)),
-      ),
+      navigator
+          .push(MaterialPageRoute<void>(builder: (_) => pageBuilder(code)))
+          .whenComplete(() => _pageOpen = false),
     );
   }
 }
@@ -301,10 +339,9 @@ class IncomingLinkHandler {
 IncomingLinkHandler incomingLinkHandler = IncomingLinkHandler();
 
 Future<void> _setupIncomingLinks() async {
-  // Drain a held invite when the reader signs in (story 4).
-  FirebaseAuth.instance.authStateChanges().listen((user) {
-    if (user != null) incomingLinkHandler.onSignedIn();
-  });
+  // On the web the link is known at once, before there is a navigator to open
+  // it with.
+  if (kIsWeb) await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
 
   // The stream replays links received before the first listen, including a
   // cold-start link, so one subscription covers every case.
@@ -391,6 +428,12 @@ Future<void> _setupMessaging() async {
     });
   }
 
+  await _syncPrivateDataOnSignIn(messaging);
+}
+
+/// Keeps the signed-in reader's private data current: migrates old fields and
+/// saves the time zone, plus the push token when [messaging] is given.
+Future<void> _syncPrivateDataOnSignIn([FirebaseMessaging? messaging]) async {
   FirebaseAuth.instance.authStateChanges().listen((user) async {
     if (user != null) {
       final privateData =
@@ -401,7 +444,7 @@ Future<void> _setupMessaging() async {
         ErrorLogger.log(e, st);
       }
       // ignore: deprecated_member_use
-      final token = await messaging.getToken();
+      final token = await messaging?.getToken();
       if (token != null) {
         await privateData.saveFcmToken(user.uid, token);
       }
@@ -440,19 +483,79 @@ class MyApp extends StatelessWidget {
     const lightScheme = AppTheme.designLightScheme;
     const darkScheme = AppTheme.designDarkScheme;
 
-    return MaterialApp(
-      onGenerateTitle: (context) => context.l10n.appTitle,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: AppTheme.appTheme(lightScheme),
-      darkTheme: AppTheme.appTheme(darkScheme),
-      themeMode: ThemeMode.system,
-      navigatorKey: _rootNavigatorKey,
-      home: MainPage(
-        firestore: firestore,
-        auth: auth,
-        messaging: messaging,
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: LocaleService.locale,
+      builder: (context, locale, _) => MaterialApp(
+        onGenerateTitle: (context) =>
+            kIsWeb ? 'Bible Read' : context.l10n.appTitle,
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: _platformTheme(AppTheme.appTheme(lightScheme)),
+        darkTheme: _platformTheme(AppTheme.appTheme(darkScheme)),
+        themeMode: ThemeMode.system,
+        navigatorKey: _rootNavigatorKey,
+        home: kIsWeb ? null : _mainPage(),
+        onGenerateInitialRoutes: kIsWeb ? _webInitialRoutes : null,
+        onGenerateRoute: kIsWeb ? (_) => null : null,
       ),
     );
   }
+
+  Widget _mainPage({int initialIndex = 0}) => MainPage(
+        firestore: firestore,
+        auth: auth,
+        messaging: messaging,
+        initialIndex: initialIndex,
+      );
+
+  /// The address the app was opened with, before any of its own changes to it.
+  static final Uri _startUrl = Uri.base;
+
+  /// One route whatever the URL: [MainPage] opens on the URL's tab, and an
+  /// invite link is opened on top of it by [IncomingLinkHandler]. The route
+  /// keeps the full URL as its name so an invite survives a reload while the
+  /// reader is still signed out.
+  List<Route<dynamic>> _webInitialRoutes(String _) {
+    return [
+      MaterialPageRoute<void>(
+        settings: RouteSettings(
+          name: _startUrl.toString().substring(_startUrl.origin.length),
+        ),
+        builder: (_) =>
+            _mainPage(initialIndex: MainPage.tabForPath(_startUrl.path)),
+      ),
+    ];
+  }
+
+  /// The web fades between pages, which suits a page changing under a fixed
+  /// top bar, and shows keyboard focus more strongly.
+  static ThemeData _platformTheme(ThemeData theme) {
+    if (!kIsWeb) return theme;
+    return theme.copyWith(
+      // Desktop browsers would otherwise make every button 8px shorter.
+      visualDensity: VisualDensity.standard,
+      focusColor: theme.colorScheme.primary.withValues(alpha: 0.24),
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const _FadeTransitionsBuilder(),
+        },
+      ),
+    );
+  }
+}
+
+class _FadeTransitionsBuilder extends PageTransitionsBuilder {
+  const _FadeTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) =>
+      FadeTransition(opacity: animation, child: child);
 }

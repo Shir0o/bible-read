@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/vibration_service.dart';
+import '../theme/breakpoints.dart';
 import 'app_menu_sheet.dart';
 
 /// Provides access to the shared navigation menu so descendants can show it.
@@ -42,8 +43,17 @@ class NavigationMenuScope extends InheritedWidget {
     return scope;
   }
 
-  /// Displays the shared navigation menu using a modal bottom sheet.
+  /// Displays the shared navigation menu using a modal bottom sheet. The web
+  /// goes straight to Settings, the menu's only entry.
   Future<void> showMenu(BuildContext context) {
+    if (Breakpoints.web) {
+      return AppMenuSheet.openSettings(
+        context,
+        vibrationService: vibrationService,
+        auth: auth,
+        firestore: firestore,
+      );
+    }
     return AppMenuSheet.show(
       context: context,
       vibrationService: vibrationService,

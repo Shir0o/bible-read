@@ -318,29 +318,64 @@ class AccountLinkingService {
       return linkResult;
     } on FirebaseAuthException catch (e) {
       if (e.code == 'credential-already-in-use') {
-        final cloudCred = await auth.signInWithCredential(credential);
-        final cloudUid = cloudCred.user!.uid;
-        final cloudDates = await fetchReadingDates(cloudUid);
-        final cloudPlans = await fetchPlanProgress(cloudUid);
-
-        final dryRun = computeMerge(
-          guestDates: guestDates,
-          cloudDates: cloudDates,
-          guestPlans: guestPlans,
-          cloudPlans: cloudPlans,
-          today: nowProvider(),
-          targetUid: cloudUid,
-        );
-
-        await commitMerge(
-          targetUid: cloudUid,
-          dates: dryRun.mergedDates,
-          plans: dryRun.mergedPlans,
-        );
-
-        return cloudCred;
+        return _signInAndMerge(credential, guestDates, guestPlans);
       }
       rethrow;
     }
+  }
+
+  /// Web counterpart of [linkCredential]: links [provider] to the guest
+  /// through a browser popup, merging the same way when the account already
+  /// exists. The guest's data is read only after the popup, which browsers
+  /// block unless it opens straight from the click.
+  Future<UserCredential> linkWithPopup(AuthProvider provider) async {
+    final guest = auth.currentUser;
+    if (guest == null) {
+      throw StateError('No current user session to link.');
+    }
+
+    try {
+      return await guest.linkWithPopup(provider);
+    } on FirebaseAuthException catch (e) {
+      final credential = e.credential;
+      if (e.code == 'credential-already-in-use' && credential != null) {
+        return _signInAndMerge(
+          credential,
+          await fetchReadingDates(guest.uid),
+          await fetchPlanProgress(guest.uid),
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Signs in to the existing account behind [credential] and merges the
+  /// guest's reading into it.
+  Future<UserCredential> _signInAndMerge(
+    AuthCredential credential,
+    Set<DateTime> guestDates,
+    List<UserPlanProgress> guestPlans,
+  ) async {
+    final cloudCred = await auth.signInWithCredential(credential);
+    final cloudUid = cloudCred.user!.uid;
+    final cloudDates = await fetchReadingDates(cloudUid);
+    final cloudPlans = await fetchPlanProgress(cloudUid);
+
+    final dryRun = computeMerge(
+      guestDates: guestDates,
+      cloudDates: cloudDates,
+      guestPlans: guestPlans,
+      cloudPlans: cloudPlans,
+      today: nowProvider(),
+      targetUid: cloudUid,
+    );
+
+    await commitMerge(
+      targetUid: cloudUid,
+      dates: dryRun.mergedDates,
+      plans: dryRun.mergedPlans,
+    );
+
+    return cloudCred;
   }
 }

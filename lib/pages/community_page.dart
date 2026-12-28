@@ -23,14 +23,17 @@ import '../services/read_log_service.dart';
 import '../services/reading_status_service.dart';
 import '../services/vibration_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_header.dart';
 import '../widgets/common_styles.dart';
 import '../widgets/community/empty_group_state.dart';
+import '../widgets/community/web_page.dart';
 import '../widgets/group_streak_banner.dart';
 import '../widgets/nudge_sheet.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/skeleton_loader.dart';
+import '../widgets/skeletons/list_rows_skeleton.dart';
 import 'group_members_page.dart';
 import 'share_code_page.dart';
 
@@ -140,6 +143,28 @@ class _CommunityPageState extends State<CommunityPage>
     );
   }
 
+  /// The website's Invite page: [first]'s code, with the other ways into a
+  /// group and the reader's Groups beside it.
+  void _openInvitePage(Group first, List<Group> groups) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ShareCodePage(
+        group: first,
+        groups: groups,
+        groupService: widget.groupService,
+        vibrationService: widget.vibrationService,
+        side: (context) => _InviteAside(
+          groups: groups,
+          auth: widget.auth,
+          firestore: widget.firestore,
+          groupService: widget.groupService,
+          nudgeService: _nudgeService,
+          vibrationService: widget.vibrationService,
+          dateProvider: widget.dateProvider,
+        ),
+      ),
+    ));
+  }
+
   Future<void> _refresh() async {
     if (mounted) setState(() {});
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -153,7 +178,7 @@ class _CommunityPageState extends State<CommunityPage>
 
     if (user == null) return const SizedBox.shrink();
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: colorScheme.surface,
       body: SafeArea(
         child: StreamBuilder<List<Group>>(
@@ -172,63 +197,85 @@ class _CommunityPageState extends State<CommunityPage>
                     ? null
                     : groups!.firstWhere((g) => g.id == _filterGroupId);
 
-                return RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: AppHeader(
+                final noGroups = groups != null && groups.isEmpty;
+                final slivers = <Widget>[
+                  SliverToBoxAdapter(
+                    child: AppHeader(
+                      auth: widget.auth,
+                      firestore: widget.firestore,
+                      vibrationService: widget.vibrationService,
+                      dateProvider: widget.dateProvider,
+                      eyebrow: selected?.name ?? context.l10n.communityEyebrow,
+                      title: context.l10n.communityTitle,
+                      // The website's empty Circle already offers every
+                      // way in.
+                      action: Breakpoints.web && noGroups
+                          ? null
+                          : AppHeaderAction(
+                              label: context.l10n.communityInviteAction,
+                              onPressed: () {
+                                if (Breakpoints.web &&
+                                    groups != null &&
+                                    groups.isNotEmpty) {
+                                  _openInvitePage(
+                                    selected ?? groups.first,
+                                    groups,
+                                  );
+                                } else {
+                                  _openInvite(groups ?? const <Group>[]);
+                                }
+                              },
+                            ),
+                    ),
+                  ),
+                  // The website's wider layouts leave more air here.
+                  if (Breakpoints.web &&
+                      Breakpoints.of(context) != ScreenSize.phone)
+                    const SliverToBoxAdapter(
+                        child: SizedBox(height: AppSpacing.gap8)),
+                  if (noGroups) ...[
+                    const SliverToBoxAdapter(
+                        child: SizedBox(height: AppSpacing.gap8)),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: AppSpacing.horizontal,
+                        child: EmptyGroupState(
                           auth: widget.auth,
                           firestore: widget.firestore,
+                          groupService: widget.groupService,
                           vibrationService: widget.vibrationService,
-                          dateProvider: widget.dateProvider,
-                          eyebrow:
-                              selected?.name ?? context.l10n.communityEyebrow,
-                          title: context.l10n.communityTitle,
-                          action: AppHeaderAction(
-                            label: context.l10n.communityInviteAction,
-                            onPressed: () =>
-                                _openInvite(groups ?? const <Group>[]),
-                          ),
                         ),
                       ),
-                      if (groups != null && groups.isEmpty) ...[
-                        const SliverToBoxAdapter(
-                            child: SizedBox(height: AppSpacing.gap8)),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: AppSpacing.horizontal,
-                            child: EmptyGroupState(
-                              auth: widget.auth,
-                              firestore: widget.firestore,
-                              groupService: widget.groupService,
-                              vibrationService: widget.vibrationService,
-                            ),
-                          ),
+                    ),
+                  ] else
+                    SliverToBoxAdapter(
+                      child: _CircleFeed(
+                        groups: groups,
+                        circle: circleSnap.data,
+                        selectedGroupId: _filterGroupId,
+                        onSelectGroup: (id) => setState(() {
+                          _filterGroupId = id;
+                        }),
+                        auth: widget.auth,
+                        feedService: widget.feedService ??
+                            FeedService(firestore: widget.firestore),
+                        groupStreakService: _groupStreakService,
+                        nudgeService: _nudgeService,
+                        vibrationService: widget.vibrationService,
+                        onSendLikeNotification: widget.onSendLikeNotification,
+                        dateProvider: widget.dateProvider,
+                      ),
+                    ),
+                ];
+
+                return RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: Breakpoints.web
+                      ? _webScrollView(slivers)
+                      : CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: slivers,
                         ),
-                      ] else
-                        SliverToBoxAdapter(
-                          child: _CircleFeed(
-                            groups: groups,
-                            circle: circleSnap.data,
-                            selectedGroupId: _filterGroupId,
-                            onSelectGroup: (id) => setState(() {
-                              _filterGroupId = id;
-                            }),
-                            auth: widget.auth,
-                            feedService: widget.feedService ??
-                                FeedService(firestore: widget.firestore),
-                            groupStreakService: _groupStreakService,
-                            nudgeService: _nudgeService,
-                            vibrationService: widget.vibrationService,
-                            onSendLikeNotification:
-                                widget.onSendLikeNotification,
-                            dateProvider: widget.dateProvider,
-                          ),
-                        ),
-                    ],
-                  ),
                 );
               },
             );
@@ -236,7 +283,36 @@ class _CommunityPageState extends State<CommunityPage>
         ),
       ),
     );
+    return Breakpoints.web ? WebControls(child: page) : page;
   }
+
+  /// The page within the website's margins and widest column. The header and
+  /// the sections bring [AppSpacing.hPadding] of their own.
+  Widget _webScrollView(List<Widget> slivers) => LayoutBuilder(
+        builder: (context, constraints) {
+          final padding = Breakpoints.pagePadding(context);
+          final side = math.max(
+                0.0,
+                (constraints.maxWidth - Breakpoints.maxPageWidth) / 2,
+              ) +
+              padding.left -
+              AppSpacing.hPadding;
+          return CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  side,
+                  padding.top - AppSpacing.gap8,
+                  side,
+                  padding.bottom - AppSpacing.gap32,
+                ),
+                sliver: SliverMainAxisGroup(slivers: slivers),
+              ),
+            ],
+          );
+        },
+      );
 }
 
 /// "Everyone" chip plus one chip per Group; selecting
@@ -286,6 +362,29 @@ class _GroupFilterChips extends StatelessWidget {
                 selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
           ),
           onSelected: (_) => onTap(),
+        ),
+      );
+    }
+
+    if (Breakpoints.web) {
+      return Padding(
+        padding: AppSpacing.horizontal,
+        child: Wrap(
+          spacing: AppSpacing.gap8,
+          runSpacing: AppSpacing.gap8,
+          children: [
+            WebChip(
+              label: context.l10n.communityFilterEveryone,
+              selected: selectedId == null,
+              onTap: () => onSelected(null),
+            ),
+            for (final group in groups)
+              WebChip(
+                label: group.name,
+                selected: selectedId == group.id,
+                onTap: () => onSelected(group.id),
+              ),
+          ],
         ),
       );
     }
@@ -357,6 +456,9 @@ class _CircleFeedState extends State<_CircleFeed> {
   /// Optimistic Amen state by update key; dropped once the source agrees.
   final Map<String, bool> _amenOverrides = {};
 
+  /// Who was nudged from here, for the website's list of people.
+  final Set<String> _nudged = {};
+
   void _ensureFeed(
     List<Group> groups,
     String uid,
@@ -423,11 +525,16 @@ class _CircleFeedState extends State<_CircleFeed> {
       context,
       person: NudgePerson(name: person.name, photoUrl: person.photoUrl),
       vibrationService: widget.vibrationService,
-      onSend: (_) => widget.nudgeService.nudgeMember(
-        currentUid: user.uid,
-        memberUid: person.uid,
-        currentName: _myFirstName.isEmpty ? 'Someone' : _myFirstName,
-      ),
+      onSend: (_) async {
+        final result = await widget.nudgeService.nudgeMember(
+          currentUid: user.uid,
+          memberUid: person.uid,
+          currentName: _myFirstName.isEmpty ? 'Someone' : _myFirstName,
+        );
+        // Sent or already sent today: either way this one is done.
+        if (mounted) setState(() => _nudged.add(person.uid));
+        return result;
+      },
     );
   }
 
@@ -458,6 +565,7 @@ class _CircleFeedState extends State<_CircleFeed> {
             circleData == null ||
             !feedSnap.hasData;
 
+        final size = Breakpoints.web ? Breakpoints.of(context) : null;
         Widget statusRow = const SizedBox.shrink();
         Widget feed = const SizedBox.shrink();
         if (!loading) {
@@ -487,16 +595,24 @@ class _CircleFeedState extends State<_CircleFeed> {
               }
             }
           }
-          statusRow = _StatusRow(
-            people: _statusPeople(
-              source: feedSnap.data!,
-              circle: circle,
-              selectedGroupIds: selectedGroupIds,
-              user: user,
-              todayKey: ReadLogService.dateKeyFor(today),
-            ),
-            onNudge: _nudge,
+          final people = _statusPeople(
+            source: feedSnap.data!,
+            circle: circle,
+            selectedGroupIds: selectedGroupIds,
+            user: user,
+            todayKey: ReadLogService.dateKeyFor(today),
           );
+          statusRow = size == ScreenSize.laptop
+              ? _StatusList(people: people, nudged: _nudged, onNudge: _nudge)
+              : _StatusRow(
+                  people: people,
+                  onNudge: _nudge,
+                  gap: switch (size) {
+                    null => AppSpacing.gap12,
+                    ScreenSize.phone => 10,
+                    _ => AppSpacing.gap20,
+                  },
+                );
           feed = _FeedList(
             days: days,
             today: today,
@@ -511,25 +627,70 @@ class _CircleFeedState extends State<_CircleFeed> {
           );
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (groups != null && groups.isNotEmpty)
-              _GroupFilterChips(
+        final chips = groups != null && groups.isNotEmpty
+            ? _GroupFilterChips(
                 groups: groups,
                 selectedId: widget.selectedGroupId,
                 onSelected: widget.onSelectGroup,
-              ),
-            if (selectedGroup != null) ...[
-              const SizedBox(height: AppSpacing.gap8),
-              GroupStreakBanner(
+              )
+            : null;
+        final banner = selectedGroup == null
+            ? null
+            : GroupStreakBanner(
                 key: ValueKey('group-streak-${selectedGroup.id}'),
                 group: selectedGroup,
                 today: widget.dateProvider(),
                 streakService: widget.groupStreakService,
+              );
+        final feedSection = SkeletonLoader(
+          loading: loading,
+          skeleton: const _FeedSkeleton(),
+          child: feed,
+        );
+
+        if (size == ScreenSize.laptop) {
+          return _buildLaptop(
+            context,
+            chips: chips,
+            feed: feedSection,
+            banner: banner,
+            people: SkeletonLoader(
+              loading: loading,
+              skeleton: const Padding(
+                padding: AppSpacing.horizontal,
+                child: WebCard(child: ListRowsSkeleton(count: 6)),
               ),
+              child: statusRow,
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // A tablet has room for the streak beside the chips.
+            if (size == ScreenSize.tablet && chips != null && banner != null)
+              Row(
+                children: [
+                  Expanded(child: chips),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 320),
+                    child: IntrinsicWidth(child: banner),
+                  ),
+                ],
+              )
+            else ...[
+              if (chips != null) chips,
+              if (banner != null) ...[
+                SizedBox(
+                  height: size == null ? AppSpacing.gap8 : AppSpacing.gap12,
+                ),
+                banner,
+              ],
             ],
-            const SizedBox(height: AppSpacing.gap8),
+            SizedBox(
+              height: size == null ? AppSpacing.gap8 : AppSpacing.gap16,
+            ),
             SkeletonLoader(
               loading: loading,
               skeleton: const _StatusRowSkeleton(),
@@ -539,12 +700,72 @@ class _CircleFeedState extends State<_CircleFeed> {
               padding: AppSpacing.horizontal,
               child: Divider(height: AppSpacing.gap24, color: colors.border),
             ),
-            SkeletonLoader(
-              loading: loading,
-              skeleton: const _FeedSkeleton(),
-              child: feed,
-            ),
+            feedSection,
             const SizedBox(height: AppSpacing.gap32),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The website's two columns: the Feed, and beside it today's people.
+  Widget _buildLaptop(
+    BuildContext context, {
+    required Widget? chips,
+    required Widget feed,
+    required Widget? banner,
+    required Widget people,
+  }) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Each column brings hPadding on both sides, so 8 between them reads
+        // as 48; the content splits 1.75 to 1.
+        const inset = AppSpacing.hPadding * 2;
+        final content = constraints.maxWidth - inset * 2 - AppSpacing.gap8;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (chips != null) chips,
+                  const SizedBox(height: AppSpacing.gap8),
+                  feed,
+                  const SizedBox(height: AppSpacing.gap32),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.gap8),
+            SizedBox(
+              width: content / 2.75 + inset,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (banner != null) ...[
+                    banner,
+                    const SizedBox(height: AppSpacing.gap16),
+                  ],
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    alignment: Alignment.centerLeft,
+                    padding: AppSpacing.horizontal,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        context.l10n.webCircleToday,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontSize: 15,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                  people,
+                ],
+              ),
+            ),
           ],
         );
       },
@@ -624,10 +845,12 @@ class _StatusPerson {
 class _StatusRow extends StatelessWidget {
   final List<_StatusPerson> people;
   final ValueChanged<_StatusPerson> onNudge;
+  final double gap;
 
   const _StatusRow({
     required this.people,
     required this.onNudge,
+    required this.gap,
   });
 
   @override
@@ -646,7 +869,7 @@ class _StatusRow extends StatelessWidget {
           for (final p in people)
             Padding(
               key: ValueKey('status_${p.uid}'),
-              padding: const EdgeInsets.only(right: AppSpacing.gap12),
+              padding: EdgeInsets.only(right: gap),
               child: Semantics(
                 button: !p.isMe,
                 label: p.shownUp
@@ -696,6 +919,100 @@ class _StatusRow extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The website's laptop form of the status row: a card of people, each with
+/// today's state and, for those not yet read, a Nudge.
+class _StatusList extends StatelessWidget {
+  final List<_StatusPerson> people;
+  final Set<String> nudged;
+  final ValueChanged<_StatusPerson> onNudge;
+
+  const _StatusList({
+    required this.people,
+    required this.nudged,
+    required this.onNudge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final colors = AppColors.of(context);
+    final l10n = context.l10n;
+    return Padding(
+      padding: AppSpacing.horizontal,
+      child: WebCard(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.gap20,
+          vertical: AppSpacing.gap8,
+        ),
+        child: Column(
+          children: [
+            for (final (i, p) in people.indexed) ...[
+              if (i > 0) Divider(height: 1, color: colors.border),
+              ConstrainedBox(
+                key: ValueKey('status_${p.uid}'),
+                constraints: const BoxConstraints(minHeight: 62),
+                child: Row(
+                  children: [
+                    CustomPaint(
+                      painter: _RingPainter(
+                        color: p.shownUp
+                            ? colorScheme.primary
+                            : colors.primaryLine,
+                        dashed: !p.shownUp,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.gap4),
+                        child: _PersonAvatar(
+                          name: p.avatarName ?? p.name,
+                          photoUrl: p.photoUrl,
+                          size: 34,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.gap12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            p.name,
+                            style: theme.textTheme.titleSmall
+                                ?.copyWith(fontSize: 15),
+                          ),
+                          Text(
+                            p.shownUp
+                                ? l10n.groupMembersReadToday
+                                : nudged.contains(p.uid)
+                                    ? l10n.webNudgeSent
+                                    : l10n.groupMembersNotYetToday,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!p.isMe && !p.shownUp && !nudged.contains(p.uid))
+                      TextButton(
+                        style: WebButtons.soft(context),
+                        onPressed: () => onNudge(p),
+                        child: Text(
+                          l10n.groupMembersNudge,
+                          semanticsLabel: '${l10n.groupMembersNudge} ${p.name}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -855,7 +1172,9 @@ class _FeedList extends StatelessWidget {
             child: Text(
               _heading(context, day),
               style: AppTextStyles.caption(context).copyWith(
-                color: colorScheme.outline,
+                color: Breakpoints.web
+                    ? colorScheme.onSurfaceVariant
+                    : colorScheme.outline,
               ),
             ),
           ),
@@ -965,8 +1284,92 @@ class _UpdateTile extends StatelessWidget {
     ].join(' · ');
   }
 
+  /// The website's row: the Amen button at the end, and a milestone's
+  /// headline in the serif face.
+  Widget _buildWeb(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isMilestone = update.kind == FeedUpdateKind.milestone;
+    final phone = Breakpoints.of(context) == ScreenSize.phone;
+    // With very large text the button goes under the words.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final meta = _meta(context);
+    final amen = _AmenPill(
+      key: ValueKey('amen_${update.key}'),
+      amened: amened,
+      count: amenCount,
+      onTap: onAmen,
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isMilestone)
+          Text(
+            context.l10n.communityMilestoneLabel,
+            style: AppTextStyles.caption(context).copyWith(
+              color: colorScheme.onTertiaryContainer,
+            ),
+          ),
+        Text(
+          _headline(context),
+          style: isMilestone
+              ? theme.textTheme.titleLarge?.copyWith(
+                  fontSize: phone ? 18 : 21,
+                  height: 1.35,
+                )
+              : theme.textTheme.titleMedium,
+        ),
+        if (meta.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.gap2),
+          Text(meta, style: theme.textTheme.bodyMedium),
+        ],
+        if (stacked) ...[const SizedBox(height: AppSpacing.gap8), amen],
+      ],
+    );
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.hPadding,
+        vertical: isMilestone ? AppSpacing.gap4 : 0,
+      ),
+      child: Container(
+        padding: isMilestone
+            ? const EdgeInsets.all(AppSpacing.gap16)
+            : const EdgeInsets.symmetric(vertical: AppSpacing.gap12),
+        decoration: isMilestone
+            ? BoxDecoration(
+                color: colorScheme.tertiaryContainer.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(AppSpacing.rCard),
+              )
+            : null,
+        child: Row(
+          children: [
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // One face, so that every row's words line up.
+                  _PersonAvatar(
+                    name: update.people.first.avatarName,
+                    photoUrl: update.people.first.photoUrl,
+                    size: 44,
+                  ),
+                  const SizedBox(width: AppSpacing.gap12),
+                  Expanded(child: words),
+                ],
+              ),
+            ),
+            if (!stacked) ...[const SizedBox(width: AppSpacing.gap12), amen],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isMilestone = update.kind == FeedUpdateKind.milestone;
@@ -1101,6 +1504,39 @@ class _AmenPill extends StatelessWidget {
     required this.onTap,
   });
 
+  Widget _buildWeb(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Material(
+      color: amened ? colorScheme.primary : colorScheme.surfaceContainerLowest,
+      shape: StadiumBorder(
+        side: BorderSide(color: AppColors.of(context).primaryLine),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap16),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                count > 0
+                    ? context.l10n.communityAmenWithCount(count)
+                    : context.l10n.communityAmen,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: amened ? colorScheme.onPrimary : colorScheme.primary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1114,47 +1550,52 @@ class _AmenPill extends StatelessWidget {
           ? context.l10n.communityAmenWithCount(count)
           : context.l10n.communityAmen,
       excludeSemantics: true,
-      child: Material(
-        color: amened ? colors.primarySoft : Colors.transparent,
-        shape: StadiumBorder(
-          side: BorderSide(color: amened ? colors.primaryLine : colors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    amened
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    size: AppSpacing.iconSm,
-                    color: color,
-                  ),
-                  const SizedBox(width: AppSpacing.gap6),
-                  Text(
-                    context.l10n.communityAmen,
-                    style: theme.textTheme.labelMedium?.copyWith(color: color),
-                  ),
-                  if (count > 0) ...[
-                    const SizedBox(width: AppSpacing.gap6),
-                    Text(
-                      '$count',
-                      style:
-                          theme.textTheme.labelMedium?.copyWith(color: color),
+      child: Breakpoints.web
+          ? _buildWeb(context)
+          : Material(
+              color: amened ? colors.primarySoft : Colors.transparent,
+              shape: StadiumBorder(
+                side: BorderSide(
+                    color: amened ? colors.primaryLine : colors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gap12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          amened
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: AppSpacing.iconSm,
+                          color: color,
+                        ),
+                        const SizedBox(width: AppSpacing.gap6),
+                        Text(
+                          context.l10n.communityAmen,
+                          style: theme.textTheme.labelMedium
+                              ?.copyWith(color: color),
+                        ),
+                        if (count > 0) ...[
+                          const SizedBox(width: AppSpacing.gap6),
+                          Text(
+                            '$count',
+                            style: theme.textTheme.labelMedium
+                                ?.copyWith(color: color),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1367,6 +1808,113 @@ class _InviteSheet extends StatelessWidget {
               }),
             ),
         ],
+      ],
+    );
+  }
+}
+
+/// Beside the website's Invite code: the other ways into a group, then the
+/// reader's Groups, each opening its Group page.
+class _InviteAside extends StatelessWidget {
+  final List<Group> groups;
+  final FirebaseAuth auth;
+  final FirebaseFirestore firestore;
+  final GroupService groupService;
+  final NudgeService nudgeService;
+  final VibrationService vibrationService;
+  final DateTime Function() dateProvider;
+
+  const _InviteAside({
+    required this.groups,
+    required this.auth,
+    required this.firestore,
+    required this.groupService,
+    required this.nudgeService,
+    required this.vibrationService,
+    required this.dateProvider,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WebAside(
+          title: l10n.webLookingForGroup,
+          rows: [
+            WebLinkRow(
+              title: l10n.joinByCodeTitle,
+              detail: l10n.webEnterCodeDetail,
+              minHeight: 72,
+              onTap: () => EmptyGroupState.openHaveCode(
+                context,
+                groupService: groupService,
+                auth: auth,
+                vibrationService: vibrationService,
+                replace: true,
+              ),
+            ),
+            WebLinkRow(
+              title: l10n.communityFindGroup,
+              detail: l10n.webFindGroupDetail,
+              minHeight: 72,
+              onTap: () => EmptyGroupState.openFindGroup(
+                context,
+                groupService: groupService,
+                auth: auth,
+                vibrationService: vibrationService,
+                replace: true,
+              ),
+            ),
+            WebLinkRow(
+              title: l10n.communityCreateGroup,
+              detail: l10n.webCreateGroupDetail,
+              minHeight: 72,
+              onTap: () => EmptyGroupState.openCreateGroup(
+                context,
+                firestore: firestore,
+                auth: auth,
+                groupService: groupService,
+                vibrationService: vibrationService,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.gap24),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.communityYourGroups,
+            style: AppTextStyles.caption(context).copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.gap8),
+        WebRows(
+          children: [
+            for (final group in groups)
+              WebLinkRow(
+                title: group.name,
+                detail: '${l10n.communityMemberCount(group.memberCount)} · '
+                    '${_readingLabel(context, group)}',
+                onTap: () {
+                  vibrationService.lightImpact();
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => GroupMembersPage(
+                      group: group,
+                      groupService: groupService,
+                      nudgeService: nudgeService,
+                      auth: auth,
+                      vibrationService: vibrationService,
+                      currentDate: dateProvider(),
+                    ),
+                  ));
+                },
+              ),
+          ],
+        ),
       ],
     );
   }

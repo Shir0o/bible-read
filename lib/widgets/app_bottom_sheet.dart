@@ -13,6 +13,8 @@ Future<T?> showAppSheet<T>({
 }) {
   return showModalBottomSheet<T>(
     context: context,
+    // On the web pages live inside the shell; sheets cover the whole window.
+    useRootNavigator: true,
     barrierColor: AppColors.of(context).scrim,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

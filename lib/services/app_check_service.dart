@@ -12,6 +12,14 @@ class AppCheckRefusedException implements Exception {
   String toString() => 'AppCheckRefusedException';
 }
 
+/// The App Check provider for the web, or `null` when the build carries no
+/// reCAPTCHA Enterprise key (`--dart-define=RECAPTCHA_SITE_KEY=...`), in which
+/// case App Check is left off.
+WebProvider? webAppCheckProvider({
+  String siteKey = const String.fromEnvironment('RECAPTCHA_SITE_KEY'),
+}) =>
+    siteKey.isEmpty ? null : ReCaptchaEnterpriseProvider(siteKey);
+
 /// Starts Firebase App Check without ever keeping the reader out of the app.
 ///
 /// The server enforces App Check, so a device that can't be verified is refused
@@ -118,6 +126,11 @@ class AppCheckService {
   }
 
   static Future<void> _activatePlatformProvider() {
+    if (kIsWeb) {
+      final provider = webAppCheckProvider();
+      if (provider == null) throw StateError('No reCAPTCHA site key');
+      return FirebaseAppCheck.instance.activate(providerWeb: provider);
+    }
     if (kDebugMode) {
       return FirebaseAppCheck.instance.activate(
         providerAndroid: AndroidDebugProvider(),

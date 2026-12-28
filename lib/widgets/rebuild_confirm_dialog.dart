@@ -8,8 +8,10 @@ import '../l10n/l10n.dart';
 import '../models/group_schedule.dart';
 import '../services/plan_pace.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import 'group_plan_keys.dart';
 import 'plan_day_list.dart';
+import 'web_page_parts.dart';
 
 /// Opens the Reschedule confirmation. Returns true if the owner confirmed.
 Future<bool> showRebuildConfirmDialog({
@@ -18,15 +20,18 @@ Future<bool> showRebuildConfirmDialog({
   required List<GroupSchedule> newDays,
   required Set<String> completedDateIds,
 }) async {
-  final result = await showDialog<bool>(
-    context: context,
-    barrierColor: AppColors.of(context).scrim,
-    builder: (context) => _RebuildConfirmDialog(
-      oldDays: oldDays,
-      newDays: newDays,
-      completedDateIds: completedDateIds,
-    ),
-  );
+  Widget dialog(BuildContext context) => _RebuildConfirmDialog(
+        oldDays: oldDays,
+        newDays: newDays,
+        completedDateIds: completedDateIds,
+      );
+  final result = Breakpoints.web
+      ? await showWebDialog<bool>(context: context, builder: dialog)
+      : await showDialog<bool>(
+          context: context,
+          barrierColor: AppColors.of(context).scrim,
+          builder: dialog,
+        );
   return result ?? false;
 }
 
@@ -46,6 +51,9 @@ class _RebuildConfirmDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textTheme = AppTheme.uiTextTheme(theme.textTheme);
+    final bodyStyle = Breakpoints.web
+        ? textTheme.bodyLarge?.copyWith(fontSize: 16)
+        : textTheme.bodyMedium;
     final l10n = context.l10n;
 
     final completed = [
@@ -63,56 +71,89 @@ class _RebuildConfirmDialog extends StatelessWidget {
 
     final leaving = _leavingByBook();
 
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (ahead.isNotEmpty) ...[
+          Text(
+            l10n.rebuildConfirmLeadInFinishing(
+              context.bibleRef(
+                ahead.first.chapters.firstWhere((c) => !read.contains(c)),
+              ),
+              ahead.length,
+              formatPlanDateShort(ahead.last.date, planDateLocale(context)),
+            ),
+            style: bodyStyle,
+          ),
+          const SizedBox(height: AppSpacing.gap12),
+        ],
+        Text(l10n.rebuildConfirmEveryone, style: bodyStyle),
+        const SizedBox(height: AppSpacing.gap12),
+        Text(
+          example == null
+              ? l10n.rebuildConfirmMarksKept
+              : l10n.rebuildConfirmMarksKeptLike(context.bibleRef(example)),
+          style: bodyStyle,
+        ),
+        if (leaving.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.gap16),
+          Text(
+            _booksLeavingLine(context, leaving),
+            style: bodyStyle?.copyWith(
+              color: colorScheme.error,
+            ),
+          ),
+        ],
+      ],
+    );
+    final cancelLabel = Text(l10n.rebuildConfirmCancel);
+    void cancel() => Navigator.pop(context, false);
+    final accept = FilledButton(
+      key: GroupPlanKeys.rebuildConfirmAccept,
+      style: Breakpoints.web ? webButton(48) : null,
+      onPressed: () => Navigator.pop(context, true),
+      child: Text(l10n.rebuildConfirmAccept),
+    );
+
+    if (Breakpoints.web) {
+      return Column(
+        key: GroupPlanKeys.rebuildConfirmDialog,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.rebuildConfirmTitle,
+              style: webSerif(context, 26),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.gap12),
+          body,
+          const SizedBox(height: AppSpacing.gap24),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: AppSpacing.gap12,
+            runSpacing: AppSpacing.gap12,
+            children: [
+              OutlinedButton(
+                style: webButton(48),
+                onPressed: cancel,
+                child: cancelLabel,
+              ),
+              accept,
+            ],
+          ),
+        ],
+      );
+    }
     return AlertDialog(
       key: GroupPlanKeys.rebuildConfirmDialog,
       title: Text(l10n.rebuildConfirmTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (ahead.isNotEmpty) ...[
-              Text(
-                l10n.rebuildConfirmLeadInFinishing(
-                  context.bibleRef(
-                    ahead.first.chapters.firstWhere((c) => !read.contains(c)),
-                  ),
-                  ahead.length,
-                  formatPlanDateShort(ahead.last.date, planDateLocale(context)),
-                ),
-                style: textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.gap12),
-            ],
-            Text(l10n.rebuildConfirmEveryone, style: textTheme.bodyMedium),
-            const SizedBox(height: AppSpacing.gap12),
-            Text(
-              example == null
-                  ? l10n.rebuildConfirmMarksKept
-                  : l10n.rebuildConfirmMarksKeptLike(context.bibleRef(example)),
-              style: textTheme.bodyMedium,
-            ),
-            if (leaving.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.gap16),
-              Text(
-                _booksLeavingLine(context, leaving),
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.error,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+      content: SingleChildScrollView(child: body),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l10n.rebuildConfirmCancel),
-        ),
-        FilledButton(
-          key: GroupPlanKeys.rebuildConfirmAccept,
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.rebuildConfirmAccept),
-        ),
+        TextButton(onPressed: cancel, child: cancelLabel),
+        accept,
       ],
     );
   }

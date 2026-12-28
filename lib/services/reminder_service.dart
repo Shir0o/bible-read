@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as fln;
@@ -57,6 +58,8 @@ class ReminderService {
   }
 
   Future<void> scheduleDailyReminder(TimeOfDay time) async {
+    // Browsers cannot schedule notifications; the plugin throws there.
+    if (kIsWeb) return;
     final l10n = deviceL10n();
     await flutterLocalNotificationsPlugin.zonedSchedule(
       id: _notificationId,

@@ -14,6 +14,8 @@ import '../services/group_service.dart';
 import '../services/vibration_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
+import '../widgets/community/web_page.dart';
 import '../widgets/sub_header.dart';
 import 'adjust_pace_page.dart';
 import 'call_schedule_page.dart';
@@ -279,8 +281,160 @@ class _EditGroupPageState extends State<EditGroupPage> {
     }
   }
 
+  /// The website's layout: the settings and schedule, with leaving or
+  /// deleting beside them.
+  Widget _buildWeb(BuildContext context) {
+    final l10n = context.l10n;
+    return WebSubPage(
+      backLabel: l10n.groupMembersTitle,
+      title: l10n.editGroupTitle,
+      sideWidth: null,
+      side: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WebSectionLabel(l10n.editGroupSectionManage),
+          WebRows(
+            children: [
+              if (_isOwner)
+                WebLinkRow(
+                  title: l10n.editGroupDeleteGroup,
+                  detail: l10n.webGroupDeleteDetail,
+                  danger: true,
+                  onTap: _deleteGroup,
+                )
+              else
+                WebLinkRow(
+                  title: l10n.editGroupLeaveGroup,
+                  detail: l10n.webGroupLeaveDetail,
+                  onTap: _leaveGroup,
+                ),
+            ],
+          ),
+        ],
+      ),
+      child: SkeletonLoader(
+        loading: _isLoading,
+        skeleton: const WebCard(
+          padding: EdgeInsets.all(AppSpacing.gap20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Skeleton(height: 54, radius: AppSpacing.rField),
+              SizedBox(height: AppSpacing.gap16),
+              Skeleton(height: 56, radius: AppSpacing.rInset),
+              SizedBox(height: AppSpacing.gap16),
+              Skeleton(height: 54, radius: AppSpacing.rButton),
+            ],
+          ),
+        ),
+        child: _isLoading ? const SizedBox.shrink() : _buildWebForm(context),
+      ),
+    );
+  }
+
+  Widget _buildWebForm(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final divider = Divider(height: 1, color: AppColors.of(context).border);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WebCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.gap20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ExcludeSemantics(
+                      child: Text(
+                        l10n.editGroupNameLabel,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.gap8),
+                    Semantics(
+                      label: l10n.editGroupNameLabel,
+                      child: TextField(
+                        key: const Key('group-settings-name'),
+                        controller: _nameController,
+                        enabled: _isOwner,
+                        textInputAction: TextInputAction.done,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              divider,
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gap20,
+                  vertical: AppSpacing.gap4,
+                ),
+                title: Text(
+                  l10n.editGroupPublicTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+                subtitle: Text(
+                  l10n.editGroupPublicDetail,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                value: _isPublic,
+                onChanged: _isOwner
+                    ? (value) => setState(() => _isPublic = value)
+                    : null,
+              ),
+              if (_isOwner) ...[
+                divider,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gap20,
+                    vertical: AppSpacing.gap16,
+                  ),
+                  child: FilledButton(
+                    key: const Key('group-settings-save'),
+                    style: WebButtons.filled(context),
+                    onPressed: _isSaving ? null : _saveChanges,
+                    child: Text(_isSaving
+                        ? l10n.editGroupSaving
+                        : l10n.editGroupSaveChanges),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (_isOwner) ...[
+          const SizedBox(height: AppSpacing.gap32),
+          WebSectionLabel(l10n.editGroupSectionSchedule),
+          WebRows(
+            children: [
+              WebLinkRow(
+                title: l10n.editGroupReschedule,
+                detail: l10n.editGroupRescheduleDetail,
+                onTap: _openReschedule,
+              ),
+              WebLinkRow(
+                key: const Key('edit-group-call-schedule'),
+                title: l10n.editGroupCallSchedule,
+                detail: l10n.editGroupCallScheduleDetail,
+                onTap: _openCallSchedule,
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 

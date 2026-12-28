@@ -26,7 +26,9 @@ const String _hasSignedInBeforePrefKey = 'auth.hasSignedInBefore';
 /// Subsequent calls are no-ops.
 Future<void> initializeGoogleSignIn({FirebaseAuth? firebaseAuth}) {
   if (firebaseAuth != null) _firebaseAuth = firebaseAuth;
-  if (_initialized) return Future<void>.value();
+  // The web signs in through Firebase's own popup (see web_sign_in.dart), so
+  // the Google Sign-In plugin and its script are never loaded there.
+  if (kIsWeb || _initialized) return Future<void>.value();
   return _initializing ??= _doInitialize();
 }
 

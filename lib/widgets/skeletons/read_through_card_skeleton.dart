@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:bible_read/l10n/l10n.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../skeleton.dart';
 
 /// The "Times through" card shell with skeleton bars in place of the three
@@ -16,7 +17,7 @@ class ReadThroughCardSkeleton extends StatelessWidget {
     final appColors = AppColors.of(context);
 
     return Padding(
-      padding: AppSpacing.horizontal,
+      padding: Breakpoints.web ? EdgeInsets.zero : AppSpacing.horizontal,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
         decoration: BoxDecoration(

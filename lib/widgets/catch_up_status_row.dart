@@ -3,6 +3,7 @@ import 'package:bible_read/l10n/l10n.dart';
 
 import '../services/catch_up_engine.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 
 /// Gentle, tappable behind/on-track status row driven by a [CatchUpStatus].
 ///
@@ -52,8 +53,12 @@ class CatchUpStatusRow extends StatelessWidget {
     final isBehind = behind > 0;
 
     // Gold "behind" accent vs. quiet muted "on track" — no red, no alarm.
-    final Color accent =
-        isBehind ? colorScheme.tertiary : colorScheme.onSurface;
+    final web = Breakpoints.web;
+    final Color accent = !isBehind
+        ? colorScheme.onSurface
+        : web
+            ? colorScheme.onTertiaryContainer
+            : colorScheme.tertiary;
     final String title = isBehind
         ? l10n.catchUpReadingsBehind(behind)
         : onTrackLabel ?? l10n.catchUpOnTrack;
@@ -85,7 +90,7 @@ class CatchUpStatusRow extends StatelessWidget {
 
     return Material(
       color: isBehind
-          ? colorScheme.tertiaryContainer.withValues(alpha: 0.35)
+          ? colorScheme.tertiaryContainer.withValues(alpha: web ? 1 : 0.35)
           : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
       borderRadius: BorderRadius.circular(AppSpacing.rInset),
       clipBehavior: Clip.antiAlias,

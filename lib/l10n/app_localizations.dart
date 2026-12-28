@@ -3749,6 +3749,18 @@ abstract class AppLocalizations {
   /// **'Sign in with Google'**
   String get signupSignInWithGoogle;
 
+  /// Screen reader name of the main navigation in the web and tablet layouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get shellNavigation;
+
+  /// Screen reader label and tooltip of the account button in the top bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and settings'**
+  String get shellAccount;
+
   /// Bottom navigation tab: Today.
   ///
   /// In en, this message translates to:
@@ -4481,6 +4493,936 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Complete the New Testament.'**
   String get createPlanDescriptionNewTestament;
+
+  /// No description provided for @webPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'An open Bible on a wooden sill in morning light'**
+  String get webPhotoLabel;
+
+  /// No description provided for @webLandingSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A small thing, every day, with others'**
+  String get webLandingSectionTitle;
+
+  /// No description provided for @webLandingReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say you read today'**
+  String get webLandingReadTitle;
+
+  /// No description provided for @webLandingReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One press. Your days shown up only ever go up, even after a week away.'**
+  String get webLandingReadBody;
+
+  /// No description provided for @webLandingGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read with your group'**
+  String get webLandingGroupTitle;
+
+  /// No description provided for @webLandingGroupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See who has read, and answer with an Amen.'**
+  String get webLandingGroupBody;
+
+  /// No description provided for @webLandingNameElias.
+  ///
+  /// In en, this message translates to:
+  /// **'Elias'**
+  String get webLandingNameElias;
+
+  /// No description provided for @webLandingNameNaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Naomi'**
+  String get webLandingNameNaomi;
+
+  /// No description provided for @webLandingNameRuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruth'**
+  String get webLandingNameRuth;
+
+  /// No description provided for @webLandingBehindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fall behind, and come back'**
+  String get webLandingBehindTitle;
+
+  /// No description provided for @webLandingBehindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch up when you can, or adjust the pace of your plan.'**
+  String get webLandingBehindBody;
+
+  /// No description provided for @webLandingPlanName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible in a Year'**
+  String get webLandingPlanName;
+
+  /// No description provided for @webLandingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'211 of 260 readings'**
+  String get webLandingProgress;
+
+  /// No description provided for @webLandingStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with today'**
+  String get webLandingStartTitle;
+
+  /// No description provided for @webLandingCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Were you given a group code? Create an account first, then enter it under Circle.'**
+  String get webLandingCodeBody;
+
+  /// No description provided for @webContinueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get webContinueWithApple;
+
+  /// No description provided for @webOrUseEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your email'**
+  String get webOrUseEmail;
+
+  /// No description provided for @webPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get webPasswordHint;
+
+  /// No description provided for @webShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get webShow;
+
+  /// No description provided for @webHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get webHide;
+
+  /// No description provided for @webStartWithoutAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Start without an account'**
+  String get webStartWithoutAccount;
+
+  /// No description provided for @webLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get webLanguage;
+
+  /// No description provided for @webLanguageBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser\'s language'**
+  String get webLanguageBrowser;
+
+  /// No description provided for @webLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get webLanguageEnglish;
+
+  /// No description provided for @webLanguageSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Español'**
+  String get webLanguageSpanish;
+
+  /// No description provided for @webAmensBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone says Amen to your reading'**
+  String get webAmensBody;
+
+  /// No description provided for @webNudgesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone in your circle says hello'**
+  String get webNudgesBody;
+
+  /// No description provided for @webCallerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On the mornings you lead the group’s call'**
+  String get webCallerBody;
+
+  /// No description provided for @webDeleteReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reading data'**
+  String get webDeleteReading;
+
+  /// No description provided for @webDeleteReadingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently remove your reading on this browser'**
+  String get webDeleteReadingSubtitle;
+
+  /// No description provided for @webDeleteReadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your reading?'**
+  String get webDeleteReadingTitle;
+
+  /// No description provided for @webDeleteReadingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes the reading and streak saved for this guest. It cannot be undone.'**
+  String get webDeleteReadingBody;
+
+  /// No description provided for @webDeleteReadingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reading'**
+  String get webDeleteReadingConfirm;
+
+  /// Label above suggested plans when the reader has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Good places to begin'**
+  String get webStartTitle;
+
+  /// Suggested plan covering all 66 books.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole Bible'**
+  String get webStartWholeBible;
+
+  /// Size of the whole Bible plan.
+  ///
+  /// In en, this message translates to:
+  /// **'1,189 chapters, about a year'**
+  String get webStartWholeBibleDetail;
+
+  /// Size of the New Testament plan.
+  ///
+  /// In en, this message translates to:
+  /// **'260 chapters, about 3 months'**
+  String get webStartNewTestamentDetail;
+
+  /// Suggested plan covering the four Gospels.
+  ///
+  /// In en, this message translates to:
+  /// **'The Gospels'**
+  String get webStartGospels;
+
+  /// Size of the Gospels plan.
+  ///
+  /// In en, this message translates to:
+  /// **'89 chapters, about a month'**
+  String get webStartGospelsDetail;
+
+  /// Suggested plan covering the Psalms.
+  ///
+  /// In en, this message translates to:
+  /// **'Psalms'**
+  String get webStartPsalms;
+
+  /// Size of the Psalms plan.
+  ///
+  /// In en, this message translates to:
+  /// **'150 psalms, about 2 months'**
+  String get webStartPsalmsDetail;
+
+  /// Link to the Library page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Library'**
+  String get webOpenLibrary;
+
+  /// A book read this time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get webBookRead;
+
+  /// A book partly read this time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get webBookReading;
+
+  /// A book not started this time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get webBookNotYet;
+
+  /// Closes a dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get webClose;
+
+  /// Plan menu item that opens the schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'View schedule'**
+  String get webViewSchedule;
+
+  /// Library progress before the first full read-through.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of 66 books read so far.'**
+  String webLibraryFirstTime(int done);
+
+  /// Library progress after a full read-through.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve been all the way through {times, plural, =1{once} other{{times} times}}. This time, {done} of 66 books so far.'**
+  String webLibraryProgress(int times, int done);
+
+  /// Library legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this time'**
+  String get webLibraryReadThisTime;
+
+  /// Library legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get webLibraryReadingNow;
+
+  /// Library legend: read in an earlier time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Read before'**
+  String get webLibraryReadBefore;
+
+  /// A count, such as 5 of 12.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String webCountOf(int done, int total);
+
+  /// Library section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Epistles and Revelation'**
+  String get webLibraryEpistles;
+
+  /// Heading of a new plan's preview before it has a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan'**
+  String get webPlanYours;
+
+  /// Heading of a new group plan's preview before it has a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group'**
+  String get webPlanYourGroup;
+
+  /// Opens the full list of a new plan's days.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more days'**
+  String get webPlanShowMoreDays;
+
+  /// Shown in the preview of a new plan with no books.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one book to see your days.'**
+  String get webPlanChooseBook;
+
+  /// Heading of the pace comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'What changes'**
+  String get webPaceWhatChanges;
+
+  /// Column heading: the current schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get webPaceNow;
+
+  /// Column heading: the schedule after the change.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get webPaceNew;
+
+  /// Row label in the pace comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day'**
+  String get webPaceLastDay;
+
+  /// Row label in the pace comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings behind'**
+  String get webPaceReadingsBehind;
+
+  /// The most chapters on one day.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count}'**
+  String webPaceUpTo(int count);
+
+  /// When a plan ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String webPaceEnds(String date);
+
+  /// Reassures the reader that finished readings are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The reading you’ve finished stays read.} other{The {count} readings you’ve finished stay read.}}'**
+  String webPaceKept(int count);
+
+  /// Heading of the upcoming readings under the new pace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next days'**
+  String get webPaceNextDays;
+
+  /// Applies the chosen pace.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this pace'**
+  String get webPaceUse;
+
+  /// Note above the readings left behind.
+  ///
+  /// In en, this message translates to:
+  /// **'Any order, no rush.'**
+  String get webScheduleBehindHint;
+
+  /// Marks one reading as read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark read'**
+  String get webScheduleMarkRead;
+
+  /// Tooltip of the arrow to the previous month.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier month'**
+  String get webScheduleEarlierMonth;
+
+  /// Tooltip of the arrow to the next month.
+  ///
+  /// In en, this message translates to:
+  /// **'Later month'**
+  String get webScheduleLaterMonth;
+
+  /// Caption of a reading left behind.
+  ///
+  /// In en, this message translates to:
+  /// **'To revisit'**
+  String get webScheduleToRevisit;
+
+  /// Caption of today's reading once read.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, read'**
+  String get webScheduleTodayRead;
+
+  /// The first and last day of a plan.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String webScheduleDates(String start, String end);
+
+  /// Number of people in a group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String webGroupPeople(int count);
+
+  /// Marks today's row in a group schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · Today'**
+  String webGroupTodayDate(String date);
+
+  /// Label of the join code field on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Group code'**
+  String get webGroupCodeLabel;
+
+  /// Help under the join code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Six letters and numbers. You can paste the whole invite link too.'**
+  String get webGroupCodeNote;
+
+  /// Shown before joining a group.
+  ///
+  /// In en, this message translates to:
+  /// **'People in this group will see your name and the days you read.'**
+  String get webJoinSeenBy;
+
+  /// Button that opens the Circle tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Circle'**
+  String get webGoToCircle;
+
+  /// Heading beside the join code field.
+  ///
+  /// In en, this message translates to:
+  /// **'No code?'**
+  String get webNoCode;
+
+  /// Detail under Find a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse groups open to anyone'**
+  String get webFindGroupDetail;
+
+  /// Detail under Create a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a plan to read together'**
+  String get webCreateGroupDetail;
+
+  /// Detail under Enter a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone shared one with you'**
+  String get webEnterCodeDetail;
+
+  /// Heading beside the invite card.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a group?'**
+  String get webLookingForGroup;
+
+  /// Under the group name on the invite card.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this code can join.'**
+  String get webInviteAnyone;
+
+  /// Button that copies the invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite link'**
+  String get webCopyInviteLink;
+
+  /// Confirmation after copying the invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get webInviteLinkCopied;
+
+  /// Button that replaces the join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a new code'**
+  String get webNewCode;
+
+  /// Read out for the letter tiles of a join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code: {code}'**
+  String webCodeSemantics(String code);
+
+  /// Intro on the Find a group page.
+  ///
+  /// In en, this message translates to:
+  /// **'Join an open group to read together. People in it will see your name and the days you read.'**
+  String get webFindGroupIntro;
+
+  /// Before the Enter a code link.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a code instead?'**
+  String get webHaveCodeInstead;
+
+  /// Empty Circle on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Circle is everyone you share a group with. Join one, or start your own and invite people.'**
+  String get webEmptyCircleBody;
+
+  /// Detail on the Have a code card.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code or link a friend sent you.'**
+  String get webEmptyCodeDetail;
+
+  /// Detail on the Create a group card.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reading, then invite people to it.'**
+  String get webEmptyCreateDetail;
+
+  /// Heading of the list of people on the Circle page.
+  ///
+  /// In en, this message translates to:
+  /// **'Your circle today'**
+  String get webCircleToday;
+
+  /// Detail under Leave group.
+  ///
+  /// In en, this message translates to:
+  /// **'The group carries on for everyone else'**
+  String get webGroupLeaveDetail;
+
+  /// Detail under Delete group.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends the group for every member'**
+  String get webGroupDeleteDetail;
+
+  /// Title of the signed-out invite page.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re invited to read together'**
+  String get webInviteTitle;
+
+  /// Body of the signed-out invite page.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account and we’ll take you straight to the group.'**
+  String get webInviteBody;
+
+  /// Label of the code on the invite page.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group code'**
+  String get webInviteYourCode;
+
+  /// Name of a weekday caller menu.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, caller'**
+  String webCallerSemantics(String day);
+
+  /// Name of a weekday call time button.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, call time'**
+  String webCallTimeSemantics(String day);
+
+  /// Hint of the public group search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search groups'**
+  String get webFindGroupSearch;
+
+  /// When the search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups match that. Try another name, or create your own.'**
+  String get webFindGroupNoMatch;
+
+  /// A member's row once a nudge has gone to them.
+  ///
+  /// In en, this message translates to:
+  /// **'Nudge sent'**
+  String get webNudgeSent;
+
+  /// Under "2 readings behind" on Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Any order, no rush'**
+  String get webTodayBehindSubtitle;
+
+  /// Shown once the reader has checked in today.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve shown up today'**
+  String get webTodayShownUp;
+
+  /// Shown once today's reading is marked, and read out for a check mark in the week list.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get webTodayRead;
+
+  /// Heading over this week's readings.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get webTodayThisWeek;
+
+  /// In the week list when the plan has no reading this week.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned this week'**
+  String get webTodayNothingThisWeek;
+
+  /// How many people in the reader's groups have read today.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one has read yet today} =1{1 read today} other{{count} read today}}'**
+  String webTodayReaders(int count);
+
+  /// Who has read today: up to two names, then how many more.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} & 1 other} other{{names} & {count} others}}'**
+  String webTodayReadersMore(String names, int count);
+
+  /// The two people who have read today.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String webTodayTwoReaders(String first, String second);
+
+  /// The reader, in the list of who has read today.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get webTodayYou;
+
+  /// On a rest day with no later reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned today.'**
+  String get webTodayRestDay;
+
+  /// On a rest day, when the next reading is tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned today. Next is {reading}, tomorrow.'**
+  String webTodayRestNextTomorrow(String reading);
+
+  /// On a rest day, with the day of the next reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned today. Next is {reading}, {date}.'**
+  String webTodayRestNextOn(String reading, String date);
+
+  /// Under another plan's name on a rest day.
+  ///
+  /// In en, this message translates to:
+  /// **'Next is {reading}, tomorrow'**
+  String webTodayNextTomorrow(String reading);
+
+  /// Under another plan's name on a rest day.
+  ///
+  /// In en, this message translates to:
+  /// **'Next is {reading}, {date}'**
+  String webTodayNextOn(String reading, String date);
+
+  /// Opens the check-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Show up today'**
+  String get webTodayShowUp;
+
+  /// Large heading once a plan's last day has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish at your pace'**
+  String get webTodayFinishAtYourPace;
+
+  /// Explains a plan whose last day has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining, plural, =1{1 reading left of {total}. The window closed on {date}, but it stays here until you finish. No rush.} other{{remaining} readings left of {total}. The window closed on {date}, but it stays here until you finish. No rush.}}'**
+  String webTodayEndedBody(int remaining, int total, String date);
+
+  /// Heading over the unread readings of a plan that has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings left'**
+  String get webTodayReadingsLeft;
+
+  /// The day an unread reading was planned for.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String webTodayFromDate(String date);
+
+  /// Opens the new plan page.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your next plan'**
+  String get webTodayNextPlan;
+
+  /// Under "Start your next plan".
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going once this one is done'**
+  String get webTodayNextPlanSubtitle;
+
+  /// Heading over Today before the first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reading'**
+  String get webTodayYourReading;
+
+  /// Small label on the card that invites to a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first plan'**
+  String get webTodayFirstPlan;
+
+  /// Under "Start a reading plan".
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: a gentle rhythm to read by, on your own or together.'**
+  String get webTodayFirstPlanBody;
+
+  /// Opens the new plan page.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to read'**
+  String get webTodayChooseReading;
+
+  /// Heading over four ready-made choices for a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Good places to begin'**
+  String get webTodayGoodPlaces;
+
+  /// A choice for a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole Bible'**
+  String get webTodayWholeBible;
+
+  /// Size of a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'1,189 chapters, about a year'**
+  String get webTodayWholeBibleSubtitle;
+
+  /// Size of a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'260 chapters, about 3 months'**
+  String get webTodayNewTestamentSubtitle;
+
+  /// A choice for a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'The Gospels'**
+  String get webTodayGospels;
+
+  /// Size of a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'89 chapters, about a month'**
+  String get webTodayGospelsSubtitle;
+
+  /// Size of a first plan.
+  ///
+  /// In en, this message translates to:
+  /// **'150 psalms, about 2 months'**
+  String get webTodayPsalmsSubtitle;
+
+  /// Under "Show up today".
+  ///
+  /// In en, this message translates to:
+  /// **'Any reading counts, plan or not'**
+  String get webTodayShowUpSubtitle;
+
+  /// Under "Find a group".
+  ///
+  /// In en, this message translates to:
+  /// **'Join an open group to read together'**
+  String get webTodayFindGroupSubtitle;
+
+  /// Under "Have a code?".
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one a friend sent you'**
+  String get webTodayHaveCodeSubtitle;
+
+  /// The one-time question after the first plan reading.
+  ///
+  /// In en, this message translates to:
+  /// **'When you finish a reading from a plan, should it also count as showing up for the day? Your daily habit can stand on its own. This just saves you the second tap.'**
+  String get webSyncBody;
+
+  /// Under the one-time question.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this anytime in Settings.'**
+  String get webSyncSettingsHint;
+
+  /// Under "Did you read today?" beside a tear-off calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Tear off today’s page.'**
+  String get webCheckInTearHint;
+
+  /// Read out for the calendar page that checks in when pressed.
+  ///
+  /// In en, this message translates to:
+  /// **'I read today'**
+  String get webCheckInTearLabel;
+
+  /// On the calendar page that checks in when pressed.
+  ///
+  /// In en, this message translates to:
+  /// **'I read'**
+  String get webCheckInIRead;
+
+  /// After checking in: how many others in the reader’s groups have read today; words is webCheckInCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{others, plural, =0{You read today.} =1{You and one other read today.} other{You and {words} others read today.}}'**
+  String webCheckInReaders(int others, String words);
+
+  /// A small number in words, for webCheckInReaders.
+  ///
+  /// In en, this message translates to:
+  /// **'{key, select, n2{two} n3{three} n4{four} n5{five} n6{six} n7{seven} n8{eight} n9{nine} n10{ten} other{{count}}}'**
+  String webCheckInCount(String key, int count);
+
+  /// Closes the check-in without checking in.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get webCheckInNotYet;
+
+  /// Read out for a day of the week the reader checked in.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, shown up'**
+  String webCheckInDayShownUp(String date);
+
+  /// Read out for today in the week.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, today'**
+  String webCheckInDayToday(String date);
+
+  /// Small label over the celebration of a finished testament.
+  ///
+  /// In en, this message translates to:
+  /// **'{scope}, lap {lap}'**
+  String webFinishedLap(String scope, int lap);
+
+  /// The day a testament was finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished {date}.'**
+  String webFinishedOn(String date);
+
+  /// Read out for the picture of the testament’s books.
+  ///
+  /// In en, this message translates to:
+  /// **'{testament, select, old{All 39 Old Testament books read} other{All 27 New Testament books read}}'**
+  String webFinishedBooks(String testament);
 }
 
 class _AppLocalizationsDelegate

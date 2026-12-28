@@ -52,6 +52,25 @@ class AppMenuSheet extends StatefulWidget {
     );
   }
 
+  /// Opens Settings directly, as the web's account button does.
+  static Future<void> openSettings(
+    BuildContext context, {
+    required VibrationService vibrationService,
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  }) {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SettingsPage(
+          auth: auth ?? FirebaseAuth.instance,
+          firestore: firestore ?? FirebaseFirestore.instance,
+          googleSignInProvider: createGoogleSignIn,
+          vibrationService: vibrationService,
+        ),
+      ),
+    );
+  }
+
   @override
   State<AppMenuSheet> createState() => _AppMenuSheetState();
 }
@@ -65,15 +84,11 @@ class _AppMenuSheetState extends State<AppMenuSheet> {
   }
 
   void _openSettings(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SettingsPage(
-          auth: widget.auth ?? FirebaseAuth.instance,
-          firestore: widget.firestore ?? FirebaseFirestore.instance,
-          googleSignInProvider: createGoogleSignIn,
-          vibrationService: widget.vibrationService,
-        ),
-      ),
+    AppMenuSheet.openSettings(
+      context,
+      vibrationService: widget.vibrationService,
+      auth: widget.auth,
+      firestore: widget.firestore,
     );
   }
 

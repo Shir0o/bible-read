@@ -3,6 +3,7 @@
 // Material pill indicator, every destination labelled; the selected one is
 // drawn in the primary colour and a heavier weight.
 import 'package:bible_read/theme/app_theme.dart';
+import 'package:bible_read/theme/breakpoints.dart';
 import 'package:flutter/material.dart';
 
 /// The app's bottom navigation bar.
@@ -25,7 +26,8 @@ class AppNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
-      color: colorScheme.surface,
+      color:
+          Breakpoints.web ? colorScheme.surfaceContainer : colorScheme.surface,
       child: SafeArea(
         top: false,
         child: Column(
@@ -68,6 +70,7 @@ class _AppDestination extends StatelessWidget {
     final labelStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
           color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          fontSize: Breakpoints.web ? 13 : null,
         );
 
     return Semantics(
@@ -77,10 +80,12 @@ class _AppDestination extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.vPaddingSmall,
-            horizontal: AppSpacing.gap4,
-          ),
+          padding: Breakpoints.web
+              ? const EdgeInsets.fromLTRB(4, 12, 4, 20)
+              : const EdgeInsets.symmetric(
+                  vertical: AppSpacing.vPaddingSmall,
+                  horizontal: AppSpacing.gap4,
+                ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,

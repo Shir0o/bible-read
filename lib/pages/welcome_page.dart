@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:bible_read/l10n/l10n.dart';
 
 import '../widgets/auth/auth_background.dart';
+import '../widgets/auth/web_landing.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import '../widgets/notice_at_collection.dart';
 
 class WelcomePage extends StatelessWidget {
@@ -19,6 +21,11 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website has its own front page. Its "Start reading" opens the
+    // account screen, which also offers reading without an account.
+    if (Breakpoints.web) {
+      return WebLanding(onGetStarted: onGetStarted, onLogin: onLogin);
+    }
     return AuthBackground(
       showHero: false,
       builder: (context) {

@@ -141,3 +141,53 @@ class _PathPainter extends _GlyphPainter {
     canvas.drawCircle(const Offset(18.4, 5.6), 2.2, stroke);
   }
 }
+
+/// The app's mark — an open book. Shown in the top bar and on the rail.
+class BookGlyph extends StatelessWidget with _GlyphWidget {
+  const BookGlyph({super.key, required this.color, this.size = 26});
+
+  @override
+  final Color color;
+
+  @override
+  final double size;
+
+  @override
+  CustomPainter get painter => _BookPainter(color);
+}
+
+class _BookPainter extends _GlyphPainter {
+  _BookPainter(super.color);
+
+  @override
+  void draw(Canvas canvas, Paint stroke, Paint fill) {
+    const corner = Radius.circular(1.6); // token-exempt: glyph artwork
+    canvas.drawPath(
+      Path()
+        // The two pages and the spine.
+        ..moveTo(12, 6.6)
+        ..cubicTo(10.4, 4.8, 8.2, 4, 5.8, 4)
+        ..lineTo(5.8, 15.6)
+        ..cubicTo(8.4, 15.6, 10.6, 16.6, 12, 18)
+        ..cubicTo(13.4, 16.6, 15.6, 15.6, 18.2, 15.6)
+        ..lineTo(18.2, 4)
+        ..cubicTo(15.8, 4, 13.6, 4.8, 12, 6.6)
+        ..close()
+        ..moveTo(12, 6.6)
+        ..lineTo(12, 18)
+        // The cover showing behind them.
+        ..moveTo(5.8, 7)
+        ..lineTo(4.6, 7)
+        ..arcToPoint(const Offset(3, 8.6), radius: corner, clockwise: false)
+        ..lineTo(3, 17.6)
+        ..arcToPoint(const Offset(4.6, 19.2), radius: corner, clockwise: false)
+        ..cubicTo(8, 19, 10, 19.4, 12, 20.4)
+        ..cubicTo(14, 19.4, 16, 19, 19.4, 19.2)
+        ..arcToPoint(const Offset(21, 17.6), radius: corner, clockwise: false)
+        ..lineTo(21, 8.6)
+        ..arcToPoint(const Offset(19.4, 7), radius: corner, clockwise: false)
+        ..lineTo(18.2, 7),
+      stroke,
+    );
+  }
+}

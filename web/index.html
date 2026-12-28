@@ -1,38 +1,46 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- Replaced by `flutter build web --base-href`. -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bible Read</title>
+  <meta name="description" content="Read the Bible day by day, on your own or with a group. Follow a plan, keep showing up, and encourage each other.">
+  <meta name="theme-color" content="#F4F0E8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16141D" media="(prefers-color-scheme: dark)">
 
-  <!-- iOS meta tags & icons -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="bible_read">
+  <!-- iOS home screen -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bible Read">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>bible_read</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* The page colours of lib/theme/app_theme.dart, so nothing flashes. */
+    html { background: #F4F0E8; color: #6C6577; }
+    @media (prefers-color-scheme: dark) { html { background: #16141D; color: #A39CB3; } }
+    body { margin: 0; }
+    #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    @media (prefers-reduced-motion: no-preference) {
+      #loading svg { animation: breathe 2s ease-in-out infinite; }
+      @keyframes breathe { 50% { opacity: .4; } }
+    }
+  </style>
+  <script>
+    // Flutter marks its own content with the language in use; this covers the
+    // page around it. English and Spanish are the app's languages.
+    if (/^es\b/i.test(navigator.language)) document.documentElement.lang = 'es';
+  </script>
 </head>
 <body>
+  <div id="loading" role="status" aria-label="Bible Read">
+    <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10.4 4.8 8.2 4 5.8 4v11.6c2.6 0 4.8 1 6.2 2.4 1.4-1.4 3.6-2.4 6.2-2.4V4c-2.4 0-4.6.8-6.2 2.6ZM12 6.6V18M5.8 7H4.6A1.6 1.6 0 0 0 3 8.6v9a1.6 1.6 0 0 0 1.6 1.6c3.4-.2 5.4.2 7.4 1.2 2-1 4-1.4 7.4-1.2a1.6 1.6 0 0 0 1.6-1.6v-9A1.6 1.6 0 0 0 19.4 7h-1.2"/></svg>
+  </div>
+  <noscript>Bible Read needs JavaScript. / Bible Read necesita JavaScript.</noscript>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -8,6 +8,36 @@ import '../services/catch_up_engine.dart';
 import '../theme/app_theme.dart';
 import 'plan_day_list.dart';
 
+/// Weekly when readings are spaced ~4+ days apart (matches the group
+/// schedule's cadence heuristic), else daily.
+bool _readsWeekly(List<ScheduleEntry> entries) {
+  if (entries.length < 2) return false;
+  final gaps = <int>[];
+  for (var i = 1; i < entries.length; i++) {
+    gaps.add(entries[i].date.difference(entries[i - 1].date).inDays.abs());
+  }
+  gaps.sort();
+  return gaps[gaps.length ~/ 2] >= 4;
+}
+
+/// "1 reading each week" / "3 readings a day" — the prototype's `paceText`,
+/// adapted to count readings (each entry) rather than raw chapters.
+String schedulePaceText(BuildContext context, List<ScheduleEntry> entries) {
+  if (entries.isEmpty) return '';
+  // Typical readings-per-session: chapters in the first non-empty entry.
+  var per = 1;
+  for (final e in entries) {
+    if (e.readings.isNotEmpty) {
+      per = e.readings.length;
+      break;
+    }
+  }
+  final l10n = context.l10n;
+  return _readsWeekly(entries)
+      ? l10n.scheduleViewPaceWeekly(per)
+      : l10n.scheduleViewPaceDaily(per);
+}
+
 /// Faithful port of the design prototype's `ScheduleScreen` body
 /// (`schedule.jsx`), used by `PlanDetailPage` for both group and personal plans.
 ///
@@ -191,37 +221,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  /// Weekly when readings are spaced ~4+ days apart (matches the group
-  /// schedule's cadence heuristic), else daily.
-  bool _isWeekly() {
-    final entries = widget.status.entries;
-    if (entries.length < 2) return false;
-    final gaps = <int>[];
-    for (var i = 1; i < entries.length; i++) {
-      gaps.add(entries[i].date.difference(entries[i - 1].date).inDays.abs());
-    }
-    gaps.sort();
-    return gaps[gaps.length ~/ 2] >= 4;
-  }
-
-  /// "1 reading each week" / "3 readings a day" — the prototype's `paceText`,
-  /// adapted to count readings (each entry) rather than raw chapters.
-  String _paceText() {
-    final entries = widget.status.entries;
-    if (entries.isEmpty) return '';
-    // Typical readings-per-session: chapters in the first non-empty entry.
-    var per = 1;
-    for (final e in entries) {
-      if (e.readings.isNotEmpty) {
-        per = e.readings.length;
-        break;
-      }
-    }
-    final l10n = context.l10n;
-    return _isWeekly()
-        ? l10n.scheduleViewPaceWeekly(per)
-        : l10n.scheduleViewPaceDaily(per);
-  }
+  bool _isWeekly() => _readsWeekly(widget.status.entries);
 
   DateTime get _effectiveToday => widget.today ?? DateTime.now();
 
@@ -393,7 +393,7 @@ class _ScheduleScreenViewState extends State<ScheduleScreenView> {
           ),
           const SizedBox(height: AppSpacing.gap6),
           Text(
-            _paceText(),
+            schedulePaceText(context, entries),
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: AppSpacing.gap12),

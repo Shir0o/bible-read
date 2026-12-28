@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../l10n/bible_books.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 
 import '../models/group.dart';
 import '../models/group_plan_config.dart';
@@ -22,8 +23,10 @@ import '../widgets/animated_action_button.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/book_picker_sheet.dart';
 import '../widgets/common_styles.dart';
+import '../widgets/focus_ring_ink_well.dart';
 import '../widgets/plan_day_list.dart';
 import '../widgets/sub_header.dart';
+import '../widgets/web_page_parts.dart';
 import '../services/nudge_service.dart';
 import 'group_members_page.dart';
 import 'plan_detail_page.dart';
@@ -34,6 +37,14 @@ import 'share_code_page.dart';
 enum PlanAudience { solo, group }
 
 enum _PlanGoalMethod { endDate, chaptersPerDay }
+
+/// One radio choice in the form.
+typedef _Choice = ({
+  String title,
+  String subtitle,
+  bool selected,
+  VoidCallback onTap,
+});
 
 class CreatePlanPage extends StatefulWidget {
   final FirebaseFirestore firestore;
@@ -58,6 +69,12 @@ class CreatePlanPage extends StatefulWidget {
   /// on [PlanAudience.group].
   final PlanAudience initialAudience;
 
+  /// What a suggested plan starts the form with: a reading method, or a set of
+  /// books, and a length in days.
+  final PlanType? initialType;
+  final List<String>? initialBooks;
+  final int? initialLengthDays;
+
   const CreatePlanPage({
     super.key,
     required this.firestore,
@@ -67,6 +84,9 @@ class CreatePlanPage extends StatefulWidget {
     this.editingProgress,
     this.groupService,
     this.initialAudience = PlanAudience.solo,
+    this.initialType,
+    this.initialBooks,
+    this.initialLengthDays,
   });
 
   @override
@@ -75,6 +95,7 @@ class CreatePlanPage extends StatefulWidget {
 
 class _CreatePlanPageState extends State<CreatePlanPage> {
   final _titleController = TextEditingController();
+  final _scrollController = ScrollController();
   PlanType _selectedType = PlanType.sequential;
   int _years = 1;
   DateTime _startDate = DateTime.now();
@@ -100,7 +121,15 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   void initState() {
     super.initState();
     final plan = widget.editingPlan;
-    if (plan == null) return;
+    if (plan == null) {
+      _selectedType = widget.initialType ?? _selectedType;
+      if (widget.initialBooks case final books?) {
+        _isCustomPlanExpanded = true;
+        _applyBooks(books);
+      }
+      if (widget.initialLengthDays case final days?) _applyLength(days);
+      return;
+    }
 
     // Pre-fill from the plan being edited so the form mirrors its current
     // configuration. Anchor the start date to the existing progress so the
@@ -145,6 +174,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   @override
   void dispose() {
     _titleController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -655,21 +685,21 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
   }
 
   /// Sets the plan's length, switching the pace back to length-based.
-  void _setLength(int days) {
-    setState(() {
-      _goalMethod = _PlanGoalMethod.endDate;
-      if (days % 365 == 0) {
-        _years = days ~/ 365;
-        _endDate = null;
-      } else {
-        _years = 0;
-        _endDate = DateTime(
-          _startDate.year,
-          _startDate.month,
-          _startDate.day + days - 1,
-        );
-      }
-    });
+  void _setLength(int days) => setState(() => _applyLength(days));
+
+  void _applyLength(int days) {
+    _goalMethod = _PlanGoalMethod.endDate;
+    if (days % 365 == 0) {
+      _years = days ~/ 365;
+      _endDate = null;
+    } else {
+      _years = 0;
+      _endDate = DateTime(
+        _startDate.year,
+        _startDate.month,
+        _startDate.day + days - 1,
+      );
+    }
   }
 
   /// Picks a reading method. Leaving "Choose books" goes back to the whole
@@ -711,6 +741,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     final colorScheme = Theme.of(context).colorScheme;
     final appColors = AppColors.of(context);
     final l10n = context.l10n;
@@ -782,19 +813,265 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
           top: false,
           child: SizedBox(
             width: double.infinity,
-            child: AnimatedActionButton(
-              key: const Key('create_plan_submit'),
-              onPressed: _createPlan,
-              isLoading: _isCreating,
-              enableHapticFeedback: false,
-              child: Text(_isEditing
-                  ? l10n.createPlanSaveChanges
-                  : _audience == PlanAudience.group
-                      ? l10n.createPlanStartGroupPlan
-                      : l10n.createPlanStartPlan),
-            ),
+            child: _buildSubmit(context),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSubmit(BuildContext context) {
+    final l10n = context.l10n;
+    return AnimatedActionButton(
+      key: const Key('create_plan_submit'),
+      onPressed: _createPlan,
+      isLoading: _isCreating,
+      enableHapticFeedback: false,
+      child: Text(_isEditing
+          ? l10n.createPlanSaveChanges
+          : _audience == PlanAudience.group
+              ? l10n.createPlanStartGroupPlan
+              : l10n.createPlanStartPlan),
+    );
+  }
+
+  /// The website's page: the same fields as choices side by side, with the
+  /// plan they make always beside them.
+  Widget _buildWeb(BuildContext context) {
+    final l10n = context.l10n;
+    final columns = switch (Breakpoints.of(context)) {
+      ScreenSize.phone => 1,
+      ScreenSize.tablet => 2,
+      ScreenSize.laptop => 3,
+    };
+    final isGroup = _audience == PlanAudience.group;
+
+    Widget section(String title, Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: webSerif(context, 22)),
+            ),
+            const SizedBox(height: AppSpacing.gap12),
+            child,
+          ],
+        );
+    Widget choice(_Choice option) => WebChoiceCard(
+          title: option.title,
+          subtitle: option.subtitle,
+          selected: option.selected,
+          onTap: option.onTap,
+        );
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      body: WebSubPage(
+        controller: _scrollController,
+        backLabel: l10n.journeyTitle,
+        title: _isEditing ? l10n.createPlanEditTitle : l10n.createPlanNewTitle,
+        child: WebColumns(
+          sideWidth: 380,
+          gap: 56,
+          stickyTo: _scrollController,
+          main: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 36,
+            children: [
+              if (!_isEditing)
+                section(
+                  l10n.createPlanSectionAudience,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      WebGrid(
+                        columns: columns == 1 ? 1 : 2,
+                        children: [
+                          for (final option in _audienceOptions(context))
+                            choice(option),
+                        ],
+                      ),
+                      if (isGroup) ...[
+                        const SizedBox(height: AppSpacing.gap12),
+                        Text(
+                          l10n.createPlanInviteNote,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              section(l10n.createPlanSectionName, _buildNameField(context)),
+              section(
+                l10n.createPlanSectionWhatToRead,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.gap12,
+                  children: [
+                    WebGrid(
+                      columns: columns,
+                      children: [
+                        for (final option in _readingOptions(context))
+                          choice(option),
+                      ],
+                    ),
+                    if (_isCustomPlanExpanded)
+                      _card(context, [
+                        const SizedBox(height: AppSpacing.gap16),
+                        _buildChosenBooks(context),
+                      ]),
+                  ],
+                ),
+              ),
+              section(l10n.createPlanSectionPace, _buildPaceCard(context)),
+              section(l10n.createPlanSectionDayOne, _buildWebDayOne(context)),
+            ],
+          ),
+          side: _buildWebSummary(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebDayOne(BuildContext context) {
+    final theme = Theme.of(context);
+    final radius = BorderRadius.circular(AppSpacing.rField);
+    final date = Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap16),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.gap12,
+        children: [
+          Flexible(
+            child: Text(
+              _startDateLabel,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: _isEditing
+                    ? theme.colorScheme.onSurfaceVariant
+                    : theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+          if (!_isEditing) const Icon(Icons.calendar_today_outlined, size: 18),
+        ],
+      ),
+    );
+    return _card(context, [
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.cardPadding,
+          vertical: AppSpacing.gap12,
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.gap12,
+          runSpacing: AppSpacing.gap8,
+          children: [
+            Text(
+              context.l10n.createPlanStartDate,
+              style: theme.textTheme.titleMedium,
+            ),
+            if (_isEditing)
+              date
+            else
+              Semantics(
+                button: true,
+                label: context.l10n.createPlanStartDate,
+                child: Material(
+                  type: MaterialType.transparency,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: radius,
+                    side: BorderSide(color: theme.colorScheme.outline),
+                  ),
+                  child: FocusRingInkWell(
+                    key: const Key('create_plan_start_date'),
+                    onTap: () => _selectDate(context, true),
+                    borderRadius: radius,
+                    child: date,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  /// The plan as the form has it now: its name, where it lands, the first
+  /// five days, and the button that starts it.
+  Widget _buildWebSummary(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final plan = _previewPlan();
+    final locale = planDateLocale(context);
+    final dates = plan == null
+        ? const <DateTime>[]
+        : _scheduleDates(plan.schedule.length);
+
+    return WebCard(
+      padding: const EdgeInsets.all(AppSpacing.gap24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListenableBuilder(
+            listenable: _titleController,
+            builder: (context, _) {
+              final name = _titleController.text.trim();
+              return Text(
+                name.isNotEmpty
+                    ? name
+                    : _audience == PlanAudience.group
+                        ? l10n.webPlanYourGroup
+                        : l10n.webPlanYours,
+                style: webSerif(context, 26),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.gap4),
+          Text(
+            plan == null
+                ? l10n.webPlanChooseBook
+                : l10n.createPlanPreviewLine(
+                    dates.length,
+                    formatPlanDateShortWithYear(dates.last, locale),
+                  ),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (plan != null) ...[
+            const SizedBox(height: AppSpacing.gap12),
+            WebDayRows(
+              key: const Key('create_plan_first_days'),
+              days: [
+                for (final (i, day) in plan.schedule.take(5).indexed)
+                  (
+                    date: formatPlanDate(dates[i], locale),
+                    passage: webPassage(context, day.readings),
+                  ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('create_plan_preview'),
+                style: const ButtonStyle(
+                  padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                  minimumSize: WidgetStatePropertyAll(Size(44, 44)),
+                ),
+                onPressed: () => _showFullSchedule(context, plan),
+                child: Text(l10n.webPlanShowMoreDays),
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.gap12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 54),
+            child: _buildSubmit(context),
+          ),
+        ],
       ),
     );
   }
@@ -843,21 +1120,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
     final l10n = context.l10n;
 
     return _card(context, [
-      _readingRow(
-        context,
-        title: l10n.createPlanJustYou,
-        subtitle: l10n.createPlanJustYouSubtitle,
-        selected: !isGroup,
-        onTap: () => _selectAudience(PlanAudience.solo),
-      ),
-      const Divider(height: 1),
-      _readingRow(
-        context,
-        title: l10n.createPlanWithGroup,
-        subtitle: l10n.createPlanWithGroupSubtitle,
-        selected: isGroup,
-        onTap: () => _selectAudience(PlanAudience.group),
-      ),
+      ..._optionRows(context, _audienceOptions(context)),
       if (isGroup)
         Container(
           margin: const EdgeInsets.fromLTRB(
@@ -913,68 +1176,82 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
         hintText: isGroup
             ? context.l10n.createPlanGroupNameHint
             : context.l10n.createPlanTitleHint,
+        contentPadding: Breakpoints.web
+            ? const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gap16,
+                vertical: 18,
+              )
+            : null,
         helperText: isGroup ? context.l10n.createPlanGroupNameHelper : null,
       ),
     );
   }
 
-  /// The reading methods as one list of radio rows.
-  Widget _buildReadingCard(BuildContext context) {
-    bool isType(PlanType type) =>
-        !_isCustomPlanExpanded && _selectedType == type;
+  List<_Choice> _audienceOptions(BuildContext context) {
     final l10n = context.l10n;
+    return [
+      (
+        title: l10n.createPlanJustYou,
+        subtitle: l10n.createPlanJustYouSubtitle,
+        selected: _audience == PlanAudience.solo,
+        onTap: () => _selectAudience(PlanAudience.solo),
+      ),
+      (
+        title: l10n.createPlanWithGroup,
+        subtitle: l10n.createPlanWithGroupSubtitle,
+        selected: _audience == PlanAudience.group,
+        onTap: () => _selectAudience(PlanAudience.group),
+      ),
+    ];
+  }
 
-    return _card(context, [
-      _readingRow(
-        context,
-        title: l10n.createPlanInOrder,
-        subtitle: l10n.createPlanInOrderSubtitle,
-        selected: isType(PlanType.sequential),
-        onTap: () => _selectReading(PlanType.sequential),
-      ),
-      const Divider(height: 1),
-      _readingRow(
-        context,
-        title: l10n.createPlanBalanced,
-        subtitle: l10n.createPlanBalancedSubtitle,
-        selected: isType(PlanType.portions),
-        onTap: () => _selectReading(PlanType.portions),
-      ),
-      const Divider(height: 1),
-      _readingRow(
-        context,
-        title: l10n.createPlanThreeOneNew,
-        subtitle: l10n.createPlanThreeOneNewSubtitle,
-        selected: isType(PlanType.threeOldOneNew),
-        onTap: () => _selectReading(PlanType.threeOldOneNew),
-      ),
-      const Divider(height: 1),
-      _readingRow(
-        context,
-        title: l10n.createPlanOldTestament,
-        subtitle: l10n.createPlanOldTestamentSubtitle,
-        selected: isType(PlanType.otOnly),
-        onTap: () => _selectReading(PlanType.otOnly),
-      ),
-      const Divider(height: 1),
-      _readingRow(
-        context,
-        title: l10n.createPlanNewTestament,
-        subtitle: l10n.createPlanNewTestamentSubtitle,
-        selected: isType(PlanType.ntOnly),
-        onTap: () => _selectReading(PlanType.ntOnly),
-      ),
-      const Divider(height: 1),
-      _readingRow(
-        context,
+  /// The reading methods.
+  List<_Choice> _readingOptions(BuildContext context) {
+    final l10n = context.l10n;
+    _Choice method(PlanType type, String title, String subtitle) => (
+          title: title,
+          subtitle: subtitle,
+          selected: !_isCustomPlanExpanded && _selectedType == type,
+          onTap: () => _selectReading(type),
+        );
+    return [
+      method(PlanType.sequential, l10n.createPlanInOrder,
+          l10n.createPlanInOrderSubtitle),
+      method(PlanType.portions, l10n.createPlanBalanced,
+          l10n.createPlanBalancedSubtitle),
+      method(PlanType.threeOldOneNew, l10n.createPlanThreeOneNew,
+          l10n.createPlanThreeOneNewSubtitle),
+      method(PlanType.otOnly, l10n.createPlanOldTestament,
+          l10n.createPlanOldTestamentSubtitle),
+      method(PlanType.ntOnly, l10n.createPlanNewTestament,
+          l10n.createPlanNewTestamentSubtitle),
+      (
         title: l10n.createPlanChooseBooks,
         subtitle: l10n.createPlanChooseBooksSubtitle,
         selected: _isCustomPlanExpanded,
         onTap: _selectChooseBooks,
       ),
-      if (_isCustomPlanExpanded) _buildChosenBooks(context),
-    ]);
+    ];
   }
+
+  /// The reading methods as one list of radio rows.
+  Widget _buildReadingCard(BuildContext context) => _card(context, [
+        ..._optionRows(context, _readingOptions(context)),
+        if (_isCustomPlanExpanded) _buildChosenBooks(context),
+      ]);
+
+  List<Widget> _optionRows(BuildContext context, List<_Choice> options) => [
+        for (final (i, option) in options.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          _readingRow(
+            context,
+            title: option.title,
+            subtitle: option.subtitle,
+            selected: option.selected,
+            onTap: option.onTap,
+          ),
+        ],
+      ];
 
   Widget _readingRow(
     BuildContext context, {
@@ -1244,6 +1521,30 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
       orElse: () => 0,
     );
 
+    final lengthLabel =
+        Text(l10n.createPlanLength, style: theme.textTheme.titleMedium);
+    final stepper = _RoundStepper(
+      value: l10n.createPlanLengthDays(length),
+      decrementLabel: l10n.createPlanShorter,
+      incrementLabel: l10n.createPlanLonger,
+      decrementKey: const Key('create_plan_length_dec'),
+      incrementKey: const Key('create_plan_length_inc'),
+      valueKey: const Key('create_plan_length'),
+      onDecrement: fixed || shorter == 0 ? null : () => _setLength(shorter),
+      onIncrement: fixed || longer == 0 ? null : () => _setLength(longer),
+      // Any other length: pick the end date directly.
+      onTapValue: fixed
+          ? null
+          : () async {
+              final before = _endDate;
+              await _selectDate(context, false);
+              if (mounted && _endDate != before) {
+                setState(() => _goalMethod = _PlanGoalMethod.endDate);
+              }
+            },
+      vibrationService: widget.vibrationService,
+    );
+
     return _card(context, [
       if (_isCustomPlanExpanded) ...[
         _buildPaceBy(context),
@@ -1257,36 +1558,17 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
             horizontal: AppSpacing.cardPadding,
             vertical: AppSpacing.gap12,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                  child: Text(l10n.createPlanLength,
-                      style: theme.textTheme.titleMedium)),
-              _RoundStepper(
-                value: l10n.createPlanLengthDays(length),
-                decrementLabel: l10n.createPlanShorter,
-                incrementLabel: l10n.createPlanLonger,
-                decrementKey: const Key('create_plan_length_dec'),
-                incrementKey: const Key('create_plan_length_inc'),
-                valueKey: const Key('create_plan_length'),
-                onDecrement:
-                    fixed || shorter == 0 ? null : () => _setLength(shorter),
-                onIncrement:
-                    fixed || longer == 0 ? null : () => _setLength(longer),
-                // Any other length: pick the end date directly.
-                onTapValue: fixed
-                    ? null
-                    : () async {
-                        final before = _endDate;
-                        await _selectDate(context, false);
-                        if (mounted && _endDate != before) {
-                          setState(() => _goalMethod = _PlanGoalMethod.endDate);
-                        }
-                      },
-                vibrationService: widget.vibrationService,
-              ),
-            ],
-          ),
+          child: Breakpoints.web
+              // The stepper drops below the label when the text is large.
+              ? Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    lengthLabel,
+                    FittedBox(fit: BoxFit.scaleDown, child: stepper),
+                  ],
+                )
+              : Row(children: [Expanded(child: lengthLabel), stepper]),
         ),
         const Divider(height: 1),
       ],
@@ -1318,16 +1600,24 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                   Text(l10n.createPlanReadingDays,
                       style: theme.textTheme.titleMedium),
                   const SizedBox(height: AppSpacing.gap12),
-                  Row(
-                    children: [
-                      _dayChip(7, l10n.createPlanDayLetterSun),
-                      _dayChip(1, l10n.createPlanDayLetterMon),
-                      _dayChip(2, l10n.createPlanDayLetterTue),
-                      _dayChip(3, l10n.createPlanDayLetterWed),
-                      _dayChip(4, l10n.createPlanDayLetterThu),
-                      _dayChip(5, l10n.createPlanDayLetterFri),
-                      _dayChip(6, l10n.createPlanDayLetterSat),
-                    ],
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: Breakpoints.web ? 380 : double.infinity,
+                      ),
+                      child: Row(
+                        children: [
+                          _dayChip(7, l10n.createPlanDayLetterSun),
+                          _dayChip(1, l10n.createPlanDayLetterMon),
+                          _dayChip(2, l10n.createPlanDayLetterTue),
+                          _dayChip(3, l10n.createPlanDayLetterWed),
+                          _dayChip(4, l10n.createPlanDayLetterThu),
+                          _dayChip(5, l10n.createPlanDayLetterFri),
+                          _dayChip(6, l10n.createPlanDayLetterSat),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1353,6 +1643,51 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
     final isSelected = _readingDays.contains(day);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+
+    if (Breakpoints.web) {
+      final radius = BorderRadius.circular(AppSpacing.rPill);
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap2),
+          child: Semantics(
+            checked: isSelected,
+            button: true,
+            label: _fullDayName(day),
+            excludeSemantics: true,
+            onTap: () => _toggleDay(day),
+            child: Material(
+              color: isSelected
+                  ? colorScheme.primary
+                  : colorScheme.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: radius,
+                side: isSelected
+                    ? BorderSide.none
+                    : BorderSide(color: AppColors.of(context).borderStrong),
+              ),
+              child: FocusRingInkWell(
+                key: Key('create_plan_day_$day'),
+                onTap: () => _toggleDay(day),
+                borderRadius: radius,
+                child: SizedBox(
+                  height: 44,
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: isSelected
+                            ? colorScheme.onPrimary
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Expanded(
       child: Semantics(
@@ -1702,8 +2037,8 @@ class _RoundStepper extends StatelessWidget {
                 : null,
             child: Center(
               child: Container(
-                width: AppSpacing.gap40,
-                height: AppSpacing.gap40,
+                width: Breakpoints.web ? 44 : AppSpacing.gap40,
+                height: Breakpoints.web ? 44 : AppSpacing.gap40,
                 decoration: BoxDecoration(
                   color: colorScheme.surfaceContainerLow,
                   shape: BoxShape.circle,

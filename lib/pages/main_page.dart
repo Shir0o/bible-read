@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:bible_read/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -19,6 +20,9 @@ import 'dart:async';
 import 'package:bible_read/pages/welcome_page.dart';
 import 'package:bible_read/pages/auth_selection_page.dart';
 import 'package:bible_read/pages/login_page.dart'; // Added
+import 'package:bible_read/pages/signup_page.dart';
+import '../main.dart' show incomingLinkHandler;
+import '../widgets/community/invite_welcome.dart';
 import 'package:bible_read/widgets/animated_page_route.dart'; // Added
 import '../services/app_check_service.dart';
 import '../services/circle_service.dart';
@@ -32,6 +36,9 @@ import '../services/vibration_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/error_logger.dart';
 import '../services/usage_event_service.dart';
+import '../theme/breakpoints.dart';
+import '../widgets/app_top_bar.dart';
+import '../widgets/check_in_calendar_button.dart';
 import '../widgets/guest_account_sheet.dart';
 import '../widgets/read_through_host.dart';
 
@@ -43,6 +50,15 @@ typedef SendLikeNotification = Future<void> Function({
 class MainPage extends StatefulWidget {
   /// The Circle tab's index in the bottom navigation.
   static const int circleTabIndex = 1;
+
+  /// The web address of each tab, by index.
+  static const List<String> tabPaths = ['/', '/circle', '/path'];
+
+  /// The tab [path] opens; anything unknown, invite links included, is Today.
+  static int tabForPath(String path) {
+    final index = tabPaths.indexOf(path);
+    return index < 0 ? 0 : index;
+  }
 
   /// A tab a notification handler wants shown once a MainPage is listening.
   /// Handlers set this instead of pushing a second app shell over the first.
@@ -109,6 +125,13 @@ class MainPageState extends State<MainPage> {
   bool _showAuthSelection = false;
   bool _isOfflineGuest = false;
   StreamSubscription<ConnectionStatus>? _connectivitySub;
+  StreamSubscription<User?>? _webUserSub;
+
+  /// The navigator inside the shell, so that on the web pages open under its
+  /// navigation. Unused in the apps.
+  final GlobalKey<NavigatorState> _shellNavigatorKey =
+      GlobalKey<NavigatorState>();
+  final GlobalKey<HomePageState> _homeKey = GlobalKey<HomePageState>();
 
   @override
   void initState() {
@@ -152,6 +175,7 @@ class MainPageState extends State<MainPage> {
 
     _pages = [
       HomePage(
+        key: _homeKey,
         firestore: widget.firestore,
         auth: widget.auth,
         readingStatusService: _readingStatusService,
@@ -162,6 +186,7 @@ class MainPageState extends State<MainPage> {
         onOpenJourney: () => _onItemTapped(2),
         onOpenCommunity: () => _onItemTapped(1),
         connectivityService: _connectivityService,
+        canAutoOpenCheckIn: () => !incomingLinkHandler.hasInvite,
       ),
       CommunityPage(
         auth: widget.auth,
@@ -190,12 +215,73 @@ class MainPageState extends State<MainPage> {
         dateProvider: () => DateTime.now(),
       ),
     ];
+
+    if (Breakpoints.web) {
+      _handleWebUser(widget.auth.currentUser);
+      _webUserSub = widget.auth
+          .authStateChanges()
+          .listen((user) => setState(() => _handleWebUser(user)));
+    }
+  }
+
+  /// Shows the tab in the address bar once someone is signed in. Until then
+  /// the address stays as it was opened, so an invite link is not lost.
+  /// Circle needs an account, so a guest who opens its address lands on Today.
+  void _handleWebUser(User? user) {
+    if (user == null) return;
+    if (user.isAnonymous && _selectedIndex == MainPage.circleTabIndex) {
+      _selectedIndex = _homeIndex;
+      _navigationHistory = [_homeIndex];
+    }
+    _updateAddress();
+  }
+
+  void _updateAddress() {
+    if (!Breakpoints.web) return;
+    unawaited(
+      SystemNavigator.routeInformationUpdated(
+        uri: Uri(path: MainPage.tabPaths[_selectedIndex]),
+        replace: true,
+      ),
+    );
+  }
+
+  /// Goes back one step: out of a page opened inside the shell, then through
+  /// the tabs visited, then (in a browser) out of the app.
+  Future<void> _handleBack() async {
+    if (await _shellNavigatorKey.currentState?.maybePop() ?? false) return;
+    if (!mounted) return;
+    if (_navigationHistory.length <= 1) {
+      await SystemNavigator.pop();
+      return;
+    }
+    setState(() {
+      _navigationHistory.removeLast();
+      _selectedIndex = _navigationHistory.last;
+    });
+    _updateAddress();
+  }
+
+  /// Closes any page open inside the shell, back to the tab itself.
+  void _closeShellPages() =>
+      _shellNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+
+  void _openCheckIn() {
+    final home = _homeKey.currentState;
+    if (home != null) {
+      home.openCheckInPage();
+    } else {
+      // Today has not been shown yet. It opens the check-in by itself the
+      // first time, unless today is already read.
+      _onItemTapped(_homeIndex);
+    }
   }
 
   @override
   void dispose() {
     MainPage.requestedTab.removeListener(_handleRequestedTab);
     _connectivitySub?.cancel();
+    _webUserSub?.cancel();
     _connectivityService.dispose();
     super.dispose();
   }
@@ -234,6 +320,9 @@ class MainPageState extends State<MainPage> {
   }
 
   Future<void> _saveFcmToken() async {
+    // Asking for a token would prompt for notification permission, and the
+    // web has no push yet.
+    if (kIsWeb) return;
     final user = widget.auth.currentUser;
     if (user == null || user.isAnonymous) return;
     try {
@@ -269,12 +358,14 @@ class MainPageState extends State<MainPage> {
     }
 
     unawaited(vibrationService.lightImpact());
+    _closeShellPages();
     if (_selectedIndex == index) return;
 
     setState(() {
       _selectedIndex = index;
       _navigationHistory.add(index);
     });
+    _updateAddress();
   }
 
   // Helper to maintain compatibility if menu expects specific indices,
@@ -297,12 +388,14 @@ class MainPageState extends State<MainPage> {
     }
 
     unawaited(vibrationService.lightImpact());
+    _closeShellPages();
 
     if (index >= 0 && index < 3) {
       setState(() {
         _selectedIndex = index;
         _navigationHistory.add(index);
       });
+      _updateAddress();
     }
   }
 
@@ -328,6 +421,8 @@ class MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     final currentUser = widget.auth.currentUser;
+    // Read here so that this page rebuilds when it becomes the one on show.
+    final route = ModalRoute.of(context);
 
     return StreamBuilder<User?>(
       stream: _authStream,
@@ -368,41 +463,70 @@ class MainPageState extends State<MainPage> {
               ),
             );
           }
-          return WelcomePage(
-            onStartReading: () async {
-              unawaited(widget.vibrationService.lightImpact());
-              try {
-                await widget.auth.signInAnonymously();
-                unawaited(_recordAppOpen());
-              } catch (e, st) {
-                ErrorLogger.log(e, st);
-                if (mounted) {
-                  setState(() {
-                    _isOfflineGuest = true;
-                  });
-                }
-              }
-            },
+          void openLogin() {
+            unawaited(widget.vibrationService.lightImpact());
+            Navigator.of(context).push(
+              animatedPageRoute(
+                LoginPage(
+                  auth: widget.auth,
+                  firestore: widget.firestore,
+                  googleSignInProvider: widget.googleSignInProvider,
+                  vibrationService: widget.vibrationService,
+                  mainPageBuilder: (context) => buildMainPage(context),
+                ),
+              ),
+            );
+          }
+
+          final welcome = WelcomePage(
+            onStartReading: _startAsGuest,
             onGetStarted: () {
+              if (Breakpoints.web) {
+                _openWebSignUp(context);
+                return;
+              }
               setState(() {
                 _showAuthSelection = true;
               });
             },
-            onLogin: () {
-              unawaited(widget.vibrationService.lightImpact());
-              Navigator.of(context).push(
-                animatedPageRoute(
-                  LoginPage(
-                    auth: widget.auth,
-                    firestore: widget.firestore,
-                    googleSignInProvider: widget.googleSignInProvider,
-                    vibrationService: widget.vibrationService,
-                    mainPageBuilder: (context) => buildMainPage(context),
-                  ),
-                ),
-              );
-            },
+            onLogin: openLogin,
           );
+          if (!Breakpoints.web) return welcome;
+
+          // A visitor who followed an invite link sees what they were sent.
+          return ValueListenableBuilder<String?>(
+            valueListenable: incomingLinkHandler.heldCode,
+            builder: (context, code, _) => code == null
+                ? welcome
+                : InviteWelcome(
+                    code: code,
+                    onCreateAccount: () {
+                      unawaited(widget.vibrationService.lightImpact());
+                      Navigator.of(context).push(
+                        animatedPageRoute(
+                          SignupPage(
+                            auth: widget.auth,
+                            firestore: widget.firestore,
+                            googleSignInProvider: widget.googleSignInProvider,
+                            vibrationService: widget.vibrationService,
+                            mainPageBuilder: (context) =>
+                                buildMainPage(context),
+                          ),
+                        ),
+                      );
+                    },
+                    onLogin: openLogin,
+                  ),
+          );
+        }
+
+        if (user != null &&
+            route != null &&
+            route.isCurrent &&
+            incomingLinkHandler.heldCode.value != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && route.isCurrent) incomingLinkHandler.onSignedIn();
+          });
         }
 
         // We have a user! Show the responsive UI immediately.
@@ -429,13 +553,9 @@ class MainPageState extends State<MainPage> {
           firestore: widget.firestore,
           vibrationService: widget.vibrationService,
           child: PopScope(
-            canPop: _navigationHistory.length <= 1,
+            canPop: !Breakpoints.web && _navigationHistory.length <= 1,
             onPopInvokedWithResult: (didPop, result) {
-              if (didPop) return;
-              setState(() {
-                _navigationHistory.removeLast();
-                _selectedIndex = _navigationHistory.last;
-              });
+              if (!didPop) unawaited(_handleBack());
             },
             child: NavigationMenuScope(
               onNavigate: _navigateFromMenu,
@@ -449,11 +569,66 @@ class MainPageState extends State<MainPage> {
                 onDestinationSelected: _onItemTapped,
                 pages: _pages,
                 destinations: destinations,
+                navigatorKey: Breakpoints.web ? _shellNavigatorKey : null,
+                topBarActions: [
+                  _TodayCheckInButton(
+                    uid: user?.uid,
+                    service: _readingStatusService,
+                    onPressed: _openCheckIn,
+                  ),
+                  Builder(
+                    builder: (context) => TopBarAccountButton(
+                      user: user,
+                      onPressed: () {
+                        unawaited(widget.vibrationService.lightImpact());
+                        _closeShellPages();
+                        NavigationMenuScope.of(context).showMenu(
+                          _shellNavigatorKey.currentContext ?? context,
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Future<void> _startAsGuest() async {
+    unawaited(widget.vibrationService.lightImpact());
+    try {
+      await widget.auth.signInAnonymously();
+      unawaited(_recordAppOpen());
+    } catch (e, st) {
+      ErrorLogger.log(e, st);
+      if (mounted) {
+        setState(() {
+          _isOfflineGuest = true;
+        });
+      }
+    }
+  }
+
+  /// The website's account screen, which also starts a guest.
+  void _openWebSignUp(BuildContext context) {
+    final navigator = Navigator.of(context);
+    navigator.push(
+      animatedPageRoute(
+        SignupPage(
+          auth: widget.auth,
+          firestore: widget.firestore,
+          googleSignInProvider: widget.googleSignInProvider,
+          vibrationService: widget.vibrationService,
+          mainPageBuilder: (context) => buildMainPage(context),
+          onStartWithoutAccount: () {
+            navigator.popUntil((route) => route.isFirst);
+            unawaited(_startAsGuest());
+          },
+        ),
+      ),
     );
   }
 
@@ -468,6 +643,53 @@ class MainPageState extends State<MainPage> {
       readingStatusService: widget.readingStatusService,
       sendLikeNotification: widget.sendLikeNotification,
       onNavigate: widget.onNavigate,
+    );
+  }
+}
+
+/// The top bar's check-in button, kept in step with today's reading.
+class _TodayCheckInButton extends StatefulWidget {
+  const _TodayCheckInButton({
+    required this.uid,
+    required this.service,
+    required this.onPressed,
+  });
+
+  final String? uid;
+  final ReadingStatusService service;
+  final VoidCallback onPressed;
+
+  @override
+  State<_TodayCheckInButton> createState() => _TodayCheckInButtonState();
+}
+
+class _TodayCheckInButtonState extends State<_TodayCheckInButton> {
+  DateTime? _day;
+  Stream<Set<DateTime>>? _readDates;
+
+  @override
+  void didUpdateWidget(covariant _TodayCheckInButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) _day = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final uid = widget.uid;
+    if (today != _day) {
+      _day = today;
+      _readDates = uid == null
+          ? null
+          : widget.service.watchReadDatesForRange(uid, 1, referenceDate: today);
+    }
+    return StreamBuilder<Set<DateTime>>(
+      stream: _readDates,
+      builder: (context, snapshot) => CheckInCalendarButton(
+        date: today,
+        done: snapshot.data?.isNotEmpty ?? false,
+        onPressed: widget.onPressed,
+      ),
     );
   }
 }

@@ -2409,6 +2409,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signupSignInWithGoogle => 'Sign in with Google';
 
   @override
+  String get shellNavigation => 'Main';
+
+  @override
+  String get shellAccount => 'Your account and settings';
+
+  @override
   String get mainNavToday => 'Today';
 
   @override
@@ -2888,4 +2894,608 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createPlanDescriptionNewTestament => 'Complete the New Testament.';
+
+  @override
+  String get webPhotoLabel => 'An open Bible on a wooden sill in morning light';
+
+  @override
+  String get webLandingSectionTitle => 'A small thing, every day, with others';
+
+  @override
+  String get webLandingReadTitle => 'Say you read today';
+
+  @override
+  String get webLandingReadBody =>
+      'One press. Your days shown up only ever go up, even after a week away.';
+
+  @override
+  String get webLandingGroupTitle => 'Read with your group';
+
+  @override
+  String get webLandingGroupBody =>
+      'See who has read, and answer with an Amen.';
+
+  @override
+  String get webLandingNameElias => 'Elias';
+
+  @override
+  String get webLandingNameNaomi => 'Naomi';
+
+  @override
+  String get webLandingNameRuth => 'Ruth';
+
+  @override
+  String get webLandingBehindTitle => 'Fall behind, and come back';
+
+  @override
+  String get webLandingBehindBody =>
+      'Catch up when you can, or adjust the pace of your plan.';
+
+  @override
+  String get webLandingPlanName => 'Bible in a Year';
+
+  @override
+  String get webLandingProgress => '211 of 260 readings';
+
+  @override
+  String get webLandingStartTitle => 'Start with today';
+
+  @override
+  String get webLandingCodeBody =>
+      'Were you given a group code? Create an account first, then enter it under Circle.';
+
+  @override
+  String get webContinueWithApple => 'Continue with Apple';
+
+  @override
+  String get webOrUseEmail => 'or use your email';
+
+  @override
+  String get webPasswordHint => 'At least 6 characters';
+
+  @override
+  String get webShow => 'Show';
+
+  @override
+  String get webHide => 'Hide';
+
+  @override
+  String get webStartWithoutAccount => 'Start without an account';
+
+  @override
+  String get webLanguage => 'Language';
+
+  @override
+  String get webLanguageBrowser => 'Browser\'s language';
+
+  @override
+  String get webLanguageEnglish => 'English';
+
+  @override
+  String get webLanguageSpanish => 'Español';
+
+  @override
+  String get webAmensBody => 'When someone says Amen to your reading';
+
+  @override
+  String get webNudgesBody => 'When someone in your circle says hello';
+
+  @override
+  String get webCallerBody => 'On the mornings you lead the group’s call';
+
+  @override
+  String get webDeleteReading => 'Delete reading data';
+
+  @override
+  String get webDeleteReadingSubtitle =>
+      'Permanently remove your reading on this browser';
+
+  @override
+  String get webDeleteReadingTitle => 'Delete your reading?';
+
+  @override
+  String get webDeleteReadingBody =>
+      'This permanently deletes the reading and streak saved for this guest. It cannot be undone.';
+
+  @override
+  String get webDeleteReadingConfirm => 'Delete reading';
+
+  @override
+  String get webStartTitle => 'Good places to begin';
+
+  @override
+  String get webStartWholeBible => 'The whole Bible';
+
+  @override
+  String get webStartWholeBibleDetail => '1,189 chapters, about a year';
+
+  @override
+  String get webStartNewTestamentDetail => '260 chapters, about 3 months';
+
+  @override
+  String get webStartGospels => 'The Gospels';
+
+  @override
+  String get webStartGospelsDetail => '89 chapters, about a month';
+
+  @override
+  String get webStartPsalms => 'Psalms';
+
+  @override
+  String get webStartPsalmsDetail => '150 psalms, about 2 months';
+
+  @override
+  String get webOpenLibrary => 'Open the Library';
+
+  @override
+  String get webBookRead => 'Read';
+
+  @override
+  String get webBookReading => 'Reading';
+
+  @override
+  String get webBookNotYet => 'Not yet';
+
+  @override
+  String get webClose => 'Close';
+
+  @override
+  String get webViewSchedule => 'View schedule';
+
+  @override
+  String webLibraryFirstTime(int done) {
+    return '$done of 66 books read so far.';
+  }
+
+  @override
+  String webLibraryProgress(int times, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$times times',
+      one: 'once',
+    );
+    return 'You’ve been all the way through $_temp0. This time, $done of 66 books so far.';
+  }
+
+  @override
+  String get webLibraryReadThisTime => 'Read this time';
+
+  @override
+  String get webLibraryReadingNow => 'Reading now';
+
+  @override
+  String get webLibraryReadBefore => 'Read before';
+
+  @override
+  String webCountOf(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get webLibraryEpistles => 'Epistles and Revelation';
+
+  @override
+  String get webPlanYours => 'Your plan';
+
+  @override
+  String get webPlanYourGroup => 'Your group';
+
+  @override
+  String get webPlanShowMoreDays => 'Show more days';
+
+  @override
+  String get webPlanChooseBook => 'Choose at least one book to see your days.';
+
+  @override
+  String get webPaceWhatChanges => 'What changes';
+
+  @override
+  String get webPaceNow => 'Now';
+
+  @override
+  String get webPaceNew => 'New';
+
+  @override
+  String get webPaceLastDay => 'Last day';
+
+  @override
+  String get webPaceReadingsBehind => 'Readings behind';
+
+  @override
+  String webPaceUpTo(int count) {
+    return 'Up to $count';
+  }
+
+  @override
+  String webPaceEnds(String date) {
+    return 'Ends $date';
+  }
+
+  @override
+  String webPaceKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count readings you’ve finished stay read.',
+      one: 'The reading you’ve finished stays read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get webPaceNextDays => 'Your next days';
+
+  @override
+  String get webPaceUse => 'Use this pace';
+
+  @override
+  String get webScheduleBehindHint => 'Any order, no rush.';
+
+  @override
+  String get webScheduleMarkRead => 'Mark read';
+
+  @override
+  String get webScheduleEarlierMonth => 'Earlier month';
+
+  @override
+  String get webScheduleLaterMonth => 'Later month';
+
+  @override
+  String get webScheduleToRevisit => 'To revisit';
+
+  @override
+  String get webScheduleTodayRead => 'Today, read';
+
+  @override
+  String webScheduleDates(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String webGroupPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webGroupTodayDate(String date) {
+    return '$date · Today';
+  }
+
+  @override
+  String get webGroupCodeLabel => 'Group code';
+
+  @override
+  String get webGroupCodeNote =>
+      'Six letters and numbers. You can paste the whole invite link too.';
+
+  @override
+  String get webJoinSeenBy =>
+      'People in this group will see your name and the days you read.';
+
+  @override
+  String get webGoToCircle => 'Go to Circle';
+
+  @override
+  String get webNoCode => 'No code?';
+
+  @override
+  String get webFindGroupDetail => 'Browse groups open to anyone';
+
+  @override
+  String get webCreateGroupDetail => 'Start a plan to read together';
+
+  @override
+  String get webEnterCodeDetail => 'Someone shared one with you';
+
+  @override
+  String get webLookingForGroup => 'Looking for a group?';
+
+  @override
+  String get webInviteAnyone => 'Anyone with this code can join.';
+
+  @override
+  String get webCopyInviteLink => 'Copy invite link';
+
+  @override
+  String get webInviteLinkCopied => 'Link copied';
+
+  @override
+  String get webNewCode => 'Get a new code';
+
+  @override
+  String webCodeSemantics(String code) {
+    return 'Code: $code';
+  }
+
+  @override
+  String get webFindGroupIntro =>
+      'Join an open group to read together. People in it will see your name and the days you read.';
+
+  @override
+  String get webHaveCodeInstead => 'Have a code instead?';
+
+  @override
+  String get webEmptyCircleBody =>
+      'Your Circle is everyone you share a group with. Join one, or start your own and invite people.';
+
+  @override
+  String get webEmptyCodeDetail => 'Enter the code or link a friend sent you.';
+
+  @override
+  String get webEmptyCreateDetail =>
+      'Choose a reading, then invite people to it.';
+
+  @override
+  String get webCircleToday => 'Your circle today';
+
+  @override
+  String get webGroupLeaveDetail => 'The group carries on for everyone else';
+
+  @override
+  String get webGroupDeleteDetail => 'Ends the group for every member';
+
+  @override
+  String get webInviteTitle => 'You’re invited to read together';
+
+  @override
+  String get webInviteBody =>
+      'Create an account and we’ll take you straight to the group.';
+
+  @override
+  String get webInviteYourCode => 'Your group code';
+
+  @override
+  String webCallerSemantics(String day) {
+    return '$day, caller';
+  }
+
+  @override
+  String webCallTimeSemantics(String day) {
+    return '$day, call time';
+  }
+
+  @override
+  String get webFindGroupSearch => 'Search groups';
+
+  @override
+  String get webFindGroupNoMatch =>
+      'No groups match that. Try another name, or create your own.';
+
+  @override
+  String get webNudgeSent => 'Nudge sent';
+
+  @override
+  String get webTodayBehindSubtitle => 'Any order, no rush';
+
+  @override
+  String get webTodayShownUp => 'You’ve shown up today';
+
+  @override
+  String get webTodayRead => 'Read';
+
+  @override
+  String get webTodayThisWeek => 'This week';
+
+  @override
+  String get webTodayNothingThisWeek => 'Nothing planned this week';
+
+  @override
+  String webTodayReaders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count read today',
+      one: '1 read today',
+      zero: 'No one has read yet today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webTodayReadersMore(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names & $count others',
+      one: '$names & 1 other',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webTodayTwoReaders(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String get webTodayYou => 'You';
+
+  @override
+  String get webTodayRestDay => 'Nothing planned today.';
+
+  @override
+  String webTodayRestNextTomorrow(String reading) {
+    return 'Nothing planned today. Next is $reading, tomorrow.';
+  }
+
+  @override
+  String webTodayRestNextOn(String reading, String date) {
+    return 'Nothing planned today. Next is $reading, $date.';
+  }
+
+  @override
+  String webTodayNextTomorrow(String reading) {
+    return 'Next is $reading, tomorrow';
+  }
+
+  @override
+  String webTodayNextOn(String reading, String date) {
+    return 'Next is $reading, $date';
+  }
+
+  @override
+  String get webTodayShowUp => 'Show up today';
+
+  @override
+  String get webTodayFinishAtYourPace => 'Finish at your pace';
+
+  @override
+  String webTodayEndedBody(int remaining, int total, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      remaining,
+      locale: localeName,
+      other:
+          '$remaining readings left of $total. The window closed on $date, but it stays here until you finish. No rush.',
+      one:
+          '1 reading left of $total. The window closed on $date, but it stays here until you finish. No rush.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get webTodayReadingsLeft => 'Readings left';
+
+  @override
+  String webTodayFromDate(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String get webTodayNextPlan => 'Start your next plan';
+
+  @override
+  String get webTodayNextPlanSubtitle => 'Keep going once this one is done';
+
+  @override
+  String get webTodayYourReading => 'Your reading';
+
+  @override
+  String get webTodayFirstPlan => 'Your first plan';
+
+  @override
+  String get webTodayFirstPlanBody =>
+      'Optional: a gentle rhythm to read by, on your own or together.';
+
+  @override
+  String get webTodayChooseReading => 'Choose what to read';
+
+  @override
+  String get webTodayGoodPlaces => 'Good places to begin';
+
+  @override
+  String get webTodayWholeBible => 'The whole Bible';
+
+  @override
+  String get webTodayWholeBibleSubtitle => '1,189 chapters, about a year';
+
+  @override
+  String get webTodayNewTestamentSubtitle => '260 chapters, about 3 months';
+
+  @override
+  String get webTodayGospels => 'The Gospels';
+
+  @override
+  String get webTodayGospelsSubtitle => '89 chapters, about a month';
+
+  @override
+  String get webTodayPsalmsSubtitle => '150 psalms, about 2 months';
+
+  @override
+  String get webTodayShowUpSubtitle => 'Any reading counts, plan or not';
+
+  @override
+  String get webTodayFindGroupSubtitle => 'Join an open group to read together';
+
+  @override
+  String get webTodayHaveCodeSubtitle => 'Enter one a friend sent you';
+
+  @override
+  String get webSyncBody =>
+      'When you finish a reading from a plan, should it also count as showing up for the day? Your daily habit can stand on its own. This just saves you the second tap.';
+
+  @override
+  String get webSyncSettingsHint => 'You can change this anytime in Settings.';
+
+  @override
+  String get webCheckInTearHint => 'Tear off today’s page.';
+
+  @override
+  String get webCheckInTearLabel => 'I read today';
+
+  @override
+  String get webCheckInIRead => 'I read';
+
+  @override
+  String webCheckInReaders(int others, String words) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'You and $words others read today.',
+      one: 'You and one other read today.',
+      zero: 'You read today.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webCheckInCount(String key, int count) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'n2': 'two',
+        'n3': 'three',
+        'n4': 'four',
+        'n5': 'five',
+        'n6': 'six',
+        'n7': 'seven',
+        'n8': 'eight',
+        'n9': 'nine',
+        'n10': 'ten',
+        'other': '$count',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get webCheckInNotYet => 'Not yet';
+
+  @override
+  String webCheckInDayShownUp(String date) {
+    return '$date, shown up';
+  }
+
+  @override
+  String webCheckInDayToday(String date) {
+    return '$date, today';
+  }
+
+  @override
+  String webFinishedLap(String scope, int lap) {
+    return '$scope, lap $lap';
+  }
+
+  @override
+  String webFinishedOn(String date) {
+    return 'Finished $date.';
+  }
+
+  @override
+  String webFinishedBooks(String testament) {
+    String _temp0 = intl.Intl.selectLogic(
+      testament,
+      {
+        'old': 'All 39 Old Testament books read',
+        'other': 'All 27 New Testament books read',
+      },
+    );
+    return '$_temp0';
+  }
 }

@@ -15,6 +15,7 @@ import '../services/google_sign_in_factory.dart';
 import '../services/active_reading_aggregator.dart';
 import '../services/bible_progress_service.dart';
 import '../services/catch_up_engine.dart' hide ReadingStatus;
+import '../services/plan_generator.dart' show PlanType;
 import '../services/connectivity_service.dart';
 import '../services/group_service.dart';
 import '../services/habit_lifecycle_service.dart';
@@ -29,18 +30,27 @@ import '../services/vibration_service.dart';
 import '../widgets/burst_undo_controller.dart';
 import '../widgets/caller_today_card.dart';
 import '../widgets/catch_up_status_row.dart';
+import '../widgets/check_in_calendar_button.dart';
 import '../widgets/common_styles.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import '../widgets/member_presence_stack.dart';
 
 import '../widgets/ambient_sync_indicator.dart';
 import '../widgets/app_header.dart';
+import '../widgets/community/empty_group_state.dart';
+import '../widgets/nav_glyphs.dart';
+import '../widgets/today_web.dart';
 import '../widgets/sun_mark.dart';
 import '../widgets/skeleton_loader.dart';
 import '../widgets/skeletons/home_page_skeleton.dart';
 import 'adjust_pace_page.dart';
 import 'check_in_page.dart';
+import 'create_plan_page.dart';
 import 'plan_detail_page.dart';
+import 'tear_check_in_page.dart';
+
+part 'home_page_web.dart';
 
 /// Landing page that displays reading progress and loads user data from
 /// Firestore when the app starts.
@@ -67,6 +77,7 @@ class HomePage extends StatefulWidget {
     this.habitLifecycleService,
     this.enableDriftAnimation = true,
     this.connectivityService,
+    this.canAutoOpenCheckIn,
   })  : firestore = firestore ?? FirebaseFirestore.instance,
         auth = auth ?? FirebaseAuth.instance,
         readingStatusService = readingStatusService ??
@@ -144,11 +155,14 @@ class HomePage extends StatefulWidget {
 
   final ConnectivityService? connectivityService;
 
+  /// Whether the check-in may open by itself. Asked just before it does.
+  final bool Function()? canAutoOpenCheckIn;
+
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<HomePage> createState() => HomePageState();
 }
 
-class _HomePageState extends State<HomePage>
+class HomePageState extends State<HomePage>
     with
         AutomaticKeepAliveClientMixin,
         SingleTickerProviderStateMixin,
@@ -299,8 +313,11 @@ class _HomePageState extends State<HomePage>
           });
           if (!_readToday && shouldAutoOpenCheckIn) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!_disposed && mounted) {
-                _openCheckInPage();
+              if (!_disposed &&
+                  mounted &&
+                  !_webPageOnTop &&
+                  (widget.canAutoOpenCheckIn?.call() ?? true)) {
+                openCheckInPage();
               }
             });
           }
@@ -861,6 +878,7 @@ class _HomePageState extends State<HomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (Breakpoints.web) return _buildWeb(context);
     final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -884,7 +902,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Future<void> _openCheckInPage() async {
+  /// Opens the full-screen check-in for today.
+  Future<void> openCheckInPage() async {
     // Never stack a second check-in. A day rollover can request one while the
     // previous day's check-in is still on the stack; pushing again would leave
     // two "I READ" screens behind each other.
@@ -897,23 +916,26 @@ class _HomePageState extends State<HomePage>
         .contains('test');
 
     try {
-      await Navigator.of(context).push(
+      await Navigator.of(context, rootNavigator: true).push(
         PageRouteBuilder<void>(
           transitionDuration:
               isTestEnv ? Duration.zero : const Duration(milliseconds: 300),
           reverseTransitionDuration:
               isTestEnv ? Duration.zero : const Duration(milliseconds: 300),
-          pageBuilder: (context, animation, secondaryAnimation) => CheckInPage(
-            readToday: _readToday,
-            seasonDays: _totalReadDays,
-            dateProvider: widget.dateProvider,
-            onConfirmRead: () => _toggleReadStatus(showSnackBar: false),
-            onClose: () {
-              Navigator.of(context).pop();
-            },
-            vibrationService: widget.vibrationService,
-            enableDriftAnimation: widget.enableDriftAnimation,
-          ),
+          pageBuilder: (context, animation, secondaryAnimation) => Breakpoints
+                  .web
+              ? _buildWebCheckIn()
+              : CheckInPage(
+                  readToday: _readToday,
+                  seasonDays: _totalReadDays,
+                  dateProvider: widget.dateProvider,
+                  onConfirmRead: () => _toggleReadStatus(showSnackBar: false),
+                  onClose: () {
+                    Navigator.of(context).pop();
+                  },
+                  vibrationService: widget.vibrationService,
+                  enableDriftAnimation: widget.enableDriftAnimation,
+                ),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);
           },
@@ -1057,7 +1079,7 @@ class _HomePageState extends State<HomePage>
             status: SunMark(
               size: 34,
               done: _readToday,
-              onTap: _openCheckInPage,
+              onTap: openCheckInPage,
             ),
             syncIndicator: AmbientSyncIndicator(
               connectivityService: widget.connectivityService,
@@ -1791,6 +1813,7 @@ class _HomePageState extends State<HomePage>
           auth: widget.auth,
           initialProgress: progress,
           vibrationService: widget.vibrationService,
+          backLabel: context.l10n.mainNavToday,
         ),
       ),
     );
@@ -1887,6 +1910,7 @@ class _HomePageState extends State<HomePage>
           vibrationService: widget.vibrationService,
           initialSchedule: g.schedule,
           isMember: true,
+          backLabel: context.l10n.mainNavToday,
         ),
       ),
     );
