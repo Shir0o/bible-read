@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/breakpoints.dart';
+import '../auth/web_auth.dart';
 import '../legal_consent_line.dart';
 import '../nav_glyphs.dart';
 import 'web_page.dart';
@@ -123,18 +124,27 @@ class InviteWelcome extends StatelessWidget {
 
   Widget _wordmark(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.gap12,
       children: [
-        BookGlyph(color: theme.colorScheme.onSurface),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            'Bible Read',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleLarge?.copyWith(fontSize: 21),
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BookGlyph(color: theme.colorScheme.onSurface),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'Bible Read',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge?.copyWith(fontSize: 21),
+              ),
+            ),
+          ],
         ),
+        const WebLanguageSwitch(),
       ],
     );
   }
