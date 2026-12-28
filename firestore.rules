@@ -706,13 +706,25 @@ service cloud.firestore {
       allow list: if isAuthenticated() &&
         (resource.data.isPublic == true ||
           resource.data.ownerUid == request.auth.uid);
+      function hasNoLegacyRootFields(data) {
+        return !('joinCode' in data) && !('callSchedule' in data);
+      }
       // Allow any signed-in user to create a new group document naming themselves as ownerUid.
-      // Caller rosters belong in private/callSchedule, never the root document.
+      // Active codes and caller rosters belong in private/*, never the root document.
       allow create: if isAuthenticated() &&
         'ownerUid' in request.resource.data &&
         request.resource.data.ownerUid is string &&
         request.resource.data.ownerUid == request.auth.uid &&
-        !('callSchedule' in request.resource.data);
+        hasNoLegacyRootFields(request.resource.data);
+      // A public Group is listed for anyone to join, and a list query cannot
+      // filter out documents that still carry a legacy root joinCode or
+      // callSchedule (rules are not filters). A public Group may therefore
+      // never keep either field: publishing one, or updating it while it still
+      // has them, must remove them in the same write.
+      function isPublicClean() {
+        return request.resource.data.get('isPublic', false) != true ||
+          hasNoLegacyRootFields(request.resource.data);
+      }
       // Owner may modify anything except writing a legacy joinCode or callSchedule.
       // Group admins may modify anything except ownerUid, joinCode and callSchedule.
       // A plain member may only remove legacy joinCode / callSchedule fields
@@ -721,12 +733,14 @@ service cloud.firestore {
       allow update: if (
           (
             (isAuthenticated() && isOwnMembershipCount()) ||
-            isGroupOwner() ||
-            (isGroupOwnerOrAdmin() && areImmutableFieldsUnchanged(['ownerUid'])) ||
-            (isMember() &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joinCode', 'callSchedule']) &&
-              (('joinCode' in resource.data && !('joinCode' in request.resource.data)) ||
-                ('callSchedule' in resource.data && !('callSchedule' in request.resource.data))))
+            ((
+              isGroupOwner() ||
+              (isGroupOwnerOrAdmin() && areImmutableFieldsUnchanged(['ownerUid'])) ||
+              (isMember() &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joinCode', 'callSchedule']) &&
+                (('joinCode' in resource.data && !('joinCode' in request.resource.data)) ||
+                  ('callSchedule' in resource.data && !('callSchedule' in request.resource.data))))
+            ) && isPublicClean())
           ) &&
           isLegacyJoinCodeUnchangedOrRemoved() &&
           isLegacyCallScheduleUnchangedOrRemoved()

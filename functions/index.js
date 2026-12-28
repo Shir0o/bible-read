@@ -11,6 +11,7 @@ const { isDeepStrictEqual } = require("node:util");
 const { onCall } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { cleanupUserData } = require("./account-cleanup");
+const { runCleanupLegacyGroupFields } = require("./cleanup-legacy-group-fields");
 const { runCallerReminders } = require("./caller-reminders");
 const { runMarkCallAttendees } = require("./call-checkin");
 const { runCallCatchUps } = require("./call-catch-ups");
@@ -821,6 +822,19 @@ exports.computeUsageBaseline = onSchedule(
       completedWeeks: summary.completedWeeks,
       baselineReady: summary.baselineReady,
     });
+  }
+);
+
+// Sweeps any remaining legacy root joinCode / callSchedule fields off Group
+// documents left by older builds. Rules already forbid creating or keeping
+// them on a public Group, so this is idempotent and a no-op once clean.
+exports.cleanupLegacyGroupFields = onSchedule(
+  { region: "us-central1", schedule: "0 4 * * *", timeZone: "UTC" },
+  async () => {
+    const stats = await runCleanupLegacyGroupFields({
+      firestore: admin.firestore(),
+    });
+    functions.logger.info("cleanupLegacyGroupFields finished", stats);
   }
 );
 

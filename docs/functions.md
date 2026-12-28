@@ -81,6 +81,14 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Privacy:** The summary contains totals only — no uid, name, email, Reflection, or Group name. Firestore rules deny all client reads and writes; read it with `node functions/read-usage-baseline.js`.
 * **Testing:** `functions/test/usage-baseline.test.js` covers each metric, opt-out exclusion, retention horizons, tracking boundaries, the two-week readiness gate, totals-only output, and the Firestore loader/store path. `firestore-tests/test/usage-baseline.rules.test.js` covers owner-only app opens and denied client access to the summary. See `docs/usage-baseline.md`.
 
+## cleanupLegacyGroupFields
+
+* **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs daily at 04:00 UTC.
+* **Firestore:** Runs the re-runnable `migrate-legacy-group-join-codes` and `migrate-legacy-group-call-schedules` sweeps over every Group, moving any remaining legacy root `joinCode` / `callSchedule` into `private/code` / `private/callSchedule` and deleting the root fields.
+* **Why:** A public Group is listed for any signed-in reader, and a list query cannot exclude documents by missing field (rules are not filters). `firestore.rules` denies creating a Group with either legacy field and requires a write to remove them before a Group can be public; this sweep clears documents written before those rules.
+* **Idempotency:** Both migrations skip Groups without the legacy fields, so a run after cleanup changes nothing.
+* **Testing:** `functions/test/cleanup-legacy-group-fields.test.js` covers the sweep wiring; `functions/test/migrate-legacy-group-join-codes.test.js` and `functions/test/migrate-legacy-group-call-schedules.test.js` cover the migrations.
+
 ## sendCallCatchUps
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs every 15 minutes.

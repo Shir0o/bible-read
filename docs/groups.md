@@ -21,7 +21,7 @@ Joining and leaving write the membership and step `memberCount` by one in the sa
   - `ownerUid`: UID of the user who created the group
   - `memberCount`: number of members, shown in lists and previews
   - `isPublic`: whether the group is listed for anyone to join
-  - `callRemindersEnabled`: whether the Group's caller roster has any assigned weekday, used by the scheduled reminder function to find Groups that need it. A legacy `callSchedule` field may still be present until migration moves it to `private/callSchedule`.
+  - `callRemindersEnabled`: whether the Group's caller roster has any assigned weekday, used by the scheduled reminder function to find Groups that need it. A legacy `callSchedule` field may still be present on a private Group until cleanup moves it to `private/callSchedule`; a public Group never keeps a legacy `joinCode` or `callSchedule` (see Security Rules).
 - `groups/{groupId}/private/callSchedule` – member-only weekday caller roster (`'1'`..`'7'` → `{time: 'HH:MM', callerUid}`). Members may read it; only owners/admins may write it.
 - `groups/{groupId}/members/{uid}` – membership documents for each user; `callerCheckIn` is the member's own agreement to let the Group's caller mark their Reading after a call (default off); `joinCode` is the code the member joined with, if any
 - `groups/{groupId}/schedule/{date}` – daily schedule entries storing a list of chapter references for the given date
@@ -43,7 +43,7 @@ Each schedule document stores its date (usually in `YYYY-MM-DD` format) and an a
 Firestore security rules restrict modifications to group data:
 
 - Only the user whose UID matches `ownerUid`, or an admin, may write to group metadata or the `schedule` subcollection. A reader joining or leaving may step `memberCount` by one, and nothing else.
-- Members may read group details, member lists, schedules, and `private/callSchedule` but cannot modify schedules or another member's roster; only owners/admins may write `private/callSchedule`. Non-members cannot read a group document that still carries a legacy root `joinCode` or `callSchedule`.
+- Members may read group details, member lists, schedules, and `private/callSchedule` but cannot modify schedules or another member's roster; only owners/admins may write `private/callSchedule`. Non-members cannot read a group document that still carries a legacy root `joinCode` or `callSchedule`. A new Group cannot be created with either legacy field, and a public Group cannot be updated while retaining either one: turning a Group public or changing it must remove them in the same write. The daily `cleanupLegacyGroupFields` sweep clears any remaining root fields from older documents.
 - A reader may create their own membership, as a plain member, when the group is public or they hold an invitation or its current join code, and may delete their own. Owners and admins may remove others. Only the member themselves may change their own `callerCheckIn` agreement; owner/admin roster edits cannot change another member's agreement.
 - Group progress is member-scoped: members can create or delete their own `progress/{date}/entries/{uid}` documents; other users cannot write on their behalf. Cross-member writes for Call check-in happen only in the trusted `markCallAttendees` Cloud Function after verifying today's caller and each member's agreement.
 

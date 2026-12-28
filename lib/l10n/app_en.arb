@@ -3318,12 +3318,11 @@
       "group": {"type": "String"}
     }
   },
-  "callerCalendarDetails": "Reading: {reading}\nOpen Bible Read: {link}",
+  "callerCalendarDetails": "Reading: {reading}",
   "@callerCalendarDetails": {
     "description": "Description of the calendar event for the caller's day.",
     "placeholders": {
-      "reading": {"type": "String"},
-      "link": {"type": "String"}
+      "reading": {"type": "String"}
     }
   },
   "callerCheckInTitle": "Who was on the call?",

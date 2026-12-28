@@ -69,6 +69,17 @@ describe('groups/{groupId} document', () => {
     );
   });
 
+  it('denies creating a group that carries a joinCode', async () => {
+    const dave = await asUser('dave');
+    await assertFails(
+      dave.doc('groups/g-dave-code').set({
+        ownerUid: 'dave',
+        isPublic: true,
+        joinCode: 'ABC234',
+      }),
+    );
+  });
+
   it('lets the owner update, and denies other members', async () => {
     const owner = await asUser('owner');
     const alice = await asUser('alice');
@@ -592,5 +603,83 @@ describe('groups/{groupId}/private/callSchedule and legacy root callSchedule', (
       name: OTHER,
     });
     await assertFails(batch.commit());
+  });
+});
+
+describe('public Groups and legacy root fields', () => {
+  const LEGACY_PUBLIC = 'g-public-legacy';
+  const LEGACY_PRIVATE = 'g-private-legacy';
+  const roster = {
+    '3': { time: '19:00', callerUid: 'alice' },
+  };
+
+  before(async () => {
+    await seed(`groups/${LEGACY_PUBLIC}`, {
+      ownerUid: 'owner',
+      isPublic: true,
+      name: LEGACY_PUBLIC,
+      joinCode: 'LEGACY',
+      callSchedule: roster,
+    });
+    await seed(`groups/${LEGACY_PUBLIC}/members/owner`, {
+      uid: 'owner',
+      role: 'owner',
+    });
+    await seed(`groups/${LEGACY_PUBLIC}/members/alice`, {
+      uid: 'alice',
+      role: 'member',
+    });
+    await seed(`groups/${LEGACY_PRIVATE}`, {
+      ownerUid: 'owner',
+      isPublic: false,
+      name: LEGACY_PRIVATE,
+      joinCode: 'LEGACY',
+    });
+    await seed(`groups/${LEGACY_PRIVATE}/members/owner`, {
+      uid: 'owner',
+      role: 'owner',
+    });
+  });
+
+  it('denies publishing a private group that still carries legacy root fields', async () => {
+    const owner = await asUser('owner');
+    await assertFails(
+      owner.doc(`groups/${LEGACY_PRIVATE}`).update({ isPublic: true }),
+    );
+  });
+
+  it('denies updating a public group while it still carries legacy root fields', async () => {
+    const owner = await asUser('owner');
+    await assertFails(
+      owner.doc(`groups/${LEGACY_PUBLIC}`).update({ name: 'Renamed' }),
+    );
+  });
+
+  it('lets the owner remove the legacy fields and publish in one write', async () => {
+    const owner = await asUser('owner');
+    await assertSucceeds(
+      owner.doc(`groups/${LEGACY_PRIVATE}`).set({
+        ownerUid: 'owner',
+        isPublic: true,
+        name: LEGACY_PRIVATE,
+      }),
+    );
+    const bob = await asUser('bob');
+    await assertSucceeds(bob.doc(`groups/${LEGACY_PRIVATE}`).get());
+  });
+
+  it('lets a member clear legacy root fields from a public group', async () => {
+    const alice = await asUser('alice');
+    await assertSucceeds(
+      alice.doc(`groups/${LEGACY_PUBLIC}`).set({
+        ownerUid: 'owner',
+        isPublic: true,
+        name: LEGACY_PUBLIC,
+      }),
+    );
+    const owner = await asUser('owner');
+    await assertSucceeds(
+      owner.doc(`groups/${LEGACY_PUBLIC}`).update({ name: 'Renamed' }),
+    );
   });
 });
