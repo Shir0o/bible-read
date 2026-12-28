@@ -11,6 +11,8 @@
 ///   ?as=new     signed in, with no plan and no group yet
 ///   ?as=guest   reading without an account
 ///   ?as=out     signed out
+///   ?as=circle  a member, with a second group and public groups to find
+///   ?as=owner   the same, and Sam owns Morning Light, with one invite pending
 ///   &read=1     today is already read
 ///   &lang=es    in Spanish
 /// Changes last until the page is reloaded. Anything that needs a Cloud
@@ -146,6 +148,101 @@ class _Seeder {
         ).toMap(),
       });
     }
+    if (scenario == 'circle' || scenario == 'owner') await _seedMoreGroups();
+    if (scenario == 'owner') await _seedOwnership();
+  }
+
+  /// A second group of Sam's, and three public ones to find.
+  Future<void> _seedMoreGroups() async {
+    final table = db.collection('groups').doc('sunday-table');
+    await table.set({
+      'name': 'Sunday Table',
+      'ownerUid': 'ana',
+      'memberCount': 3,
+      'isPublic': false,
+    });
+    await table.collection('private').doc('code').set({'code': 'H3X9PB'});
+    await db.collection('joinCodes').doc('H3X9PB').set({'groupId': table.id});
+    for (final (n, MapEntry(key: uid, value: name)) in const {
+      _sam: 'Sam Rivera',
+      'ana': 'Ana',
+      'jonah': 'Jonah',
+    }.entries.indexed) {
+      await table.collection('members').doc(uid).set({
+        'uid': uid,
+        'name': name,
+        'role': uid == 'ana' ? 'owner' : 'member',
+      });
+      if (uid == _sam) continue;
+      final day = _shift(uid == 'ana' ? 0 : -1);
+      await table
+          .collection('read_log')
+          .doc(CatchUpEngine.dateId(day))
+          .collection('entries')
+          .doc(uid)
+          .set({
+        'uid': uid,
+        'groupId': table.id,
+        'dateId': CatchUpEngine.dateId(day),
+        'name': name,
+        'timestamp': Timestamp.fromDate(day.add(Duration(hours: 5 + n))),
+      });
+    }
+
+    for (final (name, book, members) in const [
+      ('Dawn Readers', 'Psalms', 12),
+      ('Gospel Walk', 'Mark', 7),
+      ('Evening Chapter', 'Proverbs', 4),
+    ]) {
+      await db.collection('groups').doc(name.replaceAll(' ', '-')).set({
+        'name': name,
+        'ownerUid': 'someone',
+        'memberCount': members,
+        'isPublic': true,
+        'planConfig': GroupPlanDraft(
+          books: [book],
+          startRef: '$book 1',
+          mode: ScheduleMode.chaptersPerDay,
+          chaptersPerDay: 1,
+          startDate: today,
+          endDate: _shift(30),
+          weekdays: const [1, 2, 3, 4, 5],
+          bookBoundary: false,
+          dayOverrides: const {},
+        ).toFirestore(),
+      });
+    }
+    // A code for a group Sam is not in yet.
+    const dawn = 'Dawn-Readers';
+    await db.collection('groups/$dawn/private').doc('code').set(
+      {'code': 'R5T8WN'},
+    );
+    await db.collection('joinCodes').doc('R5T8WN').set({'groupId': dawn});
+  }
+
+  Future<void> _seedOwnership() async {
+    const time = TimeOfDay(hour: 7, minute: 30);
+    await _group.collection('private').doc('callSchedule').set({
+      '${DateTime.monday}':
+          const CallerSlot(time: time, callerUid: 'elias').toMap(),
+      '${DateTime.tuesday}':
+          const CallerSlot(time: time, callerUid: 'naomi').toMap(),
+      '${DateTime.thursday}':
+          const CallerSlot(time: time, callerUid: _sam).toMap(),
+      '${DateTime.friday}':
+          const CallerSlot(time: time, callerUid: 'ruth').toMap(),
+    });
+    await _group.update({'ownerUid': _sam});
+    await _group.collection('members').doc(_sam).update({'role': 'owner'});
+    await _group.collection('members').doc('elias').update({'role': 'admin'});
+    await _group.collection('invites').doc('mara').set({
+      'groupId': _groupId,
+      'groupName': 'Morning Light',
+      'senderUid': _sam,
+      'senderName': 'Sam Rivera',
+      'recipientUid': 'Mara',
+      'timestamp': Timestamp.fromDate(today),
+    });
   }
 
   /// Four Old Testament chapters and one New every weekday. Today is reading

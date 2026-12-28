@@ -21,6 +21,8 @@ import 'package:bible_read/pages/welcome_page.dart';
 import 'package:bible_read/pages/auth_selection_page.dart';
 import 'package:bible_read/pages/login_page.dart'; // Added
 import 'package:bible_read/pages/signup_page.dart';
+import '../main.dart' show incomingLinkHandler;
+import '../widgets/community/invite_welcome.dart';
 import 'package:bible_read/widgets/animated_page_route.dart'; // Added
 import '../services/app_check_service.dart';
 import '../services/circle_service.dart';
@@ -456,7 +458,22 @@ class MainPageState extends State<MainPage> {
               ),
             );
           }
-          return WelcomePage(
+          void openLogin() {
+            unawaited(widget.vibrationService.lightImpact());
+            Navigator.of(context).push(
+              animatedPageRoute(
+                LoginPage(
+                  auth: widget.auth,
+                  firestore: widget.firestore,
+                  googleSignInProvider: widget.googleSignInProvider,
+                  vibrationService: widget.vibrationService,
+                  mainPageBuilder: (context) => buildMainPage(context),
+                ),
+              ),
+            );
+          }
+
+          final welcome = WelcomePage(
             onStartReading: _startAsGuest,
             onGetStarted: () {
               if (Breakpoints.web) {
@@ -467,20 +484,34 @@ class MainPageState extends State<MainPage> {
                 _showAuthSelection = true;
               });
             },
-            onLogin: () {
-              unawaited(widget.vibrationService.lightImpact());
-              Navigator.of(context).push(
-                animatedPageRoute(
-                  LoginPage(
-                    auth: widget.auth,
-                    firestore: widget.firestore,
-                    googleSignInProvider: widget.googleSignInProvider,
-                    vibrationService: widget.vibrationService,
-                    mainPageBuilder: (context) => buildMainPage(context),
+            onLogin: openLogin,
+          );
+          if (!Breakpoints.web) return welcome;
+
+          // A visitor who followed an invite link sees what they were sent.
+          return ValueListenableBuilder<String?>(
+            valueListenable: incomingLinkHandler.heldCode,
+            builder: (context, code, _) => code == null
+                ? welcome
+                : InviteWelcome(
+                    code: code,
+                    onCreateAccount: () {
+                      unawaited(widget.vibrationService.lightImpact());
+                      Navigator.of(context).push(
+                        animatedPageRoute(
+                          SignupPage(
+                            auth: widget.auth,
+                            firestore: widget.firestore,
+                            googleSignInProvider: widget.googleSignInProvider,
+                            vibrationService: widget.vibrationService,
+                            mainPageBuilder: (context) =>
+                                buildMainPage(context),
+                          ),
+                        ),
+                      );
+                    },
+                    onLogin: openLogin,
                   ),
-                ),
-              );
-            },
           );
         }
 

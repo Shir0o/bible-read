@@ -3858,5 +3858,140 @@
         "type": "String"
       }
     }
+  },
+  "webGroupCodeLabel": "Group code",
+  "@webGroupCodeLabel": {
+    "description": "Label of the join code field on the website."
+  },
+  "webGroupCodeNote": "Six letters and numbers. You can paste the whole invite link too.",
+  "@webGroupCodeNote": {
+    "description": "Help under the join code field."
+  },
+  "webJoinSeenBy": "People in this group will see your name and the days you read.",
+  "@webJoinSeenBy": {
+    "description": "Shown before joining a group."
+  },
+  "webGoToCircle": "Go to Circle",
+  "@webGoToCircle": {
+    "description": "Button that opens the Circle tab."
+  },
+  "webNoCode": "No code?",
+  "@webNoCode": {
+    "description": "Heading beside the join code field."
+  },
+  "webFindGroupDetail": "Browse groups open to anyone",
+  "@webFindGroupDetail": {
+    "description": "Detail under Find a group."
+  },
+  "webCreateGroupDetail": "Start a plan to read together",
+  "@webCreateGroupDetail": {
+    "description": "Detail under Create a group."
+  },
+  "webEnterCodeDetail": "Someone shared one with you",
+  "@webEnterCodeDetail": {
+    "description": "Detail under Enter a code."
+  },
+  "webLookingForGroup": "Looking for a group?",
+  "@webLookingForGroup": {
+    "description": "Heading beside the invite card."
+  },
+  "webInviteAnyone": "Anyone with this code can join.",
+  "@webInviteAnyone": {
+    "description": "Under the group name on the invite card."
+  },
+  "webCopyInviteLink": "Copy invite link",
+  "@webCopyInviteLink": {
+    "description": "Button that copies the invite link."
+  },
+  "webInviteLinkCopied": "Link copied",
+  "@webInviteLinkCopied": {
+    "description": "Confirmation after copying the invite link."
+  },
+  "webNewCode": "Get a new code",
+  "@webNewCode": {
+    "description": "Button that replaces the join code."
+  },
+  "webCodeSemantics": "Code: {code}",
+  "@webCodeSemantics": {
+    "description": "Read out for the letter tiles of a join code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "webFindGroupIntro": "Join an open group to read together. People in it will see your name and the days you read.",
+  "@webFindGroupIntro": {
+    "description": "Intro on the Find a group page."
+  },
+  "webHaveCodeInstead": "Have a code instead?",
+  "@webHaveCodeInstead": {
+    "description": "Before the Enter a code link."
+  },
+  "webEmptyCircleBody": "Your Circle is everyone you share a group with. Join one, or start your own and invite people.",
+  "@webEmptyCircleBody": {
+    "description": "Empty Circle on the website."
+  },
+  "webEmptyCodeDetail": "Enter the code or link a friend sent you.",
+  "@webEmptyCodeDetail": {
+    "description": "Detail on the Have a code card."
+  },
+  "webEmptyCreateDetail": "Choose a reading, then invite people to it.",
+  "@webEmptyCreateDetail": {
+    "description": "Detail on the Create a group card."
+  },
+  "webCircleToday": "Your circle today",
+  "@webCircleToday": {
+    "description": "Heading of the list of people on the Circle page."
+  },
+  "webGroupLeaveDetail": "The group carries on for everyone else",
+  "@webGroupLeaveDetail": {
+    "description": "Detail under Leave group."
+  },
+  "webGroupDeleteDetail": "Ends the group for every member",
+  "@webGroupDeleteDetail": {
+    "description": "Detail under Delete group."
+  },
+  "webInviteTitle": "You’re invited to read together",
+  "@webInviteTitle": {
+    "description": "Title of the signed-out invite page."
+  },
+  "webInviteBody": "Create an account and we’ll take you straight to the group.",
+  "@webInviteBody": {
+    "description": "Body of the signed-out invite page."
+  },
+  "webInviteYourCode": "Your group code",
+  "@webInviteYourCode": {
+    "description": "Label of the code on the invite page."
+  },
+  "webCallerSemantics": "{day}, caller",
+  "@webCallerSemantics": {
+    "description": "Name of a weekday caller menu.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "webCallTimeSemantics": "{day}, call time",
+  "@webCallTimeSemantics": {
+    "description": "Name of a weekday call time button.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "webFindGroupSearch": "Search groups",
+  "@webFindGroupSearch": {
+    "description": "Hint of the public group search field."
+  },
+  "webFindGroupNoMatch": "No groups match that. Try another name, or create your own.",
+  "@webFindGroupNoMatch": {
+    "description": "When the search finds nothing."
+  },
+  "webNudgeSent": "Nudge sent",
+  "@webNudgeSent": {
+    "description": "A member's row once a nudge has gone to them."
   }
 }

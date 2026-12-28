@@ -4949,6 +4949,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{date} · Today'**
   String webGroupTodayDate(String date);
+
+  /// Label of the join code field on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Group code'**
+  String get webGroupCodeLabel;
+
+  /// Help under the join code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Six letters and numbers. You can paste the whole invite link too.'**
+  String get webGroupCodeNote;
+
+  /// Shown before joining a group.
+  ///
+  /// In en, this message translates to:
+  /// **'People in this group will see your name and the days you read.'**
+  String get webJoinSeenBy;
+
+  /// Button that opens the Circle tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Circle'**
+  String get webGoToCircle;
+
+  /// Heading beside the join code field.
+  ///
+  /// In en, this message translates to:
+  /// **'No code?'**
+  String get webNoCode;
+
+  /// Detail under Find a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse groups open to anyone'**
+  String get webFindGroupDetail;
+
+  /// Detail under Create a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a plan to read together'**
+  String get webCreateGroupDetail;
+
+  /// Detail under Enter a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone shared one with you'**
+  String get webEnterCodeDetail;
+
+  /// Heading beside the invite card.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a group?'**
+  String get webLookingForGroup;
+
+  /// Under the group name on the invite card.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this code can join.'**
+  String get webInviteAnyone;
+
+  /// Button that copies the invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite link'**
+  String get webCopyInviteLink;
+
+  /// Confirmation after copying the invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get webInviteLinkCopied;
+
+  /// Button that replaces the join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a new code'**
+  String get webNewCode;
+
+  /// Read out for the letter tiles of a join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code: {code}'**
+  String webCodeSemantics(String code);
+
+  /// Intro on the Find a group page.
+  ///
+  /// In en, this message translates to:
+  /// **'Join an open group to read together. People in it will see your name and the days you read.'**
+  String get webFindGroupIntro;
+
+  /// Before the Enter a code link.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a code instead?'**
+  String get webHaveCodeInstead;
+
+  /// Empty Circle on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Circle is everyone you share a group with. Join one, or start your own and invite people.'**
+  String get webEmptyCircleBody;
+
+  /// Detail on the Have a code card.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code or link a friend sent you.'**
+  String get webEmptyCodeDetail;
+
+  /// Detail on the Create a group card.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reading, then invite people to it.'**
+  String get webEmptyCreateDetail;
+
+  /// Heading of the list of people on the Circle page.
+  ///
+  /// In en, this message translates to:
+  /// **'Your circle today'**
+  String get webCircleToday;
+
+  /// Detail under Leave group.
+  ///
+  /// In en, this message translates to:
+  /// **'The group carries on for everyone else'**
+  String get webGroupLeaveDetail;
+
+  /// Detail under Delete group.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends the group for every member'**
+  String get webGroupDeleteDetail;
+
+  /// Title of the signed-out invite page.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re invited to read together'**
+  String get webInviteTitle;
+
+  /// Body of the signed-out invite page.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account and we’ll take you straight to the group.'**
+  String get webInviteBody;
+
+  /// Label of the code on the invite page.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group code'**
+  String get webInviteYourCode;
+
+  /// Name of a weekday caller menu.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, caller'**
+  String webCallerSemantics(String day);
+
+  /// Name of a weekday call time button.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, call time'**
+  String webCallTimeSemantics(String day);
+
+  /// Hint of the public group search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search groups'**
+  String get webFindGroupSearch;
+
+  /// When the search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups match that. Try another name, or create your own.'**
+  String get webFindGroupNoMatch;
+
+  /// A member's row once a nudge has gone to them.
+  ///
+  /// In en, this message translates to:
+  /// **'Nudge sent'**
+  String get webNudgeSent;
 }
 
 class _AppLocalizationsDelegate

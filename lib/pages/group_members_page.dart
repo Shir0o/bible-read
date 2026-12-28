@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,6 +7,9 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
+import '../widgets/community/web_page.dart';
+import '../widgets/skeletons/list_rows_skeleton.dart';
 
 import '../models/group.dart';
 import '../models/group_invite.dart';
@@ -103,18 +107,25 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
     final enabled = _callerCheckInOverrides[uid] ?? me.callerCheckIn;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final web = Breakpoints.web;
     return Material(
-      color: colorScheme.surfaceContainerLow,
+      color: web
+          ? colorScheme.surfaceContainerLowest
+          : colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.rInset),
-        side: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+        borderRadius: BorderRadius.circular(
+          web ? AppSpacing.rCard : AppSpacing.rInset,
+        ),
+        side: web
+            ? BorderSide(color: AppColors.of(context).border)
+            : BorderSide(color: colorScheme.outlineVariant, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: SwitchListTile(
         key: const Key('group-members-caller-checkin'),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gap12,
-          vertical: AppSpacing.gap4,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: web ? AppSpacing.gap20 : AppSpacing.gap12,
+          vertical: web ? AppSpacing.gap8 : AppSpacing.gap4,
         ),
         title: Text(
           context.l10n.groupMembersCallerCheckInTitle,
@@ -132,8 +143,255 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
     );
   }
 
+  /// The website's layout: the roster, with inviting, settings and pending
+  /// invites beside it.
+  Widget _buildWeb(BuildContext context) {
+    return StreamBuilder<List<GroupMemberRole>>(
+      stream: widget.groupService.membersWithRoles(widget.group.id),
+      builder: (context, rolesSnap) {
+        final roster = rolesSnap.data;
+        return StreamBuilder<List<GroupMemberProgressData>>(
+          stream: widget.groupService.memberDailyCompletion(
+            widget.group.id,
+            date: _date,
+          ),
+          builder: (context, readSnap) {
+            final l10n = context.l10n;
+            final readByUid = <String, double>{
+              for (final m in readSnap.data ?? <GroupMemberProgressData>[])
+                m.uid: m.completion,
+            };
+            return WebSubPage(
+              backLabel: widget.group.name,
+              title: l10n.groupMembersTitle,
+              titleGap: 14,
+              side: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WebRows(
+                    children: [
+                      WebLinkRow(
+                        key: const Key('group_members_invite_row'),
+                        title: l10n.groupMembersInvitePeople,
+                        detail: l10n.groupMembersShareLinkOrCode,
+                        minHeight: 70,
+                        onTap: _openInvite,
+                      ),
+                      WebLinkRow(
+                        title: l10n.groupMembersGroupSettings,
+                        detail: l10n.groupMembersGroupSettingsDetail,
+                        minHeight: 70,
+                        onTap: _openGroupSettings,
+                      ),
+                    ],
+                  ),
+                  if (roster != null) _buildWebPendingInvites(roster),
+                ],
+              ),
+              child: rolesSnap.hasError
+                  ? Text(l10n.groupMembersLoadFailed)
+                  : SkeletonLoader(
+                      loading: roster == null,
+                      skeleton:
+                          const WebCard(child: ListRowsSkeleton(count: 6)),
+                      child: roster == null
+                          ? const SizedBox.shrink()
+                          : _buildWebRoster(roster, readByUid),
+                    ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildWebRoster(
+    List<GroupMemberRole> roster,
+    Map<String, double> readByUid,
+  ) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final myRole = _myRole(roster);
+    bool isRead(GroupMemberRole m) => (readByUid[m.uid] ?? 0) >= 1.0;
+    final readCount = roster.where(isRead).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${l10n.communityMemberCount(roster.length)} · '
+          '${l10n.groupMembersReadTodayCount(readCount)}',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontSize: 16,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.gap16),
+        WebRows(
+          children: [
+            for (final member in _sorted(roster))
+              _buildWebMemberRow(member, isRead(member), myRole),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.gap12),
+        _buildCallerCheckInCard(roster),
+      ],
+    );
+  }
+
+  Widget _buildWebMemberRow(
+    GroupMemberRole member,
+    bool isRead,
+    String myRole,
+  ) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final colors = AppColors.of(context);
+    final isMe = member.uid == _myUid;
+    final name = isMe
+        ? l10n.groupMembersYou
+        : (member.name ?? l10n.groupMembersMemberFallback);
+    final stackRole = Breakpoints.of(context) == ScreenSize.phone &&
+        ((!isMe && !isRead) ||
+            MediaQuery.sizeOf(context).width < 360 ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.3);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 72),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.gap20,
+          vertical: 10,
+        ),
+        child: Row(
+          children: [
+            CustomPaint(
+              foregroundPainter: _WebRingPainter(
+                color: isRead ? colorScheme.primary : colors.primaryLine,
+                dashed: !isRead,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.gap4),
+                child: _MemberAvatar(
+                  name: member.name,
+                  photoUrl: member.photoUrl,
+                  size: 36,
+                  read: false,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.gap12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(name, style: theme.textTheme.titleMedium),
+                  Text(
+                    isRead
+                        ? l10n.groupMembersReadToday
+                        : l10n.groupMembersNotYetToday,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  // Under the name where the row has no room for it.
+                  if (member.role != 'member' && stackRole) ...[
+                    const SizedBox(height: AppSpacing.gap4),
+                    RoleBadge(role: member.role),
+                  ],
+                ],
+              ),
+            ),
+            if (!stackRole) ...[
+              const SizedBox(width: AppSpacing.gap8),
+              RoleBadge(role: member.role),
+            ],
+            if (!isMe && !isRead) ...[
+              const SizedBox(width: AppSpacing.gap8),
+              TextButton(
+                style: WebButtons.soft(context),
+                onPressed: () => _nudge(member),
+                child: Text(
+                  l10n.groupMembersNudge,
+                  semanticsLabel: '${l10n.groupMembersNudge} $name',
+                ),
+              ),
+            ],
+            if (_canManage(member, myRole)) ...[
+              const SizedBox(width: AppSpacing.gap8),
+              IconButton(
+                icon: const Icon(Icons.more_horiz),
+                tooltip: l10n.groupMembersManageTooltip(
+                  member.name ?? l10n.groupMembersMemberLower,
+                ),
+                onPressed: () => _openActionSheet(member, myRole),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebPendingInvites(List<GroupMemberRole> roster) {
+    final myRole = _myRole(roster);
+    final canManage = myRole == 'owner' || myRole == 'admin';
+    return StreamBuilder<List<GroupInvite>>(
+      stream: widget.groupService.pendingInvites(widget.group.id),
+      builder: (context, snap) {
+        final invites = snap.data ?? <GroupInvite>[];
+        if (invites.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.gap24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WebSectionLabel(
+                context.l10n.groupMembersPendingCount(invites.length),
+              ),
+              WebRows(
+                children: [
+                  for (final invite in invites)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gap20,
+                        vertical: AppSpacing.gap12,
+                      ),
+                      child: Row(
+                        children: [
+                          _MemberAvatar(
+                            name: invite.recipientUid,
+                            photoUrl: null,
+                            size: 38,
+                            read: false,
+                          ),
+                          const SizedBox(width: AppSpacing.gap12),
+                          Expanded(
+                            child: Text(
+                              invite.recipientUid,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          if (canManage)
+                            OutlinedButton(
+                              style: WebButtons.outlined(context, height: 44),
+                              onPressed: () => _cancelInvite(invite),
+                              child: Text(context.l10n.groupMembersCancel),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -296,6 +554,22 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
     return me?.role ?? 'member';
   }
 
+  /// Roles are already sorted by the service; "me" goes first within a rank.
+  List<GroupMemberRole> _sorted(List<GroupMemberRole> roster) =>
+      [...roster]..sort((a, b) {
+          final byRole = a.roleRank.compareTo(b.roleRank);
+          if (byRole != 0) return byRole;
+          if (a.uid == _myUid) return -1;
+          if (b.uid == _myUid) return 1;
+          return 0;
+        });
+
+  /// Admins can only manage plain members; the owner anyone but themselves.
+  bool _canManage(GroupMemberRole member, String myRole) =>
+      (myRole == 'owner' || myRole == 'admin') &&
+      member.uid != _myUid &&
+      !(myRole == 'admin' && member.role != 'member');
+
   Widget _buildRoster(
     List<GroupMemberRole> roster,
     Map<String, double> readByUid,
@@ -306,14 +580,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
     final readCount =
         roster.where((m) => (readByUid[m.uid] ?? 0) >= 1.0).length;
 
-    // Sort: roles already sorted by service; pull "me" to the top within rank.
-    final sorted = [...roster]..sort((a, b) {
-        final byRole = a.roleRank.compareTo(b.roleRank);
-        if (byRole != 0) return byRole;
-        if (a.uid == _myUid) return -1;
-        if (b.uid == _myUid) return 1;
-        return 0;
-      });
+    final sorted = _sorted(roster);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,10 +634,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isMe = member.uid == _myUid;
-    final canManage = myRole == 'owner' || myRole == 'admin';
-    // Admins can only manage plain members; owner can manage anyone but self.
-    final manageable =
-        canManage && !isMe && !(myRole == 'admin' && member.role != 'member');
+    final manageable = _canManage(member, myRole);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.gap12),
@@ -749,6 +1013,7 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
         group: widget.group,
         groupService: widget.groupService,
         vibrationService: widget.vibrationService,
+        backLabel: context.l10n.groupMembersTitle,
       ),
     ));
   }
@@ -874,6 +1139,29 @@ class RoleBadge extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isOwner = role == 'owner';
     final color = isOwner ? colorScheme.primary : colorScheme.onSurfaceVariant;
+    final label = isOwner
+        ? context.l10n.groupMembersBadgeOwner
+        : context.l10n.groupMembersBadgeAdmin;
+    if (Breakpoints.web) {
+      return Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: AppSpacing.gap4,
+        ),
+        decoration: BoxDecoration(
+          color: colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(AppSpacing.rChip),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onPrimaryContainer,
+              ),
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.gap6, AppSpacing.gap2, AppSpacing.gap8, AppSpacing.gap2),
@@ -893,9 +1181,7 @@ class RoleBadge extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.gap4),
           Text(
-            isOwner
-                ? context.l10n.groupMembersBadgeOwner
-                : context.l10n.groupMembersBadgeAdmin,
+            label,
             style:
                 Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
           ),
@@ -903,6 +1189,35 @@ class RoleBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The website's ring round a member: solid once read, dashed until then.
+class _WebRingPainter extends CustomPainter {
+  const _WebRingPainter({required this.color, required this.dashed});
+
+  final Color color;
+  final bool dashed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final rect = (Offset.zero & size).deflate(1);
+    if (!dashed) {
+      canvas.drawOval(rect, paint);
+      return;
+    }
+    const step = 2 * math.pi / 18;
+    for (var i = 0; i < 18; i++) {
+      canvas.drawArc(rect, i * step, step * 0.55, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WebRingPainter old) =>
+      old.color != color || old.dashed != dashed;
 }
 
 class _NudgeChip extends StatelessWidget {
@@ -1000,6 +1315,21 @@ class _MemberAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // The website shows an initial, as its other lists of people do.
+    final initial = (name?.trim().isNotEmpty ?? false)
+        ? name!.trim()[0].toUpperCase()
+        : null;
+    final Widget fallback = Breakpoints.web && initial != null
+        ? Center(
+            child: Text(
+              initial,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+          )
+        : Icon(Icons.person, color: colorScheme.onSurfaceVariant);
     return Container(
       width: size,
       height: size,
@@ -1019,7 +1349,7 @@ class _MemberAvatar extends StatelessWidget {
                 placeholder: (context, url) => const Icon(Icons.person),
                 errorWidget: (context, url, error) => const Icon(Icons.person),
               )
-            : Icon(Icons.person, color: colorScheme.onSurfaceVariant),
+            : fallback,
       ),
     );
   }
