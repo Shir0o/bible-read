@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.51.1](https://github.com/Shir0o/bible-read/compare/v1.51.0...v1.51.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **auth:** say sign-in didn't finish and record cancelled Google sign-ins ([#1196](https://github.com/Shir0o/bible-read/issues/1196)) ([faf33c1](https://github.com/Shir0o/bible-read/commit/faf33c117008b3bec9ddff8259afe2f866cec198))
+* **privacy:** add hosting headers, drop email fallback, scrub UIDs ([#1198](https://github.com/Shir0o/bible-read/issues/1198)) ([c1e046d](https://github.com/Shir0o/bible-read/commit/c1e046d102948235b1abcbca50d8c2fb4ccf9d3f))
+
 ## [1.51.0](https://github.com/Shir0o/bible-read/compare/v1.50.0...v1.51.0) (2026-12-28)
 
 
