@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../l10n/l10n.dart';
 
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../skeleton_loader.dart';
 import '../skeletons/consistency_card_skeleton.dart';
 import 'consistency_calendar.dart';
@@ -20,6 +21,9 @@ class ConsistencyCard extends StatelessWidget {
   final Set<DateTime>? readDates;
   final DateTime now;
 
+  /// Whether the month's calendar follows the figures.
+  final bool showCalendar;
+
   const ConsistencyCard({
     super.key,
     required this.firestore,
@@ -28,6 +32,7 @@ class ConsistencyCard extends StatelessWidget {
     required this.streak,
     required this.readDates,
     required this.now,
+    this.showCalendar = true,
   });
 
   @override
@@ -43,7 +48,8 @@ class ConsistencyCard extends StatelessWidget {
       minTime: const Duration(milliseconds: 1000),
       skeleton: const ConsistencyCardSkeleton(),
       child: Padding(
-        padding: AppSpacing.horizontal,
+        // On the web the page already sets the side padding.
+        padding: Breakpoints.web ? EdgeInsets.zero : AppSpacing.horizontal,
         child: Container(
           decoration: BoxDecoration(
             color: colorScheme.surfaceContainerLowest,
@@ -72,14 +78,16 @@ class ConsistencyCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.gap16),
-              ConsistencyCalendar(
-                firestore: firestore,
-                auth: auth,
-                initialReadDates: readDates,
-                showTitle: false,
-                embedded: true,
-              ),
+              if (showCalendar) ...[
+                const SizedBox(height: AppSpacing.gap16),
+                ConsistencyCalendar(
+                  firestore: firestore,
+                  auth: auth,
+                  initialReadDates: readDates,
+                  showTitle: false,
+                  embedded: true,
+                ),
+              ],
             ],
           ),
         ),

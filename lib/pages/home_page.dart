@@ -1792,6 +1792,7 @@ class HomePageState extends State<HomePage>
           auth: widget.auth,
           initialProgress: progress,
           vibrationService: widget.vibrationService,
+          backLabel: context.l10n.mainNavToday,
         ),
       ),
     );
@@ -1888,6 +1889,7 @@ class HomePageState extends State<HomePage>
           vibrationService: widget.vibrationService,
           initialSchedule: g.schedule,
           isMember: true,
+          backLabel: context.l10n.mainNavToday,
         ),
       ),
     );

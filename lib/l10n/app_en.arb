@@ -3628,5 +3628,235 @@
   "webDeleteReadingSubtitle": "Permanently remove your reading on this browser",
   "webDeleteReadingTitle": "Delete your reading?",
   "webDeleteReadingBody": "This permanently deletes the reading and streak saved for this guest. It cannot be undone.",
-  "webDeleteReadingConfirm": "Delete reading"
+  "webDeleteReadingConfirm": "Delete reading",
+  "webStartTitle": "Good places to begin",
+  "@webStartTitle": {
+    "description": "Label above suggested plans when the reader has none."
+  },
+  "webStartWholeBible": "The whole Bible",
+  "@webStartWholeBible": {
+    "description": "Suggested plan covering all 66 books."
+  },
+  "webStartWholeBibleDetail": "1,189 chapters, about a year",
+  "@webStartWholeBibleDetail": {
+    "description": "Size of the whole Bible plan."
+  },
+  "webStartNewTestamentDetail": "260 chapters, about 3 months",
+  "@webStartNewTestamentDetail": {
+    "description": "Size of the New Testament plan."
+  },
+  "webStartGospels": "The Gospels",
+  "@webStartGospels": {
+    "description": "Suggested plan covering the four Gospels."
+  },
+  "webStartGospelsDetail": "89 chapters, about a month",
+  "@webStartGospelsDetail": {
+    "description": "Size of the Gospels plan."
+  },
+  "webStartPsalms": "Psalms",
+  "@webStartPsalms": {
+    "description": "Suggested plan covering the Psalms."
+  },
+  "webStartPsalmsDetail": "150 psalms, about 2 months",
+  "@webStartPsalmsDetail": {
+    "description": "Size of the Psalms plan."
+  },
+  "webOpenLibrary": "Open the Library",
+  "@webOpenLibrary": {
+    "description": "Link to the Library page."
+  },
+  "webBookRead": "Read",
+  "@webBookRead": {
+    "description": "A book read this time through."
+  },
+  "webBookReading": "Reading",
+  "@webBookReading": {
+    "description": "A book partly read this time through."
+  },
+  "webBookNotYet": "Not yet",
+  "@webBookNotYet": {
+    "description": "A book not started this time through."
+  },
+  "webClose": "Close",
+  "@webClose": {
+    "description": "Closes a dialog."
+  },
+  "webViewSchedule": "View schedule",
+  "@webViewSchedule": {
+    "description": "Plan menu item that opens the schedule."
+  },
+  "webLibraryFirstTime": "{done} of 66 books read so far.",
+  "@webLibraryFirstTime": {
+    "description": "Library progress before the first full read-through.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "webLibraryProgress": "You’ve been all the way through {times, plural, =1{once} other{{times} times}}. This time, {done} of 66 books so far.",
+  "@webLibraryProgress": {
+    "description": "Library progress after a full read-through.",
+    "placeholders": {
+      "times": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "webLibraryReadThisTime": "Read this time",
+  "@webLibraryReadThisTime": {
+    "description": "Library legend."
+  },
+  "webLibraryReadingNow": "Reading now",
+  "@webLibraryReadingNow": {
+    "description": "Library legend."
+  },
+  "webLibraryReadBefore": "Read before",
+  "@webLibraryReadBefore": {
+    "description": "Library legend: read in an earlier time through."
+  },
+  "webCountOf": "{done} of {total}",
+  "@webCountOf": {
+    "description": "A count, such as 5 of 12.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "webLibraryEpistles": "Epistles and Revelation",
+  "@webLibraryEpistles": {
+    "description": "Library section heading."
+  },
+  "webPlanYours": "Your plan",
+  "@webPlanYours": {
+    "description": "Heading of a new plan's preview before it has a name."
+  },
+  "webPlanYourGroup": "Your group",
+  "@webPlanYourGroup": {
+    "description": "Heading of a new group plan's preview before it has a name."
+  },
+  "webPlanShowMoreDays": "Show more days",
+  "@webPlanShowMoreDays": {
+    "description": "Opens the full list of a new plan's days."
+  },
+  "webPlanChooseBook": "Choose at least one book to see your days.",
+  "@webPlanChooseBook": {
+    "description": "Shown in the preview of a new plan with no books."
+  },
+  "webPaceWhatChanges": "What changes",
+  "@webPaceWhatChanges": {
+    "description": "Heading of the pace comparison."
+  },
+  "webPaceNow": "Now",
+  "@webPaceNow": {
+    "description": "Column heading: the current schedule."
+  },
+  "webPaceNew": "New",
+  "@webPaceNew": {
+    "description": "Column heading: the schedule after the change."
+  },
+  "webPaceLastDay": "Last day",
+  "@webPaceLastDay": {
+    "description": "Row label in the pace comparison."
+  },
+  "webPaceReadingsBehind": "Readings behind",
+  "@webPaceReadingsBehind": {
+    "description": "Row label in the pace comparison."
+  },
+  "webPaceUpTo": "Up to {count}",
+  "@webPaceUpTo": {
+    "description": "The most chapters on one day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webPaceEnds": "Ends {date}",
+  "@webPaceEnds": {
+    "description": "When a plan ends.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "webPaceKept": "{count, plural, =1{The reading you’ve finished stays read.} other{The {count} readings you’ve finished stay read.}}",
+  "@webPaceKept": {
+    "description": "Reassures the reader that finished readings are kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webPaceNextDays": "Your next days",
+  "@webPaceNextDays": {
+    "description": "Heading of the upcoming readings under the new pace."
+  },
+  "webPaceUse": "Use this pace",
+  "@webPaceUse": {
+    "description": "Applies the chosen pace."
+  },
+  "webScheduleBehindHint": "Any order, no rush.",
+  "@webScheduleBehindHint": {
+    "description": "Note above the readings left behind."
+  },
+  "webScheduleMarkRead": "Mark read",
+  "@webScheduleMarkRead": {
+    "description": "Marks one reading as read."
+  },
+  "webScheduleEarlierMonth": "Earlier month",
+  "@webScheduleEarlierMonth": {
+    "description": "Tooltip of the arrow to the previous month."
+  },
+  "webScheduleLaterMonth": "Later month",
+  "@webScheduleLaterMonth": {
+    "description": "Tooltip of the arrow to the next month."
+  },
+  "webScheduleToRevisit": "To revisit",
+  "@webScheduleToRevisit": {
+    "description": "Caption of a reading left behind."
+  },
+  "webScheduleTodayRead": "Today, read",
+  "@webScheduleTodayRead": {
+    "description": "Caption of today's reading once read."
+  },
+  "webScheduleDates": "{start} – {end}",
+  "@webScheduleDates": {
+    "description": "The first and last day of a plan.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "webGroupPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@webGroupPeople": {
+    "description": "Number of people in a group.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webGroupTodayDate": "{date} · Today",
+  "@webGroupTodayDate": {
+    "description": "Marks today's row in a group schedule.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 
 import '../../models/group_member_progress.dart';
+import '../../services/plan_generator.dart';
 import '../../services/active_reading_aggregator.dart';
 import '../../services/catch_up_engine.dart';
 import '../../services/error_logger.dart';
@@ -18,6 +20,7 @@ import '../../services/user_preferences_service.dart';
 import '../../services/vibration_service.dart';
 import '../catch_up_status_row.dart';
 import '../common_styles.dart';
+import '../focus_ring_ink_well.dart';
 import '../member_presence_stack.dart';
 import '../../pages/adjust_pace_page.dart';
 import '../../pages/create_plan_page.dart';
@@ -26,6 +29,7 @@ import '../../pages/plan_detail_page.dart';
 import '../../services/plan_pace_service.dart';
 import '../skeleton_loader.dart';
 import '../skeletons/plans_hub_skeleton.dart';
+import '../web_page_parts.dart';
 
 /// The Path tab's plan hub — a single list of *everything* the user is
 /// reading: their personal plans ("On your own") and the Shared plans of
@@ -45,6 +49,9 @@ class PlansHub extends StatefulWidget {
   final DateTime Function() dateProvider;
   final ActiveReadingAggregator? activeReadingAggregator;
 
+  /// Told after each load whether there is no active plan to show.
+  final ValueChanged<bool>? onEmptyChanged;
+
   const PlansHub({
     super.key,
     required this.firestore,
@@ -55,6 +62,7 @@ class PlansHub extends StatefulWidget {
     required this.vibrationService,
     required this.dateProvider,
     this.activeReadingAggregator,
+    this.onEmptyChanged,
   });
 
   @override
@@ -130,6 +138,10 @@ class PlansHubState extends State<PlansHub> {
           _pinnedReadingId = pinned;
           _loading = false;
         });
+        widget.onEmptyChanged?.call(
+          _personal.every((r) => r.state == PlanLifecycle.complete) &&
+              _groups.every((r) => r.state == PlanLifecycle.complete),
+        );
       }
     } catch (e, st) {
       ErrorLogger.log(e, st);
@@ -270,28 +282,76 @@ class PlansHubState extends State<PlansHub> {
     if (applied && mounted) await _load();
   }
 
+  /// Asks before a plan is deleted or left.
+  Future<bool> _confirm({
+    required String title,
+    required String body,
+    required String accept,
+  }) async {
+    if (Breakpoints.web) {
+      return await showWebDialog<bool>(
+            context: context,
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: webSerif(context, 26)),
+                const SizedBox(height: AppSpacing.gap8),
+                Text(
+                  body,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: AppSpacing.gap24),
+                Wrap(
+                  spacing: AppSpacing.gap8,
+                  runSpacing: AppSpacing.gap8,
+                  children: [
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      style: AppButtonStyles.destructiveFilled(context),
+                      child: Text(accept),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: Text(context.l10n.plansHubCancel),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ) ??
+          false;
+    }
+    return await showDialog<bool>(
+          context: context,
+          barrierColor: AppColors.of(context).scrim,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: Text(body),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(context.l10n.plansHubCancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: AppButtonStyles.destructiveText(context),
+                child: Text(accept),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   /// Confirms deleting a personal plan.
   Future<void> _confirmDeletePersonalPlan(ActivePersonalReading row) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      barrierColor: AppColors.of(context).scrim,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.plansHubDeletePlanTitle(row.plan.title)),
-        content: Text(context.l10n.plansHubDeletePlanBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.plansHubCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: AppButtonStyles.destructiveText(context),
-            child: Text(context.l10n.plansHubDelete),
-          ),
-        ],
-      ),
+    final confirm = await _confirm(
+      title: context.l10n.plansHubDeletePlanTitle(row.plan.title),
+      body: context.l10n.plansHubDeletePlanBody,
+      accept: context.l10n.plansHubDelete,
     );
-    if (confirm != true || !mounted) return;
+    if (!confirm || !mounted) return;
     final uid = widget.auth.currentUser?.uid;
     if (uid == null) return;
     widget.vibrationService.lightImpact();
@@ -317,34 +377,16 @@ class PlansHubState extends State<PlansHub> {
   /// Confirms deleting (for owner) or leaving (for member) a shared group plan.
   Future<void> _confirmRemoveGroup(ActiveGroupReading row) async {
     final owner = _isOwner(row);
-    final confirm = await showDialog<bool>(
-      context: context,
-      barrierColor: AppColors.of(context).scrim,
-      builder: (context) => AlertDialog(
-        title: Text(owner
-            ? context.l10n.plansHubDeleteGroupTitle(row.group.name)
-            : context.l10n.plansHubLeaveGroupTitle(row.group.name)),
-        content: Text(
-          owner
-              ? context.l10n.plansHubDeleteGroupBody
-              : context.l10n.plansHubLeaveGroupBody,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.plansHubCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: AppButtonStyles.destructiveText(context),
-            child: Text(owner
-                ? context.l10n.plansHubDelete
-                : context.l10n.plansHubLeave),
-          ),
-        ],
-      ),
+    final confirm = await _confirm(
+      title: owner
+          ? context.l10n.plansHubDeleteGroupTitle(row.group.name)
+          : context.l10n.plansHubLeaveGroupTitle(row.group.name),
+      body: owner
+          ? context.l10n.plansHubDeleteGroupBody
+          : context.l10n.plansHubLeaveGroupBody,
+      accept: owner ? context.l10n.plansHubDelete : context.l10n.plansHubLeave,
     );
-    if (confirm != true || !mounted) return;
+    if (!confirm || !mounted) return;
     final uid = widget.auth.currentUser?.uid;
     if (uid == null) return;
     widget.vibrationService.lightImpact();
@@ -478,7 +520,11 @@ class PlansHubState extends State<PlansHub> {
     );
   }
 
-  Future<void> _enroll() async {
+  Future<void> _enroll({
+    PlanType? type,
+    List<String>? books,
+    int? lengthDays,
+  }) async {
     widget.vibrationService.lightImpact();
 
     // One creation flow, no modal fork (#809): what to read and over how
@@ -494,6 +540,9 @@ class PlansHubState extends State<PlansHub> {
           auth: widget.auth,
           vibrationService: widget.vibrationService,
           groupService: widget.groupService,
+          initialType: type,
+          initialBooks: books,
+          initialLengthDays: lengthDays,
         ),
       ),
     );
@@ -510,7 +559,12 @@ class PlansHubState extends State<PlansHub> {
         _groups.where((r) => r.state != PlanLifecycle.complete).toList();
     final totalActive = personalActive.length + groupActive.length;
 
-    if (!_loading && totalActive == 0) return _emptyState(context);
+    if (!_loading && totalActive == 0) {
+      return Breakpoints.web ? _webEmptyState(context) : _emptyState(context);
+    }
+    if (Breakpoints.web) {
+      return _webPlans(context, personalActive, groupActive);
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -547,6 +601,185 @@ class PlansHubState extends State<PlansHub> {
     );
   }
 
+  /// The website's plans: "On your own" beside "Together", stacked where that
+  /// is too tight.
+  Widget _webPlans(
+    BuildContext context,
+    List<ActivePersonalReading> personal,
+    List<ActiveGroupReading> groups,
+  ) {
+    final sideBySide = webSideBySide(context);
+    final sections = [
+      if (personal.isNotEmpty)
+        (
+          context.l10n.plansHubOnYourOwn,
+          [for (final row in personal) _personalCard(context, row)],
+        ),
+      if (groups.isNotEmpty)
+        (
+          context.l10n.plansHubTogether,
+          [for (final row in groups) _groupCard(context, row)],
+        ),
+    ];
+
+    final Widget content;
+    if (!sideBySide || sections.length < 2) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, (title, cards)) in sections.indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.gap20),
+            WebSectionLabel(title),
+            WebGrid(
+              columns: sideBySide && cards.length > 1 ? 2 : 1,
+              gap: AppSpacing.gap20,
+              children: cards,
+            ),
+          ],
+        ],
+      );
+    } else {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: AppSpacing.gap20,
+            children: [
+              for (final (title, _) in sections)
+                Expanded(child: WebSectionLabel(title)),
+            ],
+          ),
+          // The first plan of each kind lines up; any others follow below.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.gap20,
+              children: [
+                for (final (_, cards) in sections)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.gap20,
+                      children: [
+                        for (final (i, card) in cards.indexed)
+                          if (cards.length == 1)
+                            Expanded(child: card)
+                          else
+                            KeyedSubtree(key: ValueKey(i), child: card),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return SkeletonLoader(
+      loading: _loading,
+      minTime: const Duration(milliseconds: 1000),
+      skeleton: const PlansHubSkeleton(),
+      child: content,
+    );
+  }
+
+  /// No plan yet, on the website: an invitation, then a few places to begin.
+  Widget _webEmptyState(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final phone = Breakpoints.of(context) == ScreenSize.phone;
+    final starts = [
+      (
+        l10n.webStartWholeBible,
+        l10n.webStartWholeBibleDetail,
+        PlanType.sequential,
+        null,
+        365,
+      ),
+      (
+        l10n.readThroughCardNewTestament,
+        l10n.webStartNewTestamentDetail,
+        PlanType.ntOnly,
+        null,
+        90,
+      ),
+      (
+        l10n.webStartGospels,
+        l10n.webStartGospelsDetail,
+        null,
+        const ['Matthew', 'Mark', 'Luke', 'John'],
+        30,
+      ),
+      (
+        l10n.webStartPsalms,
+        l10n.webStartPsalmsDetail,
+        null,
+        const ['Psalm'],
+        60,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WebCard(
+          color: theme.colorScheme.primaryContainer,
+          padding: phone
+              ? const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gap20,
+                  vertical: AppSpacing.gap32,
+                )
+              : const EdgeInsets.all(AppSpacing.gap40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.plansHubEmptyTitle,
+                style: webSerif(context, phone ? 30 : 40, height: 1.15),
+              ),
+              const SizedBox(height: AppSpacing.gap8),
+              Text(
+                l10n.plansHubEmptyBody,
+                style: theme.textTheme.bodyLarge?.copyWith(fontSize: 16),
+              ),
+              const SizedBox(height: AppSpacing.gap24),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: webButton(54),
+                    onPressed: _enroll,
+                    child: Text(l10n.journeyNewPlan),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.gap20),
+        WebSectionLabel(l10n.webStartTitle),
+        WebCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, (title, detail, type, books, days))
+                  in starts.indexed)
+                WebLinkRow(
+                  title: title,
+                  subtitle: detail,
+                  divider: i < starts.length - 1,
+                  onTap: () =>
+                      _enroll(type: type, books: books, lengthDays: days),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Matches Today's "Today’s reading" label: a quiet titleSmall in a
   /// 44px row.
   Widget _sectionHeading(BuildContext context, {required String title}) {
@@ -572,67 +805,70 @@ class PlansHubState extends State<PlansHub> {
     final pinned = _pinnedReadingId == row.pinKey;
     return _PlanCardShell(
       pinned: pinned,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _cardTitleRow(
-            context,
-            title: row.plan.title,
-            subtitle: row.plan.description,
-            state: row.state,
-          ),
-          if (pinned) _primaryOnHomeTag(context),
-          _progressBlock(context, row.status),
-          const SizedBox(height: AppSpacing.gap12),
-          CatchUpStatusRow(
-            status: row.status,
-            onTrackLabel: context.l10n.plansHubOnTrack,
-            onTap: () => _continuePlan(row),
-          ),
-          const SizedBox(height: AppSpacing.gap12),
-          Row(
-            children: [
-              Expanded(
-                child: _primaryAction(
-                  context,
-                  icon: Icons.chevron_right,
-                  label: context.l10n.plansHubContinue,
-                  onTap: () => _continuePlan(row),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.gap8),
-              _pinButton(
+      top: [
+        _cardTitleRow(
+          context,
+          title: row.plan.title,
+          subtitle: row.plan.description,
+          state: row.state,
+        ),
+        if (pinned) _primaryOnHomeTag(context),
+      ],
+      bottom: [
+        _progressBlock(context, row.status),
+        const SizedBox(height: AppSpacing.gap12),
+        CatchUpStatusRow(
+          status: row.status,
+          onTrackLabel: context.l10n.plansHubOnTrack,
+          onTap: () => _continuePlan(row),
+        ),
+        const SizedBox(height: AppSpacing.gap12),
+        Row(
+          children: [
+            Expanded(
+              child: _primaryAction(
                 context,
-                pinned: pinned,
-                onTap: () {
-                  _togglePin(row.pinKey);
-                },
+                icon: Icons.chevron_right,
+                label: context.l10n.plansHubContinue,
+                onTap: () => _continuePlan(row),
               ),
-              const SizedBox(width: AppSpacing.gap8),
-              _moreMenu(
-                context,
-                items: [
-                  (
-                    Icons.speed_outlined,
-                    context.l10n.plansHubAdjustPace,
-                    () => _adjustPersonalPace(row),
-                  ),
-                  (
-                    Icons.edit_outlined,
-                    context.l10n.plansHubEditPlan,
-                    () => _editPlan(row),
-                  ),
-                ],
-                destructive: (
-                  Icons.delete_outline,
-                  context.l10n.plansHubDeletePlan,
-                  () => _confirmDeletePersonalPlan(row),
+            ),
+            const SizedBox(width: AppSpacing.gap8),
+            _pinButton(
+              context,
+              pinned: pinned,
+              onTap: () {
+                _togglePin(row.pinKey);
+              },
+            ),
+            const SizedBox(width: AppSpacing.gap8),
+            _moreMenu(
+              context,
+              title: row.plan.title,
+              items: [
+                if (Breakpoints.web)
+                  _viewScheduleItem(context, () => _continuePlan(row)),
+                (
+                  Icons.speed_outlined,
+                  context.l10n.plansHubAdjustPace,
+                  () => _adjustPersonalPace(row),
                 ),
+                (
+                  Icons.edit_outlined,
+                  context.l10n.plansHubEditPlan,
+                  () => _editPlan(row),
+                ),
+                if (Breakpoints.web) _pinItem(context, row.pinKey),
+              ],
+              destructive: (
+                Icons.delete_outline,
+                context.l10n.plansHubDeletePlan,
+                () => _confirmDeletePersonalPlan(row),
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -642,89 +878,92 @@ class PlansHubState extends State<PlansHub> {
     final members = row.group.memberCount;
     return _PlanCardShell(
       pinned: pinned,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _cardTitleRow(
-            context,
-            title: row.group.name,
-            subtitle: context.l10n.plansHubReadingTogether(members),
-            state: row.state,
-          ),
-          if (pinned) _primaryOnHomeTag(context),
-          if (row.readers.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.gap12),
-            Row(
-              children: [
-                MemberPresenceStack(members: row.readers, size: 26, max: 4),
-                const SizedBox(width: AppSpacing.gap12),
-                Expanded(
-                  child: Text(
-                    _groupPresenceText(context.l10n, row.readers),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          _progressBlock(context, row.status),
-          const SizedBox(height: AppSpacing.gap12),
-          CatchUpStatusRow(
-            status: row.status,
-            onTrackLabel: context.l10n.plansHubInStepWithGroup,
-            onTap: () => _reviewGroup(row),
-          ),
+      top: [
+        _cardTitleRow(
+          context,
+          title: row.group.name,
+          subtitle: context.l10n.plansHubReadingTogether(members),
+          state: row.state,
+        ),
+        if (pinned) _primaryOnHomeTag(context),
+        if (row.readers.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.gap12),
           Row(
             children: [
+              MemberPresenceStack(members: row.readers, size: 26, max: 4),
+              const SizedBox(width: AppSpacing.gap12),
               Expanded(
-                child: _primaryAction(
-                  context,
-                  icon: Icons.chevron_right,
-                  label: context.l10n.plansHubContinue,
-                  onTap: () => _reviewGroup(row),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.gap8),
-              _pinButton(
-                context,
-                pinned: pinned,
-                onTap: () {
-                  _togglePin(row.pinKey);
-                },
-              ),
-              const SizedBox(width: AppSpacing.gap8),
-              _moreMenu(
-                context,
-                items: [
-                  if (_isOwner(row))
-                    (
-                      Icons.speed_outlined,
-                      context.l10n.plansHubAdjustPace,
-                      () => _adjustSharedPace(row),
-                    ),
-                  (
-                    Icons.settings_outlined,
-                    context.l10n.plansHubMembersAndInvites,
-                    () => _manageGroup(row),
-                  ),
-                ],
-                destructive: (
-                  Icons.delete_outline,
-                  _isOwner(row)
-                      ? context.l10n.plansHubDeletePlan
-                      : context.l10n.plansHubLeavePlan,
-                  () => _confirmRemoveGroup(row),
+                child: Text(
+                  _groupPresenceText(context.l10n, row.readers),
+                  maxLines: Breakpoints.web ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                 ),
               ),
             ],
           ),
         ],
-      ),
+      ],
+      bottom: [
+        _progressBlock(context, row.status),
+        const SizedBox(height: AppSpacing.gap12),
+        CatchUpStatusRow(
+          status: row.status,
+          onTrackLabel: context.l10n.plansHubInStepWithGroup,
+          onTap: () => _reviewGroup(row),
+        ),
+        const SizedBox(height: AppSpacing.gap12),
+        Row(
+          children: [
+            Expanded(
+              child: _primaryAction(
+                context,
+                icon: Icons.chevron_right,
+                label: context.l10n.plansHubContinue,
+                onTap: () => _reviewGroup(row),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.gap8),
+            _pinButton(
+              context,
+              pinned: pinned,
+              onTap: () {
+                _togglePin(row.pinKey);
+              },
+            ),
+            const SizedBox(width: AppSpacing.gap8),
+            _moreMenu(
+              context,
+              title: row.group.name,
+              items: [
+                if (Breakpoints.web)
+                  _viewScheduleItem(context, () => _reviewGroup(row)),
+                if (_isOwner(row))
+                  (
+                    Icons.speed_outlined,
+                    context.l10n.plansHubAdjustPace,
+                    () => _adjustSharedPace(row),
+                  ),
+                if (Breakpoints.web) _pinItem(context, row.pinKey),
+                (
+                  Icons.settings_outlined,
+                  context.l10n.plansHubMembersAndInvites,
+                  () => _manageGroup(row),
+                ),
+              ],
+              destructive: (
+                Icons.delete_outline,
+                _isOwner(row)
+                    ? context.l10n.plansHubDeletePlan
+                    : context.l10n.plansHubLeavePlan,
+                () => _confirmRemoveGroup(row),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -750,6 +989,7 @@ class PlansHubState extends State<PlansHub> {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleLarge?.copyWith(
                   letterSpacing: -0.2,
+                  fontSize: Breakpoints.web ? 22 : null,
                 ),
               ),
               if (subtitle.isNotEmpty) ...[
@@ -801,27 +1041,39 @@ class PlansHubState extends State<PlansHub> {
     final total = status.total;
     final done = status.doneCount;
     final pct = total > 0 ? done / total : 0.0;
+    final labels = [
+      Text(
+        context.l10n.plansHubPercentComplete((pct * 100).round()),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: colorScheme.primary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      Text(
+        context.l10n.plansHubDoneOfTotal(done, total),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ];
     return Column(
       children: [
         const SizedBox(height: AppSpacing.gap16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              context.l10n.plansHubPercentComplete((pct * 100).round()),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+        // On the web the two may stack when the text is large.
+        if (Breakpoints.web)
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.gap8,
+              children: labels,
             ),
-            Text(
-              context.l10n.plansHubDoneOfTotal(done, total),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+          )
+        else
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: labels,
+          ),
         const SizedBox(height: AppSpacing.gap8),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppSpacing.rSmall),
@@ -893,6 +1145,13 @@ class PlansHubState extends State<PlansHub> {
     required String label,
     required VoidCallback onTap,
   }) {
+    if (Breakpoints.web) {
+      return FilledButton.tonal(
+        style: webButton(48),
+        onPressed: onTap,
+        child: Text(label),
+      );
+    }
     return SizedBox(
       height: 46,
       child: FilledButton.icon(
@@ -914,7 +1173,9 @@ class PlansHubState extends State<PlansHub> {
       tooltip: pinned ? context.l10n.plansHubUnpin : context.l10n.plansHubPin,
       background: pinned
           ? AppColors.of(context).primarySoft
-          : colorScheme.surfaceContainerHighest,
+          : Breakpoints.web
+              ? Colors.transparent
+              : colorScheme.surfaceContainerHighest,
       borderColor: pinned
           ? AppColors.of(context).primaryLine
           : AppColors.of(context).border,
@@ -926,14 +1187,85 @@ class PlansHubState extends State<PlansHub> {
     );
   }
 
+  (IconData, String, VoidCallback) _viewScheduleItem(
+    BuildContext context,
+    VoidCallback onTap,
+  ) =>
+      (Icons.calendar_today_outlined, context.l10n.webViewSchedule, onTap);
+
+  (IconData, String, VoidCallback) _pinItem(
+    BuildContext context,
+    String pinKey,
+  ) =>
+      (
+        Icons.push_pin_outlined,
+        _pinnedReadingId == pinKey
+            ? context.l10n.plansHubUnpin
+            : context.l10n.plansHubPin,
+        () => _togglePin(pinKey),
+      );
+
+  /// The website's plan menu: the plan's name over a list of actions.
+  Future<void> _openWebMenu(
+    String title,
+    List<(IconData, String, VoidCallback)> items,
+    (IconData, String, VoidCallback)? destructive,
+  ) async {
+    final rows = [...items, if (destructive != null) destructive];
+    final action = await showWebDialog<VoidCallback>(
+      context: context,
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: webSerif(context, 26))),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                tooltip: context.l10n.webClose,
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.gap8),
+          for (final (i, (_, label, action)) in rows.indexed)
+            WebLinkRow(
+              title: label,
+              minHeight: 56,
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.gap8),
+              danger: destructive != null && i == rows.length - 1,
+              divider: i < rows.length - 1,
+              onTap: () => Navigator.pop(context, action),
+            ),
+        ],
+      ),
+    );
+    if (mounted) action?.call();
+  }
+
   /// Overflow for the occasional per-card actions, so the primary button
   /// keeps its width at large text sizes.
   Widget _moreMenu(
     BuildContext context, {
+    required String title,
     required List<(IconData, String, VoidCallback)> items,
     (IconData, String, VoidCallback)? destructive,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
+    if (Breakpoints.web) {
+      return _squareButton(
+        onTap: () => _openWebMenu(title, items, destructive),
+        tooltip: context.l10n.plansHubMoreActions,
+        background: Colors.transparent,
+        borderColor: AppColors.of(context).border,
+        child: Icon(
+          Icons.more_horiz,
+          size: AppSpacing.iconMd,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
     return PopupMenuButton<VoidCallback>(
       tooltip: context.l10n.plansHubMoreActions,
       onSelected: (action) => action(),
@@ -994,9 +1326,10 @@ class PlansHubState extends State<PlansHub> {
     required Widget child,
     String? tooltip,
   }) {
+    final size = Breakpoints.web ? 48.0 : 46.0;
     final button = SizedBox(
-      width: 46,
-      height: 46,
+      width: size,
+      height: size,
       child: Material(
         color: background,
         shape: RoundedRectangleBorder(
@@ -1004,12 +1337,30 @@ class PlansHubState extends State<PlansHub> {
           side: BorderSide(color: borderColor),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Center(child: child),
-        ),
+        child: Breakpoints.web
+            ? FocusRingInkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(AppSpacing.rInset),
+                child: Center(child: child),
+              )
+            : InkWell(
+                onTap: onTap,
+                child: Center(child: child),
+              ),
       ),
     );
+    if (Breakpoints.web) {
+      // One named button for screen readers; the tooltip is for the mouse.
+      return Semantics(
+        button: true,
+        label: tooltip,
+        child: Tooltip(
+          message: tooltip ?? '',
+          excludeFromSemantics: true,
+          child: button,
+        ),
+      );
+    }
     return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 
@@ -1068,14 +1419,26 @@ class PlansHubState extends State<PlansHub> {
 /// when the plan is pinned as the Home primary.
 class _PlanCardShell extends StatelessWidget {
   final bool pinned;
-  final Widget child;
-  const _PlanCardShell({required this.pinned, required this.child});
+
+  /// The plan's name and tags.
+  final List<Widget> top;
+
+  /// Its progress and buttons. On the web cards side by side are equally
+  /// tall and this part keeps to the bottom.
+  final List<Widget> bottom;
+  const _PlanCardShell({
+    required this.pinned,
+    required this.top,
+    required this.bottom,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.gap12),
+      margin: Breakpoints.web
+          ? EdgeInsets.zero
+          : const EdgeInsets.only(bottom: AppSpacing.gap12),
       padding: const EdgeInsets.all(AppSpacing.gap20),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLowest,
@@ -1086,7 +1449,25 @@ class _PlanCardShell extends StatelessWidget {
               : AppColors.of(context).border,
         ),
       ),
-      child: child,
+      child: Breakpoints.web
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: top,
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: bottom,
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [...top, ...bottom],
+            ),
     );
   }
 }

@@ -3061,4 +3061,172 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get webDeleteReadingConfirm => 'Eliminar lectura';
+
+  @override
+  String get webStartTitle => 'Buenos puntos de partida';
+
+  @override
+  String get webStartWholeBible => 'Toda la Biblia';
+
+  @override
+  String get webStartWholeBibleDetail => '1189 capítulos, cerca de un año';
+
+  @override
+  String get webStartNewTestamentDetail => '260 capítulos, cerca de 3 meses';
+
+  @override
+  String get webStartGospels => 'Los Evangelios';
+
+  @override
+  String get webStartGospelsDetail => '89 capítulos, cerca de un mes';
+
+  @override
+  String get webStartPsalms => 'Salmos';
+
+  @override
+  String get webStartPsalmsDetail => '150 salmos, cerca de 2 meses';
+
+  @override
+  String get webOpenLibrary => 'Abrir la Biblioteca';
+
+  @override
+  String get webBookRead => 'Leído';
+
+  @override
+  String get webBookReading => 'Leyendo';
+
+  @override
+  String get webBookNotYet => 'Todavía no';
+
+  @override
+  String get webClose => 'Cerrar';
+
+  @override
+  String get webViewSchedule => 'Ver calendario';
+
+  @override
+  String webLibraryFirstTime(int done) {
+    return 'Llevas $done de 66 libros.';
+  }
+
+  @override
+  String webLibraryProgress(int times, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$times veces',
+      one: 'una vez',
+    );
+    return 'Ya la leíste completa $_temp0. En esta vuelta llevas $done de 66 libros.';
+  }
+
+  @override
+  String get webLibraryReadThisTime => 'Leído en esta vuelta';
+
+  @override
+  String get webLibraryReadingNow => 'Leyendo ahora';
+
+  @override
+  String get webLibraryReadBefore => 'Leído antes';
+
+  @override
+  String webCountOf(int done, int total) {
+    return '$done de $total';
+  }
+
+  @override
+  String get webLibraryEpistles => 'Epístolas y Apocalipsis';
+
+  @override
+  String get webPlanYours => 'Tu plan';
+
+  @override
+  String get webPlanYourGroup => 'Tu grupo';
+
+  @override
+  String get webPlanShowMoreDays => 'Mostrar más días';
+
+  @override
+  String get webPlanChooseBook => 'Elige al menos un libro para ver tus días.';
+
+  @override
+  String get webPaceWhatChanges => 'Qué cambia';
+
+  @override
+  String get webPaceNow => 'Ahora';
+
+  @override
+  String get webPaceNew => 'Nuevo';
+
+  @override
+  String get webPaceLastDay => 'Último día';
+
+  @override
+  String get webPaceReadingsBehind => 'Lecturas atrasadas';
+
+  @override
+  String webPaceUpTo(int count) {
+    return 'Hasta $count';
+  }
+
+  @override
+  String webPaceEnds(String date) {
+    return 'Termina el $date';
+  }
+
+  @override
+  String webPaceKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Las $count lecturas que ya terminaste siguen leídas.',
+      one: 'La lectura que ya terminaste sigue leída.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get webPaceNextDays => 'Tus próximos días';
+
+  @override
+  String get webPaceUse => 'Usar este ritmo';
+
+  @override
+  String get webScheduleBehindHint => 'En cualquier orden, sin prisa.';
+
+  @override
+  String get webScheduleMarkRead => 'Marcar leída';
+
+  @override
+  String get webScheduleEarlierMonth => 'Mes anterior';
+
+  @override
+  String get webScheduleLaterMonth => 'Mes siguiente';
+
+  @override
+  String get webScheduleToRevisit => 'Pendiente';
+
+  @override
+  String get webScheduleTodayRead => 'Hoy, leída';
+
+  @override
+  String webScheduleDates(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String webGroupPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas',
+      one: '1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webGroupTodayDate(String date) {
+    return '$date · Hoy';
+  }
 }

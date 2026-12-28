@@ -22,13 +22,21 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/burst_undo_controller.dart';
 import '../widgets/common_styles.dart';
 import '../widgets/sub_header.dart';
+import '../services/group_streak_service.dart';
+import '../services/nudge_service.dart';
+import '../theme/breakpoints.dart';
 import 'adjust_pace_page.dart';
+import 'edit_group_page.dart';
+import 'group_members_page.dart';
+import 'share_code_page.dart';
 import '../widgets/member_presence_stack.dart';
 import '../widgets/plan_day_list.dart';
 import '../widgets/schedule_preview.dart';
 import '../widgets/schedule_screen_view.dart';
 import '../widgets/skeleton_loader.dart';
 import '../widgets/skeletons/plan_detail_skeleton.dart';
+import '../widgets/web_page_parts.dart';
+import '../widgets/web_schedule.dart';
 
 class PlanDetailPage extends StatefulWidget {
   final ReadingPlan? plan;
@@ -44,6 +52,9 @@ class PlanDetailPage extends StatefulWidget {
   final List<GroupSchedule>? initialSchedule;
   final bool isMember;
 
+  /// The page the website's link leads back to; Path unless given.
+  final String? backLabel;
+
   const PlanDetailPage({
     super.key,
     this.plan,
@@ -56,6 +67,7 @@ class PlanDetailPage extends StatefulWidget {
     this.groupService,
     this.initialSchedule,
     this.isMember = false,
+    this.backLabel,
   }) : assert(
           plan != null || (group != null && groupService != null),
           'Either plan or group and groupService must be provided',
@@ -102,6 +114,9 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
   /// Coalesces rapid marks into one undoable burst (ADR-0005).
   late final BurstUndoController _burstUndo;
   late final ValueNotifier<bool> _canAdjustNotifier;
+
+  /// The Group's days together, on the website's page.
+  Stream<int>? _streak;
 
   bool get _isGroupMode => widget.group != null;
   bool get _isGroupOwner =>
@@ -374,6 +389,19 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
     final colorScheme = theme.colorScheme;
     final title = _isGroupMode ? widget.group!.name : widget.plan!.title;
 
+    if (Breakpoints.web) {
+      return Scaffold(
+        backgroundColor: colorScheme.surface,
+        body: WebSubPage(
+          backLabel: widget.backLabel ?? context.l10n.journeyTitle,
+          title: title,
+          child: _isGroupMode
+              ? _buildGroupBody(context)
+              : _buildPersonalBody(context),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: colorScheme.surface,
       body: SafeArea(
@@ -428,7 +456,6 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
             }
 
             fullSchedule.sort((a, b) => a.date.compareTo(b.date));
-            final cadenceLabel = _cadenceLabel(fullSchedule);
 
             return StreamBuilder<Map<String, int>>(
               stream: _groupProgressStream,
@@ -477,6 +504,10 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
                   today: DateTime.now(),
                 );
 
+                if (Breakpoints.web) {
+                  return _buildWebGroup(context, status, fullSchedule);
+                }
+
                 return ScheduleScreenView(
                   status: status,
                   title: widget.group!.name,
@@ -490,28 +521,119 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
                     final isRead = completedIds.contains(_dateId(s.date));
                     unawaited(_handleGroupToggle(s, isRead));
                   },
-                  todayAnchorBuilder: (ctx) {
-                    final s = fullSchedule[status.currentIndex];
-                    final isRead = completedIds.contains(_dateId(s.date));
-                    return _TodayAnchorCard(
-                      group: widget.group!,
-                      groupService: widget.groupService!,
-                      schedule: s,
-                      isRead: isRead,
-                      isMember: widget.isMember,
-                      currentUid: widget.auth.currentUser?.uid,
-                      cadenceLabel: cadenceLabel,
-                      dateLabel:
-                          '${_formatDayOfWeek(s.date)} ${_formatDate(s.date)}',
-                      onToggle: () => unawaited(_handleGroupToggle(s, isRead)),
-                    );
-                  },
+                  todayAnchorBuilder: (_) => _buildTodayAnchor(
+                    fullSchedule,
+                    fullSchedule[status.currentIndex],
+                    completedIds,
+                  ),
                 );
               },
             );
           },
         );
       },
+    );
+  }
+
+  Widget _buildTodayAnchor(
+    List<GroupSchedule> fullSchedule,
+    GroupSchedule schedule,
+    Set<String> completedIds,
+  ) {
+    final isRead = completedIds.contains(_dateId(schedule.date));
+    return _TodayAnchorCard(
+      group: widget.group!,
+      groupService: widget.groupService!,
+      schedule: schedule,
+      isRead: isRead,
+      isMember: widget.isMember,
+      currentUid: widget.auth.currentUser?.uid,
+      cadenceLabel: _cadenceLabel(fullSchedule),
+      dateLabel:
+          '${_formatDayOfWeek(schedule.date)} ${_formatDate(schedule.date)}',
+      onToggle: () => unawaited(_handleGroupToggle(schedule, isRead)),
+    );
+  }
+
+  /// The website's layout of a Group's plan.
+  Widget _buildWebGroup(
+    BuildContext context,
+    CatchUpStatus status,
+    List<GroupSchedule> fullSchedule,
+  ) {
+    final l10n = context.l10n;
+    final group = widget.group!;
+    final completedIds = {
+      for (final entry in status.entries)
+        if (entry.completed) _dateId(entry.date),
+    };
+    final current = status.currentEntry;
+    // Today's reading stays up once it is read, so that it can be undone.
+    final showToday = current != null &&
+        (!current.completed ||
+            DateUtils.isSameDay(current.date, DateTime.now()));
+    void open(Widget page) {
+      widget.vibrationService.lightImpact();
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    }
+
+    return WebGroupScheduleView(
+      status: status,
+      readOnly: !widget.isMember,
+      streak: _streak ??= GroupStreakService(firestore: _effectiveFirestore)
+          .watchStreak(group, today: DateTime.now()),
+      onAdjustPace: _isGroupOwner ? _handleAdjustSharedPace : null,
+      onToggle: (i) => unawaited(
+        _handleGroupToggle(fullSchedule[i], status.entries[i].completed),
+      ),
+      todayCard: showToday
+          ? _buildTodayAnchor(
+              fullSchedule,
+              fullSchedule[status.currentIndex],
+              completedIds,
+            )
+          : null,
+      links: [
+        if (widget.isMember) ...[
+          WebLinkRow(
+            title: l10n.groupMembersTitle,
+            subtitle: l10n.webGroupPeople(group.memberCount),
+            onTap: () => open(
+              GroupMembersPage(
+                group: group,
+                groupService: widget.groupService!,
+                nudgeService: NudgeService(firestore: _effectiveFirestore),
+                auth: widget.auth,
+                vibrationService: widget.vibrationService,
+              ),
+            ),
+          ),
+          WebLinkRow(
+            title: l10n.groupMembersInvitePeople,
+            subtitle: l10n.groupMembersShareLinkOrCode,
+            onTap: () => open(
+              ShareCodePage(
+                group: group,
+                groupService: widget.groupService!,
+                vibrationService: widget.vibrationService,
+              ),
+            ),
+          ),
+          WebLinkRow(
+            title: l10n.groupMembersGroupSettings,
+            subtitle: l10n.groupMembersGroupSettingsDetail,
+            divider: false,
+            onTap: () => open(
+              EditGroupPage(
+                group: group,
+                groupService: widget.groupService!,
+                auth: widget.auth,
+                vibrationService: widget.vibrationService,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -545,6 +667,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
             onToggleDay: _toggleDay,
             onStartPlan: _startPlan,
             onMarkMonth: _markMonth,
+            onAdjustPace: _handleAdjustPersonalPace,
             formatDate: _formatDate,
             formatDayOfWeek: _formatDayOfWeek,
           ),
@@ -772,6 +895,7 @@ class _PlanDetailContent extends StatefulWidget {
   final Function(int, bool, Set<int>) onToggleDay;
   final VoidCallback onStartPlan;
   final void Function(List<int> days)? onMarkMonth;
+  final VoidCallback onAdjustPace;
   final String Function(DateTime) formatDate;
   final String Function(DateTime) formatDayOfWeek;
 
@@ -783,6 +907,7 @@ class _PlanDetailContent extends StatefulWidget {
     required this.onToggleDay,
     required this.onStartPlan,
     this.onMarkMonth,
+    required this.onAdjustPace,
     required this.formatDate,
     required this.formatDayOfWeek,
   });
@@ -825,27 +950,43 @@ class _PlanDetailContentState extends State<_PlanDetailContent> {
       today: DateTime.now(),
     );
 
+    void markMonth(DateTime month) {
+      // Days in [month] up to and including today that are still unmarked
+      // (ADR-0005 marks up to today, never ahead). Dates come from the
+      // start date, not the day number.
+      final today = DateTime.now();
+      final days = <int>[];
+      for (final day in widget.plan.schedule) {
+        final date = startDate.add(Duration(days: day.day - 1));
+        if (date.year == month.year &&
+            date.month == month.month &&
+            !date.isAfter(today) &&
+            !completedDays.contains(day.day)) {
+          days.add(day.day);
+        }
+      }
+      if (days.isNotEmpty) widget.onMarkMonth?.call(days);
+    }
+
+    void toggle(int i) {
+      final entry = status.entries[i];
+      widget.onToggleDay(entry.index, entry.completed, completedDays);
+    }
+
+    if (Breakpoints.web) {
+      return WebScheduleView(
+        status: status,
+        onToggle: toggle,
+        onMarkMonth: markMonth,
+        onAdjustPace: widget.onAdjustPace,
+      );
+    }
+
     return ScheduleScreenView(
       status: status,
       title: widget.plan.title,
       isGroup: false,
-      onMarkMonth: (month) {
-        // Days in [month] up to and including today that are still unmarked
-        // (ADR-0005 marks up to today, never ahead). Dates come from the
-        // start date, not the day number.
-        final today = DateTime.now();
-        final days = <int>[];
-        for (final day in widget.plan.schedule) {
-          final date = startDate.add(Duration(days: day.day - 1));
-          if (date.year == month.year &&
-              date.month == month.month &&
-              !date.isAfter(today) &&
-              !completedDays.contains(day.day)) {
-            days.add(day.day);
-          }
-        }
-        if (days.isNotEmpty) widget.onMarkMonth?.call(days);
-      },
+      onMarkMonth: markMonth,
       header: Padding(
         padding: const EdgeInsets.only(
             bottom: AppSpacing.gap4,
@@ -858,16 +999,17 @@ class _PlanDetailContentState extends State<_PlanDetailContent> {
           ).copyWith(color: colorScheme.onSurfaceVariant),
         ),
       ),
-      onToggle: (i) {
-        final entry = status.entries[i];
-        widget.onToggleDay(entry.index, entry.completed, completedDays);
-      },
+      onToggle: toggle,
     );
   }
 
   Widget _buildNotStartedState(BuildContext context, ColorScheme colorScheme) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.gap16),
+      // The website's page brings its own padding and scrolling.
+      physics: Breakpoints.web ? const NeverScrollableScrollPhysics() : null,
+      padding: Breakpoints.web
+          ? EdgeInsets.zero
+          : const EdgeInsets.all(AppSpacing.gap16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1084,6 +1226,37 @@ class _TodayAnchorCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    if (Breakpoints.web) {
+      final phone = Breakpoints.of(context) == ScreenSize.phone;
+      return WebCard(
+        padding: EdgeInsets.all(phone ? AppSpacing.gap20 : AppSpacing.gap24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.l10n.planDetailWithYourGroup(cadenceLabel),
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(color: colorScheme.primary),
+            ),
+            const SizedBox(height: AppSpacing.gap4),
+            Text(
+              webPassage(context, schedule.chapters),
+              style: webSerif(context, phone ? 38 : 48, height: 1.15),
+            ),
+            const SizedBox(height: AppSpacing.gap16),
+            _buildPresence(context),
+            if (isMember) ...[
+              const SizedBox(height: AppSpacing.gap20),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: _buildAction(context),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.gap8),
       padding: const EdgeInsets.all(AppSpacing.cardPadding),
@@ -1158,7 +1331,7 @@ class _TodayAnchorCard extends StatelessWidget {
             if (readers.isNotEmpty) ...[
               MemberPresenceStack(
                 members: readers,
-                size: 26,
+                size: Breakpoints.web ? 36 : 26,
                 max: 4,
                 showDoneBadge: false,
               ),
@@ -1167,7 +1340,10 @@ class _TodayAnchorCard extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: theme.textTheme.labelMedium?.copyWith(
+                style: (Breakpoints.web
+                        ? theme.textTheme.bodyLarge
+                        : theme.textTheme.labelMedium)
+                    ?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1185,7 +1361,7 @@ class _TodayAnchorCard extends StatelessWidget {
     if (!isRead) {
       return SizedBox(
         width: double.infinity,
-        height: 48,
+        height: Breakpoints.web ? 54 : 48,
         child: FilledButton.icon(
           onPressed: onToggle,
           icon: const Icon(Icons.check, size: 18),
