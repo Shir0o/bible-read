@@ -4487,6 +4487,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Complete the New Testament.'**
   String get createPlanDescriptionNewTestament;
+
+  /// Label above suggested plans when the reader has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Good places to begin'**
+  String get webStartTitle;
+
+  /// Suggested plan covering all 66 books.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole Bible'**
+  String get webStartWholeBible;
+
+  /// Size of the whole Bible plan.
+  ///
+  /// In en, this message translates to:
+  /// **'1,189 chapters, about a year'**
+  String get webStartWholeBibleDetail;
+
+  /// Size of the New Testament plan.
+  ///
+  /// In en, this message translates to:
+  /// **'260 chapters, about 3 months'**
+  String get webStartNewTestamentDetail;
+
+  /// Suggested plan covering the four Gospels.
+  ///
+  /// In en, this message translates to:
+  /// **'The Gospels'**
+  String get webStartGospels;
+
+  /// Size of the Gospels plan.
+  ///
+  /// In en, this message translates to:
+  /// **'89 chapters, about a month'**
+  String get webStartGospelsDetail;
+
+  /// Suggested plan covering the Psalms.
+  ///
+  /// In en, this message translates to:
+  /// **'Psalms'**
+  String get webStartPsalms;
+
+  /// Size of the Psalms plan.
+  ///
+  /// In en, this message translates to:
+  /// **'150 psalms, about 2 months'**
+  String get webStartPsalmsDetail;
+
+  /// Link to the Library page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Library'**
+  String get webOpenLibrary;
+
+  /// A book read this time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get webBookRead;
+
+  /// A book partly read this time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get webBookReading;
+
+  /// A book not started this time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get webBookNotYet;
+
+  /// Closes a dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get webClose;
+
+  /// Plan menu item that opens the schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'View schedule'**
+  String get webViewSchedule;
+
+  /// Library progress before the first full read-through.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of 66 books read so far.'**
+  String webLibraryFirstTime(int done);
+
+  /// Library progress after a full read-through.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve been all the way through {times, plural, =1{once} other{{times} times}}. This time, {done} of 66 books so far.'**
+  String webLibraryProgress(int times, int done);
+
+  /// Library legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this time'**
+  String get webLibraryReadThisTime;
+
+  /// Library legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get webLibraryReadingNow;
+
+  /// Library legend: read in an earlier time through.
+  ///
+  /// In en, this message translates to:
+  /// **'Read before'**
+  String get webLibraryReadBefore;
+
+  /// A count, such as 5 of 12.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String webCountOf(int done, int total);
+
+  /// Library section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Epistles and Revelation'**
+  String get webLibraryEpistles;
+
+  /// Heading of a new plan's preview before it has a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan'**
+  String get webPlanYours;
+
+  /// Heading of a new group plan's preview before it has a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group'**
+  String get webPlanYourGroup;
+
+  /// Opens the full list of a new plan's days.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more days'**
+  String get webPlanShowMoreDays;
+
+  /// Shown in the preview of a new plan with no books.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one book to see your days.'**
+  String get webPlanChooseBook;
+
+  /// Heading of the pace comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'What changes'**
+  String get webPaceWhatChanges;
+
+  /// Column heading: the current schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get webPaceNow;
+
+  /// Column heading: the schedule after the change.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get webPaceNew;
+
+  /// Row label in the pace comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day'**
+  String get webPaceLastDay;
+
+  /// Row label in the pace comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings behind'**
+  String get webPaceReadingsBehind;
+
+  /// The most chapters on one day.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count}'**
+  String webPaceUpTo(int count);
+
+  /// When a plan ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String webPaceEnds(String date);
+
+  /// Reassures the reader that finished readings are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The reading you’ve finished stays read.} other{The {count} readings you’ve finished stay read.}}'**
+  String webPaceKept(int count);
+
+  /// Heading of the upcoming readings under the new pace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next days'**
+  String get webPaceNextDays;
+
+  /// Applies the chosen pace.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this pace'**
+  String get webPaceUse;
+
+  /// Note above the readings left behind.
+  ///
+  /// In en, this message translates to:
+  /// **'Any order, no rush.'**
+  String get webScheduleBehindHint;
+
+  /// Marks one reading as read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark read'**
+  String get webScheduleMarkRead;
+
+  /// Tooltip of the arrow to the previous month.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier month'**
+  String get webScheduleEarlierMonth;
+
+  /// Tooltip of the arrow to the next month.
+  ///
+  /// In en, this message translates to:
+  /// **'Later month'**
+  String get webScheduleLaterMonth;
+
+  /// Caption of a reading left behind.
+  ///
+  /// In en, this message translates to:
+  /// **'To revisit'**
+  String get webScheduleToRevisit;
+
+  /// Caption of today's reading once read.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, read'**
+  String get webScheduleTodayRead;
+
+  /// The first and last day of a plan.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String webScheduleDates(String start, String end);
+
+  /// Number of people in a group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String webGroupPeople(int count);
+
+  /// Marks today's row in a group schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · Today'**
+  String webGroupTodayDate(String date);
 }
 
 class _AppLocalizationsDelegate
