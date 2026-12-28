@@ -2,6 +2,8 @@ import 'package:bible_read/pages/login_page.dart';
 import 'package:bible_read/pages/signup_page.dart';
 import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/services/vibration_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -59,6 +61,27 @@ class RecordingAuth extends MockFirebaseAuth {
       email: email,
       actionCodeSettings: actionCodeSettings,
     );
+  }
+}
+
+// ignore: must_be_immutable
+class _ExistingEmailGuest extends MockUser {
+  _ExistingEmailGuest() : super(uid: 'guest_uid', isAnonymous: true);
+
+  @override
+  Future<UserCredential> linkWithCredential(AuthCredential credential) {
+    throw FirebaseAuthException(code: 'email-already-in-use');
+  }
+}
+
+class _ExistingAccountAuth extends MockFirebaseAuth {
+  _ExistingAccountAuth()
+      : super(mockUser: _ExistingEmailGuest(), signedIn: true);
+
+  @override
+  Future<UserCredential> signInWithCredential(AuthCredential? credential) {
+    return MockFirebaseAuth(mockUser: MockUser(uid: 'cloud_uid'))
+        .signInWithCredential(credential);
   }
 }
 
@@ -123,6 +146,44 @@ void main() {
         expect(auth.email, 'user@my-company.com');
         expect(auth.password, 'pw');
         expect(find.byType(TestMainPage), findsOneWidget);
+      });
+    });
+
+    testWidgets('guest logs into an existing account and keeps their reading', (
+      tester,
+    ) async {
+      await mockNetworkImagesFor(() async {
+        final firestore = FakeFirebaseFirestore();
+        CollectionReference<Map<String, dynamic>> reading(String uid) =>
+            firestore.collection('users').doc(uid).collection('reading');
+        await reading('guest_uid').doc('2026-10-21').set({'read': true});
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: LoginPage(
+              auth: _ExistingAccountAuth(),
+              firestore: firestore,
+              mainPageBuilder: (_) => const TestMainPage(),
+            ),
+          ),
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('loginEmailField')),
+          'user@my-company.com',
+        );
+        await tester.enterText(
+          find.byKey(const Key('loginPasswordField')),
+          'pw',
+        );
+        await tester.tap(find.text('Log in'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.byType(TestMainPage), findsOneWidget);
+        final merged = await reading('cloud_uid').get();
+        expect(merged.docs.map((d) => d.id), ['2026-10-21']);
       });
     });
 

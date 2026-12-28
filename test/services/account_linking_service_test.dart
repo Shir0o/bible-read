@@ -1,5 +1,6 @@
 import 'package:bible_read/models/reading_plan_progress.dart';
 import 'package:bible_read/services/account_linking_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -15,15 +16,22 @@ class _FakeUserCredential extends Fake implements UserCredential {
 
 class _CollisionAuth extends MockFirebaseAuth {
   final User cloudUser;
+  final FirebaseAuthException? signInError;
+  bool signInCalled = false;
 
   _CollisionAuth({
     required super.mockUser,
     required this.cloudUser,
+    this.signInError,
     super.signedIn,
   });
 
   @override
   Future<UserCredential> signInWithCredential(AuthCredential? credential) {
+    signInCalled = true;
+    if (signInError != null) {
+      return Future.error(signInError!);
+    }
     return Future.value(_FakeUserCredential(cloudUser));
   }
 }
@@ -31,16 +39,18 @@ class _CollisionAuth extends MockFirebaseAuth {
 // ignore: must_be_immutable
 class _CollidingMockUser extends MockUser {
   final AuthCredential expectedCredential;
+  final String code;
 
   _CollidingMockUser({
     required this.expectedCredential,
+    this.code = 'credential-already-in-use',
   }) : super(uid: 'guest_uid', isAnonymous: true);
 
   @override
   Future<UserCredential> linkWithCredential(AuthCredential credential) {
     if (credential == expectedCredential) {
       throw FirebaseAuthException(
-        code: 'credential-already-in-use',
+        code: code,
         message: 'The account is already linked to another user.',
       );
     }
@@ -328,6 +338,114 @@ void main() {
           .get();
       expect(mergedGuestDate.exists, isTrue);
       expect(mergedGuestDate.data()?['read'], isTrue);
+    });
+
+    group('on email-already-in-use', () {
+      late FakeFirebaseFirestore firestore;
+
+      CollectionReference<Map<String, dynamic>> col(String uid, String name) =>
+          firestore.collection('users').doc(uid).collection(name);
+
+      setUp(() async {
+        firestore = FakeFirebaseFirestore();
+        await col('guest_uid', 'reading').doc('2026-10-21').set({'read': true});
+        await col('guest_uid', 'plan_progress').doc('plan_nt').set(
+              UserPlanProgress(
+                planId: 'plan_nt',
+                userId: 'guest_uid',
+                startDate: DateTime(2026, 10, 1),
+                completedDays: [1, 2],
+              ).toFirestore(),
+            );
+        await col('cloud_uid', 'reading').doc('2026-10-22').set({'read': true});
+      });
+
+      _CollisionAuth collisionAuth(
+        AuthCredential cred, {
+        FirebaseAuthException? signInError,
+      }) =>
+          _CollisionAuth(
+            mockUser: _CollidingMockUser(
+              expectedCredential: cred,
+              code: 'email-already-in-use',
+            ),
+            cloudUser: MockUser(uid: 'cloud_uid', isAnonymous: false),
+            signInError: signInError,
+            signedIn: true,
+          );
+
+      Future<void> expectAccountUntouched() async {
+        final reading = await col('cloud_uid', 'reading').get();
+        expect(reading.docs.map((d) => d.id), ['2026-10-22']);
+        final plans = await col('cloud_uid', 'plan_progress').get();
+        expect(plans.docs, isEmpty);
+      }
+
+      test('signs into the existing account and merges for email/password',
+          () async {
+        final cred = EmailAuthProvider.credential(
+          email: 'reader@example.com',
+          password: 'pw',
+        );
+        final service = AccountLinkingService(
+          auth: collisionAuth(cred),
+          firestore: firestore,
+          nowProvider: () => DateTime(2026, 10, 22),
+        );
+
+        final result = await service.linkCredential(cred);
+        expect(result?.user?.uid, 'cloud_uid');
+
+        final reading = await col('cloud_uid', 'reading').get();
+        expect(
+          reading.docs.map((d) => d.id),
+          unorderedEquals(['2026-10-21', '2026-10-22']),
+        );
+        final plan =
+            await col('cloud_uid', 'plan_progress').doc('plan_nt').get();
+        expect(plan.data()?['completedDays'], [1, 2]);
+        expect(plan.data()?['userId'], 'cloud_uid');
+      });
+
+      test('rethrows a wrong password and leaves the account untouched',
+          () async {
+        final cred = EmailAuthProvider.credential(
+          email: 'reader@example.com',
+          password: 'nope',
+        );
+        final auth = collisionAuth(
+          cred,
+          signInError: FirebaseAuthException(code: 'wrong-password'),
+        );
+        final service = AccountLinkingService(auth: auth, firestore: firestore);
+
+        await expectLater(
+          service.linkCredential(cred),
+          throwsA(
+            isA<FirebaseAuthException>()
+                .having((e) => e.code, 'code', 'wrong-password'),
+          ),
+        );
+        expect(auth.signInCalled, isTrue);
+        expect(auth.currentUser?.uid, 'guest_uid');
+        await expectAccountUntouched();
+      });
+
+      test('rethrows for a non-email credential without signing in', () async {
+        final cred = GoogleAuthProvider.credential(idToken: 'token');
+        final auth = collisionAuth(cred);
+        final service = AccountLinkingService(auth: auth, firestore: firestore);
+
+        await expectLater(
+          service.linkCredential(cred),
+          throwsA(
+            isA<FirebaseAuthException>()
+                .having((e) => e.code, 'code', 'email-already-in-use'),
+          ),
+        );
+        expect(auth.signInCalled, isFalse);
+        await expectAccountUntouched();
+      });
     });
   });
 }

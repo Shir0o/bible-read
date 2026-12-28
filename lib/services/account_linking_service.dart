@@ -317,7 +317,11 @@ class AccountLinkingService {
       final linkResult = await currentUser.linkWithCredential(credential);
       return linkResult;
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'credential-already-in-use') {
+      // Email/password reports an existing account as email-already-in-use,
+      // and only that credential can sign in to it.
+      if (e.code == 'credential-already-in-use' ||
+          (e.code == 'email-already-in-use' &&
+              credential is EmailAuthCredential)) {
         return _signInAndMerge(credential, guestDates, guestPlans);
       }
       rethrow;
