@@ -17,9 +17,11 @@ import '../services/google_sign_in_factory.dart';
 import '../services/vibration_service.dart';
 import '../services/web_sign_in.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import 'animated_page_route.dart';
 import 'app_bottom_sheet.dart';
 import 'auth/apple_sign_in_button.dart';
+import 'auth/web_auth.dart';
 import 'legal_consent_line.dart';
 
 /// Displays the Sanctuary Liturgy modal sheet prompting guest readers to sign in
@@ -39,17 +41,33 @@ Future<T?> showGuestAccountSheet<T>(
         firestore: firestore ?? FirebaseFirestore.instance,
       );
 
-  final result = await showAppSheet<dynamic>(
-    context: context,
-    builder: (sheetContext) => GuestAccountSheet(
-      auth: auth,
-      firestore: firestore,
-      accountLinkingService: linkingService,
-      googleSignInProvider: googleSignInProvider,
-      appleSignInService: appleSignInService,
-      vibrationService: vibrationService,
-    ),
-  );
+  Widget sheet(BuildContext _) => GuestAccountSheet(
+        auth: auth,
+        firestore: firestore,
+        accountLinkingService: linkingService,
+        googleSignInProvider: googleSignInProvider,
+        appleSignInService: appleSignInService,
+        vibrationService: vibrationService,
+      );
+
+  // In a wide browser window it is a centred popup rather than a sheet.
+  final popup = Breakpoints.web && Breakpoints.of(context) != ScreenSize.phone;
+  final result = popup
+      ? await showDialog<dynamic>(
+          context: context,
+          barrierColor: AppColors.of(context).scrim,
+          builder: (dialogContext) => Dialog(
+            insetPadding: const EdgeInsets.all(AppSpacing.gap16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.rSheet),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: sheet(dialogContext),
+            ),
+          ),
+        )
+      : await showAppSheet<dynamic>(context: context, builder: sheet);
 
   return result as T?;
 }
@@ -183,8 +201,112 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
     }
   }
 
+  /// Replaces the sheet with a full page.
+  void _open(Widget page) {
+    Navigator.of(context).pop();
+    Navigator.of(context).push(animatedPageRoute(page));
+  }
+
+  void _openLogin() => _open(
+        LoginPage(
+          auth: widget.auth,
+          firestore: widget.firestore,
+          googleSignInProvider: widget.googleSignInProvider,
+          vibrationService: widget.vibrationService,
+        ),
+      );
+
+  void _openSignUp() => _open(
+        SignupPage(
+          auth: widget.auth,
+          firestore: widget.firestore,
+          googleSignInProvider: widget.googleSignInProvider,
+        ),
+      );
+
+  Widget _buildWeb(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final padding = Breakpoints.of(context) == ScreenSize.phone
+        ? const EdgeInsets.fromLTRB(20, 16, 20, 28)
+        : const EdgeInsets.all(AppSpacing.gap32);
+
+    return SingleChildScrollView(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    context.l10n.guestSheetTitle,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 26,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                icon: Icon(Icons.close, color: colorScheme.onSurfaceVariant),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.gap8),
+          Text(
+            context.l10n.guestSheetBody,
+            style: theme.textTheme.bodyLarge?.copyWith(fontSize: 16),
+          ),
+          const SizedBox(height: AppSpacing.gap24),
+          WebProviderButton(
+            icon: const FaIcon(FontAwesomeIcons.google, size: 20),
+            label: context.l10n.accountContinueWithGoogle,
+            busy: _isSigningIn,
+            onPressed: _isSigningIn ? null : _handleGoogleSignIn,
+          ),
+          if (widget.appleSignInService.isSupported) ...[
+            const SizedBox(height: AppSpacing.gap12),
+            AppleSignInButton(
+              service: widget.appleSignInService,
+              onPressed: _handleAppleSignIn,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.gap12),
+          OutlinedButton(
+            style: webButtonStyle(context, foreground: colorScheme.primary),
+            onPressed: _openLogin,
+            child: Text(
+              context.l10n.guestSheetSignInWithEmail,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.gap12),
+          WebSubmitButton(
+            label: context.l10n.guestSheetCreateWithEmail,
+            onPressed: _openSignUp,
+          ),
+          const SizedBox(height: AppSpacing.gap16),
+          Text(
+            context.l10n.guestSheetPreserved,
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.gap12),
+          const LegalConsentLine(textAlign: TextAlign.start),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Breakpoints.web) return _buildWeb(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -273,19 +395,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
           SizedBox(
             height: 52,
             child: FilledButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  animatedPageRoute(
-                    LoginPage(
-                      auth: widget.auth,
-                      firestore: widget.firestore,
-                      googleSignInProvider: widget.googleSignInProvider,
-                      vibrationService: widget.vibrationService,
-                    ),
-                  ),
-                );
-              },
+              onPressed: _openLogin,
               icon: const Icon(Icons.mail_outline, size: 20),
               label: Text(context.l10n.guestSheetSignInWithEmail),
             ),
@@ -293,18 +403,7 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
           const SizedBox(height: AppSpacing.gap8),
           Center(
             child: TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  animatedPageRoute(
-                    SignupPage(
-                      auth: widget.auth,
-                      firestore: widget.firestore,
-                      googleSignInProvider: widget.googleSignInProvider,
-                    ),
-                  ),
-                );
-              },
+              onPressed: _openSignUp,
               child: Text(
                 context.l10n.guestSheetCreateWithEmail,
                 style: theme.textTheme.bodyMedium?.copyWith(
