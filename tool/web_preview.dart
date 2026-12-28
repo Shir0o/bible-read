@@ -7,6 +7,7 @@
 /// The URL picks the scenario:
 ///   ?as=member  Sam Rivera, two readings behind, in the group Morning Light
 ///   ?as=caller  the same, and Sam leads today's group call
+///   ?as=owner   the same, and Sam owns the group
 ///   ?as=new     signed in, with no plan and no group yet
 ///   ?as=guest   reading without an account
 ///   ?as=out     signed out
@@ -135,8 +136,9 @@ class _Seeder {
     if (scenario == 'new') return;
     await _seedPlan();
     await _seedDaysRead();
+    await _user.collection('summary').doc('data').set({'streak': 23});
     await _seedLibrary();
-    await _seedGroup();
+    await _seedGroup(owner: scenario == 'owner' ? _sam : 'elias');
     if (scenario == 'caller') {
       await _group.collection('private').doc('callSchedule').set({
         '${today.weekday}': const CallerSlot(
@@ -207,7 +209,7 @@ class _Seeder {
       });
 
   /// Once through the whole Bible and a second time through the New
-  /// Testament, now up to Ezekiel and Hebrews.
+  /// Testament, now into Daniel and up to Hebrews.
   Future<void> _seedLibrary() async {
     var coverage = LapCoverage.empty;
     final books = ReferenceParser.allBooks;
@@ -219,6 +221,7 @@ class _Seeder {
         book: {
           for (var c = 1; c <= ReferenceParser.chapterCount(book)!; c++) c,
         },
+      'Daniel': {1, 2},
     });
     await _user
         .collection('read_through_state')
@@ -244,11 +247,11 @@ class _Seeder {
   }
 
   /// Morning Light reads a chapter of Luke every weekday; today is Luke 14.
-  Future<void> _seedGroup() async {
+  Future<void> _seedGroup({required String owner}) async {
     final dates = _readingDays(before: 13, after: 10);
     await _group.set({
       'name': 'Morning Light',
-      'ownerUid': 'elias',
+      'ownerUid': owner,
       'memberCount': _circle.length,
       'isPublic': false,
       'planConfig': GroupPlanDraft(
@@ -269,7 +272,7 @@ class _Seeder {
       await _group.collection('members').doc(uid).set({
         'uid': uid,
         'name': name,
-        'role': uid == 'elias' ? 'owner' : 'member',
+        'role': uid == owner ? 'owner' : 'member',
         'joinedAt': Timestamp.fromDate(dates.first),
         'callerCheckIn': uid == 'naomi' || uid == 'ruth',
       });
