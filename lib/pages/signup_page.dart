@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bible_read/l10n/l10n.dart';
 import 'package:bible_read/pages/login_page.dart';
 import 'package:bible_read/pages/main_page.dart';
+import 'package:bible_read/services/account_linking_service.dart';
 import 'package:bible_read/services/apple_sign_in_service.dart';
 import 'package:bible_read/services/error_logger.dart';
 import 'package:bible_read/services/google_sign_in_factory.dart';
@@ -161,10 +162,17 @@ class _SignupPageState extends State<SignupPage> {
     unawaited(widget.vibrationService.mediumImpact());
 
     try {
-      final credential = await widget.auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      // A guest is linked, not replaced: their reading is stored under their
+      // uid. Linking fails if the email already has an account.
+      final currentUser = widget.auth.currentUser;
+      final credential = currentUser != null && currentUser.isAnonymous
+          ? await currentUser.linkWithCredential(
+              EmailAuthProvider.credential(email: email, password: password),
+            )
+          : await widget.auth.createUserWithEmailAndPassword(
+              email: email,
+              password: password,
+            );
       final user = credential.user;
       if (user == null) {
         throw FirebaseAuthException(
@@ -177,7 +185,7 @@ class _SignupPageState extends State<SignupPage> {
 
       await widget.firestore.collection('users').doc(user.uid).set({
         'name': name,
-      });
+      }, SetOptions(merge: true));
       await PrivateUserDataService(firestore: widget.firestore)
           .saveEmail(user.uid, user.email);
 
@@ -229,7 +237,16 @@ class _SignupPageState extends State<SignupPage> {
         final GoogleSignInAuthentication auth = account.authentication;
         final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
 
-        await widget.auth.signInWithCredential(credential);
+        final currentUser = widget.auth.currentUser;
+        if (currentUser != null && currentUser.isAnonymous) {
+          final linkingService = AccountLinkingService(
+            auth: widget.auth,
+            firestore: widget.firestore,
+          );
+          await linkingService.linkCredential(credential);
+        } else {
+          await widget.auth.signInWithCredential(credential);
+        }
       }
 
       if (mounted) {
