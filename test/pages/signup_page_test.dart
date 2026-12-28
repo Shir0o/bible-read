@@ -17,6 +17,9 @@ import 'package:google_sign_in_platform_interface/google_sign_in_platform_interf
 import 'dart:io';
 import 'dart:async';
 import '../helpers/fake_google_sign_in_platform.dart';
+import 'package:bible_read/l10n/app_localizations.dart';
+import 'package:bible_read/theme/app_theme.dart';
+import 'package:bible_read/theme/breakpoints.dart';
 
 class MockHttpOverrides extends HttpOverrides {
   @override
@@ -108,6 +111,46 @@ class FakeFirebaseMessaging extends Fake implements FirebaseMessaging {
     String? serviceWorkerScriptPath,
   }) async =>
       'fake_token';
+}
+
+class _FakeUserCredential extends Fake implements UserCredential {
+  _FakeUserCredential(this.user);
+
+  @override
+  final User user;
+}
+
+// ignore: must_be_immutable
+class _Guest extends MockUser {
+  _Guest({this.linkError}) : super(uid: 'guest', isAnonymous: true);
+
+  final String? linkError;
+  AuthCredential? linked;
+
+  @override
+  Future<UserCredential> linkWithCredential(AuthCredential credential) async {
+    linked = credential;
+    if (linkError != null) throw FirebaseAuthException(code: linkError!);
+    return _FakeUserCredential(
+      MockUser(uid: uid, email: 'user@example.com'),
+    );
+  }
+}
+
+class _GuestAuth extends RecordingAuth {
+  _GuestAuth(this.guest) : super(mockUser: guest) {
+    signInAnonymously();
+  }
+
+  final _Guest guest;
+
+  bool signInCalled = false;
+
+  @override
+  Future<UserCredential> signInWithCredential(AuthCredential? credential) {
+    signInCalled = true;
+    return Future.value(_FakeUserCredential(MockUser(uid: 'existing')));
+  }
 }
 
 void main() {
@@ -470,5 +513,148 @@ void main() {
 
     // Verify Tooltip
     expect(find.byTooltip('Log in'), findsOneWidget);
+  });
+
+  group('guest sign up', () {
+    late FakeFirebaseFirestore firestore;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      firestore = FakeFirebaseFirestore();
+      await firestore.doc('users/guest').set({'currentStreak': 3});
+      await firestore.doc('users/guest/reading/2026-10-20').set({'read': true});
+    });
+    tearDown(() => Breakpoints.debugWeb = null);
+
+    Future<void> pump(
+      WidgetTester tester,
+      FirebaseAuth auth, {
+      bool web = false,
+    }) async {
+      Breakpoints.debugWeb = web;
+      tester.view.physicalSize =
+          web ? const Size(1440, 900) : const Size(600, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.appTheme(AppTheme.designLightScheme),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SignupPage(
+            auth: auth,
+            firestore: firestore,
+            vibrationService: MockVibrationService(),
+            googleSignInProvider: () => GoogleSignIn.instance,
+            mainPageBuilder: (_) => const SizedBox(key: Key('home')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> submitEmail(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextFormField).first, 'Test User');
+      await tester.enterText(
+        find.byKey(const Key('signupEmailField')),
+        'user@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('signupPasswordField')),
+        'password',
+      );
+      await tapAndSettle(
+        tester,
+        find.widgetWithText(FilledButton, 'Create account'),
+      );
+    }
+
+    Future<void> tapGoogle(WidgetTester tester) async {
+      GoogleSignInPlatform.instance = FakeGoogleSignInPlatform(
+        user: const GoogleSignInUserData(
+          email: 'user@example.com',
+          id: 'google-id',
+        ),
+      );
+      await tapAndSettle(tester, find.byTooltip('Sign in with Google'));
+    }
+
+    for (final (layout, web) in [('phone', false), ('website', true)]) {
+      testWidgets('with email on the $layout keeps the account and reading', (
+        tester,
+      ) async {
+        final auth = _GuestAuth(_Guest());
+        await pump(tester, auth, web: web);
+        await submitEmail(tester);
+
+        expect(auth.currentUser!.uid, 'guest');
+        expect(auth.createCalled, isFalse);
+        final linked = auth.guest.linked! as EmailAuthCredential;
+        expect(linked.email, 'user@example.com');
+        expect(linked.password, 'password');
+        final reading =
+            await firestore.doc('users/guest/reading/2026-10-20').get();
+        expect(reading.exists, isTrue);
+        final doc = await firestore.doc('users/guest').get();
+        expect(doc.data()!['currentStreak'], 3);
+        expect(doc.data()!['name'], 'Test User');
+        final profile =
+            await firestore.doc('users/guest/private/profile').get();
+        expect(profile.data()?['email'], 'user@example.com');
+        expect(find.byKey(const Key('home')), findsOneWidget);
+      });
+    }
+
+    testWidgets('with an email already in use leaves the guest as is', (
+      tester,
+    ) async {
+      final auth = _GuestAuth(_Guest(linkError: 'email-already-in-use'));
+      await pump(tester, auth);
+      await submitEmail(tester);
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(auth.currentUser!.uid, 'guest');
+      expect(auth.createCalled, isFalse);
+      expect(auth.signInCalled, isFalse);
+      final reading =
+          await firestore.doc('users/guest/reading/2026-10-20').get();
+      expect(reading.exists, isTrue);
+      final doc = await firestore.doc('users/guest').get();
+      expect(doc.data(), {'currentStreak': 3});
+      expect(find.byType(SignupPage), findsOneWidget);
+    });
+
+    testWidgets('with Google on a phone links the guest', (tester) async {
+      final auth = _GuestAuth(_Guest());
+      await pump(tester, auth);
+      await tapGoogle(tester);
+
+      expect(auth.guest.linked, isNotNull);
+      expect(auth.signInCalled, isFalse);
+      expect(auth.currentUser!.uid, 'guest');
+      expect(find.byKey(const Key('home')), findsOneWidget);
+    });
+
+    testWidgets('with a Google account already in use merges the reading', (
+      tester,
+    ) async {
+      final auth = _GuestAuth(_Guest(linkError: 'credential-already-in-use'));
+      await pump(tester, auth);
+      await tapGoogle(tester);
+
+      expect(auth.guest.linked, isNotNull);
+      expect(auth.signInCalled, isTrue);
+      final merged = await firestore.collection('users/existing/reading').get();
+      expect(merged.docs.map((doc) => doc.id), ['2026-10-20']);
+    });
   });
 }
