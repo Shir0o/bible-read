@@ -440,6 +440,52 @@ void main() {
     });
   }
 
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('empty Circle and Find a group fit at ${scale}x text', (
+      tester,
+    ) async {
+      auth = MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'new'));
+      for (final size in _widths) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pump(tester, circle(), size: size, textScale: scale);
+        expect(tester.takeException(), isNull, reason: '${size.width}');
+
+        await tester.ensureVisible(find.text('Find a group'));
+        await tester.tap(find.text('Find a group'));
+        await settle(tester);
+        expect(find.text('Dawn Readers'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: '${size.width}');
+      }
+    });
+
+    testWidgets('the Nudge composer fits at ${scale}x text', (tester) async {
+      for (final size in _widths) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pump(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showNudgeSheet(
+                context,
+                person: NudgePerson(name: 'Lydia'),
+                onSend: (_) async => NudgeResult.sent,
+                vibrationService: vibration,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+          // A short window, as a laptop or a phone really is.
+          size: Size(size.width, 700),
+          textScale: scale,
+        );
+        await tester.tap(find.text('open'));
+        await settle(tester);
+        expect(find.text('Send nudge'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: '${size.width}');
+      }
+    });
+  }
+
   testWidgets('a sent Nudge confirms and closes', (tester) async {
     for (final size in const [_laptop, _phone]) {
       await tester.pumpWidget(const SizedBox.shrink());
