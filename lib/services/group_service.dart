@@ -74,13 +74,8 @@ class GroupService {
   static String? _resolveDisplayName(Map<String, dynamic> data) {
     final n = (data['name'] as String?)?.trim();
     final dn = (data['displayName'] as String?)?.trim();
-    final em = (data['email'] as String?)?.trim();
     if (n != null && n.isNotEmpty) return n;
     if (dn != null && dn.isNotEmpty) return dn;
-    if (em != null && em.isNotEmpty) {
-      final at = em.indexOf('@');
-      return at > 0 ? em.substring(0, at) : em;
-    }
     return null;
   }
 

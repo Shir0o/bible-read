@@ -251,7 +251,7 @@ exports.sendSignupNotification = functions.auth.user().onCreate(async (user) => 
 
   const token = await getFcmToken(adminUid);
   if (!token) {
-    functions.logger.warn(`No FCM token for admin user ${adminUid}`);
+    functions.logger.warn('No FCM token configured for admin user');
     return;
   }
 
