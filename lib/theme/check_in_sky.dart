@@ -33,6 +33,19 @@ class CheckInSky {
     Color(0xFF5A4B8C),
   ];
 
+  /// Behind the website's tear-off calendar, and its button.
+  static const Color tearOff = Color(0xFF6A53AD);
+
+  // The calendar itself: its paper and print, what is left of the page above
+  // the tear, the edges of the pages underneath, and the shadows.
+  static const Color paper = Color(0xFFFFFDFA);
+  static const Color paperInk = Color(0xFF231E2C);
+  static const Color paperInkSoft = Color(0xFF6C6577);
+  static const Color paperStub = Color(0xFFF3EBDC);
+  static const List<Color> paperEdges = [Color(0xFFE3D9C6), Color(0xFFCFC3AE)];
+  static const Color padShadow = Color(0x591C1042);
+  static const Color pageShadow = Color(0x4D1C1042);
+
   // Chrome drawn over the sky.
   static const Color ink = Color(0xFF2A2438);
   static const Color cream = Color(0xFFFFF3DE);
