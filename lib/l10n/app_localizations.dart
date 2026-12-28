@@ -4487,6 +4487,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Complete the New Testament.'**
   String get createPlanDescriptionNewTestament;
+
+  /// No description provided for @webPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'An open Bible on a wooden sill in morning light'**
+  String get webPhotoLabel;
+
+  /// No description provided for @webLandingSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A small thing, every day, with others'**
+  String get webLandingSectionTitle;
+
+  /// No description provided for @webLandingReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say you read today'**
+  String get webLandingReadTitle;
+
+  /// No description provided for @webLandingReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One press. Your days shown up only ever go up, even after a week away.'**
+  String get webLandingReadBody;
+
+  /// No description provided for @webLandingGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read with your group'**
+  String get webLandingGroupTitle;
+
+  /// No description provided for @webLandingGroupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See who has read, and answer with an Amen.'**
+  String get webLandingGroupBody;
+
+  /// No description provided for @webLandingNameElias.
+  ///
+  /// In en, this message translates to:
+  /// **'Elias'**
+  String get webLandingNameElias;
+
+  /// No description provided for @webLandingNameNaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Naomi'**
+  String get webLandingNameNaomi;
+
+  /// No description provided for @webLandingNameRuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruth'**
+  String get webLandingNameRuth;
+
+  /// No description provided for @webLandingBehindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fall behind, and come back'**
+  String get webLandingBehindTitle;
+
+  /// No description provided for @webLandingBehindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch up when you can, or adjust the pace of your plan.'**
+  String get webLandingBehindBody;
+
+  /// No description provided for @webLandingPlanName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible in a Year'**
+  String get webLandingPlanName;
+
+  /// No description provided for @webLandingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'211 of 260 readings'**
+  String get webLandingProgress;
+
+  /// No description provided for @webLandingStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with today'**
+  String get webLandingStartTitle;
+
+  /// No description provided for @webLandingCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Were you given a group code? Create an account first, then enter it under Circle.'**
+  String get webLandingCodeBody;
+
+  /// No description provided for @webContinueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get webContinueWithApple;
+
+  /// No description provided for @webOrUseEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your email'**
+  String get webOrUseEmail;
+
+  /// No description provided for @webPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get webPasswordHint;
+
+  /// No description provided for @webShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get webShow;
+
+  /// No description provided for @webHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get webHide;
+
+  /// No description provided for @webStartWithoutAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Start without an account'**
+  String get webStartWithoutAccount;
+
+  /// No description provided for @webLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get webLanguage;
+
+  /// No description provided for @webLanguageBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser\'s language'**
+  String get webLanguageBrowser;
+
+  /// No description provided for @webLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get webLanguageEnglish;
+
+  /// No description provided for @webLanguageSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Español'**
+  String get webLanguageSpanish;
+
+  /// No description provided for @webAmensBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone says Amen to your reading'**
+  String get webAmensBody;
+
+  /// No description provided for @webNudgesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone in your circle says hello'**
+  String get webNudgesBody;
+
+  /// No description provided for @webCallerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On the mornings you lead the group’s call'**
+  String get webCallerBody;
+
+  /// No description provided for @webDeleteReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reading data'**
+  String get webDeleteReading;
+
+  /// No description provided for @webDeleteReadingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently remove your reading on this browser'**
+  String get webDeleteReadingSubtitle;
+
+  /// No description provided for @webDeleteReadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your reading?'**
+  String get webDeleteReadingTitle;
+
+  /// No description provided for @webDeleteReadingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes the reading and streak saved for this guest. It cannot be undone.'**
+  String get webDeleteReadingBody;
+
+  /// No description provided for @webDeleteReadingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reading'**
+  String get webDeleteReadingConfirm;
 }
 
 class _AppLocalizationsDelegate

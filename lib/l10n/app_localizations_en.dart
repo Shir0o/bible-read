@@ -2890,4 +2890,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createPlanDescriptionNewTestament => 'Complete the New Testament.';
+
+  @override
+  String get webPhotoLabel => 'An open Bible on a wooden sill in morning light';
+
+  @override
+  String get webLandingSectionTitle => 'A small thing, every day, with others';
+
+  @override
+  String get webLandingReadTitle => 'Say you read today';
+
+  @override
+  String get webLandingReadBody =>
+      'One press. Your days shown up only ever go up, even after a week away.';
+
+  @override
+  String get webLandingGroupTitle => 'Read with your group';
+
+  @override
+  String get webLandingGroupBody =>
+      'See who has read, and answer with an Amen.';
+
+  @override
+  String get webLandingNameElias => 'Elias';
+
+  @override
+  String get webLandingNameNaomi => 'Naomi';
+
+  @override
+  String get webLandingNameRuth => 'Ruth';
+
+  @override
+  String get webLandingBehindTitle => 'Fall behind, and come back';
+
+  @override
+  String get webLandingBehindBody =>
+      'Catch up when you can, or adjust the pace of your plan.';
+
+  @override
+  String get webLandingPlanName => 'Bible in a Year';
+
+  @override
+  String get webLandingProgress => '211 of 260 readings';
+
+  @override
+  String get webLandingStartTitle => 'Start with today';
+
+  @override
+  String get webLandingCodeBody =>
+      'Were you given a group code? Create an account first, then enter it under Circle.';
+
+  @override
+  String get webContinueWithApple => 'Continue with Apple';
+
+  @override
+  String get webOrUseEmail => 'or use your email';
+
+  @override
+  String get webPasswordHint => 'At least 6 characters';
+
+  @override
+  String get webShow => 'Show';
+
+  @override
+  String get webHide => 'Hide';
+
+  @override
+  String get webStartWithoutAccount => 'Start without an account';
+
+  @override
+  String get webLanguage => 'Language';
+
+  @override
+  String get webLanguageBrowser => 'Browser\'s language';
+
+  @override
+  String get webLanguageEnglish => 'English';
+
+  @override
+  String get webLanguageSpanish => 'Español';
+
+  @override
+  String get webAmensBody => 'When someone says Amen to your reading';
+
+  @override
+  String get webNudgesBody => 'When someone in your circle says hello';
+
+  @override
+  String get webCallerBody => 'On the mornings you lead the group’s call';
+
+  @override
+  String get webDeleteReading => 'Delete reading data';
+
+  @override
+  String get webDeleteReadingSubtitle =>
+      'Permanently remove your reading on this browser';
+
+  @override
+  String get webDeleteReadingTitle => 'Delete your reading?';
+
+  @override
+  String get webDeleteReadingBody =>
+      'This permanently deletes the reading and streak saved for this guest. It cannot be undone.';
+
+  @override
+  String get webDeleteReadingConfirm => 'Delete reading';
 }
