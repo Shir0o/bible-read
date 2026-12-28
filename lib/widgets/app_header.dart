@@ -181,9 +181,16 @@ class AppHeader extends StatelessWidget {
         key: const ValueKey('app_header_title'),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.topBarTitle(
-          context,
-        ).copyWith(color: colorScheme.onSurface),
+        style: AppTextStyles.topBarTitle(context).copyWith(
+          color: colorScheme.onSurface,
+          fontSize: !Breakpoints.web
+              ? null
+              : switch (Breakpoints.of(context)) {
+                  ScreenSize.phone => 28,
+                  ScreenSize.tablet => 34,
+                  ScreenSize.laptop => 42,
+                },
+        ),
       ),
     );
   }
@@ -227,9 +234,19 @@ class _ActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final appColors = AppColors.of(context);
+    // The website draws it as a squared-off paper button.
+    final web = Breakpoints.web;
+    final foreground =
+        web ? colorScheme.primary : colorScheme.onPrimaryContainer;
+    final side = BorderSide(color: appColors.primaryLine);
     return Material(
-      color: appColors.primarySoft,
-      shape: StadiumBorder(side: BorderSide(color: appColors.primaryLine)),
+      color: web ? colorScheme.surfaceContainerLowest : appColors.primarySoft,
+      shape: web
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.rButton),
+              side: side,
+            )
+          : StadiumBorder(side: side),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -237,8 +254,10 @@ class _ActionPill extends StatelessWidget {
           action.onPressed();
         },
         child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap12),
+          constraints: BoxConstraints(minHeight: web ? 44 : 48),
+          padding: EdgeInsets.symmetric(
+            horizontal: web ? AppSpacing.gap16 : AppSpacing.gap12,
+          ),
           alignment: Alignment.center,
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -246,14 +265,14 @@ class _ActionPill extends StatelessWidget {
               Icon(
                 action.icon,
                 size: AppSpacing.iconMd,
-                color: colorScheme.onPrimaryContainer,
+                color: foreground,
               ),
               const SizedBox(width: AppSpacing.gap4),
               Text(
                 action.label,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
+                      color: foreground,
+                      fontWeight: web ? FontWeight.w600 : FontWeight.w700,
                     ),
               ),
             ],

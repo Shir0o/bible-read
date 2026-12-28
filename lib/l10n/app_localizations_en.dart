@@ -2890,4 +2890,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createPlanDescriptionNewTestament => 'Complete the New Testament.';
+
+  @override
+  String get webGroupCodeLabel => 'Group code';
+
+  @override
+  String get webGroupCodeNote =>
+      'Six letters and numbers. You can paste the whole invite link too.';
+
+  @override
+  String get webJoinSeenBy =>
+      'People in this group will see your name and the days you read.';
+
+  @override
+  String get webGoToCircle => 'Go to Circle';
+
+  @override
+  String get webNoCode => 'No code?';
+
+  @override
+  String get webFindGroupDetail => 'Browse groups open to anyone';
+
+  @override
+  String get webCreateGroupDetail => 'Start a plan to read together';
+
+  @override
+  String get webEnterCodeDetail => 'Someone shared one with you';
+
+  @override
+  String get webLookingForGroup => 'Looking for a group?';
+
+  @override
+  String get webInviteAnyone => 'Anyone with this code can join.';
+
+  @override
+  String get webCopyInviteLink => 'Copy invite link';
+
+  @override
+  String get webInviteLinkCopied => 'Link copied';
+
+  @override
+  String get webNewCode => 'Get a new code';
+
+  @override
+  String webCodeSemantics(String code) {
+    return 'Code: $code';
+  }
+
+  @override
+  String get webFindGroupIntro =>
+      'Join an open group to read together. People in it will see your name and the days you read.';
+
+  @override
+  String get webHaveCodeInstead => 'Have a code instead?';
+
+  @override
+  String get webEmptyCircleBody =>
+      'Your Circle is everyone you share a group with. Join one, or start your own and invite people.';
+
+  @override
+  String get webEmptyCodeDetail => 'Enter the code or link a friend sent you.';
+
+  @override
+  String get webEmptyCreateDetail =>
+      'Choose a reading, then invite people to it.';
+
+  @override
+  String get webCircleToday => 'Your circle today';
+
+  @override
+  String get webGroupLeaveDetail => 'The group carries on for everyone else';
+
+  @override
+  String get webGroupDeleteDetail => 'Ends the group for every member';
+
+  @override
+  String get webInviteTitle => 'You’re invited to read together';
+
+  @override
+  String get webInviteBody =>
+      'Create an account and we’ll take you straight to the group.';
+
+  @override
+  String get webInviteYourCode => 'Your group code';
+
+  @override
+  String webCallerSemantics(String day) {
+    return '$day, caller';
+  }
+
+  @override
+  String webCallTimeSemantics(String day) {
+    return '$day, call time';
+  }
+
+  @override
+  String get webFindGroupSearch => 'Search groups';
+
+  @override
+  String get webFindGroupNoMatch =>
+      'No groups match that. Try another name, or create your own.';
+
+  @override
+  String get webNudgeSent => 'Nudge sent';
 }
