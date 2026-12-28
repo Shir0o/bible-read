@@ -186,6 +186,7 @@ class MainPageState extends State<MainPage> {
         onOpenJourney: () => _onItemTapped(2),
         onOpenCommunity: () => _onItemTapped(1),
         connectivityService: _connectivityService,
+        canAutoOpenCheckIn: () => !incomingLinkHandler.hasInvite,
       ),
       CommunityPage(
         auth: widget.auth,
@@ -420,6 +421,8 @@ class MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     final currentUser = widget.auth.currentUser;
+    // Read here so that this page rebuilds when it becomes the one on show.
+    final route = ModalRoute.of(context);
 
     return StreamBuilder<User?>(
       stream: _authStream,
@@ -515,6 +518,15 @@ class MainPageState extends State<MainPage> {
                     onLogin: openLogin,
                   ),
           );
+        }
+
+        if (user != null &&
+            route != null &&
+            route.isCurrent &&
+            incomingLinkHandler.heldCode.value != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && route.isCurrent) incomingLinkHandler.onSignedIn();
+          });
         }
 
         // We have a user! Show the responsive UI immediately.

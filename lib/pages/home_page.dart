@@ -67,6 +67,7 @@ class HomePage extends StatefulWidget {
     this.habitLifecycleService,
     this.enableDriftAnimation = true,
     this.connectivityService,
+    this.canAutoOpenCheckIn,
   })  : firestore = firestore ?? FirebaseFirestore.instance,
         auth = auth ?? FirebaseAuth.instance,
         readingStatusService = readingStatusService ??
@@ -143,6 +144,9 @@ class HomePage extends StatefulWidget {
   final bool enableDriftAnimation;
 
   final ConnectivityService? connectivityService;
+
+  /// Whether the check-in may open by itself. Asked just before it does.
+  final bool Function()? canAutoOpenCheckIn;
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -299,7 +303,9 @@ class HomePageState extends State<HomePage>
           });
           if (!_readToday && shouldAutoOpenCheckIn) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!_disposed && mounted) {
+              if (!_disposed &&
+                  mounted &&
+                  (widget.canAutoOpenCheckIn?.call() ?? true)) {
                 openCheckInPage();
               }
             });
