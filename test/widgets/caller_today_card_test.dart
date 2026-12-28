@@ -233,6 +233,20 @@ void main() {
     expect(find.text('Already marked'), findsNWidgets(2));
   });
 
+  testWidgets('a Reading a Reschedule moved to today can still be checked in',
+      (tester) async {
+    await seedAttendanceMembers();
+    await firestore
+        .doc('groups/g1/progress/2026-03-04/entries/u4')
+        .update({'read': false});
+    await pumpCard(tester);
+
+    expect(find.text('Already marked'), findsNothing);
+    await tester.tap(find.byKey(const Key('caller-checkin-member-u4')));
+    await tester.pump();
+    expect(find.text('Mark reading for 1 person'), findsOneWidget);
+  });
+
   testWidgets('failed caller check-in rolls back the optimistic selection',
       (tester) async {
     await seedAttendanceMembers();

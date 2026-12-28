@@ -12,10 +12,15 @@ class GroupMemberProgressData {
   /// Completion value between 0 and 1 for the day.
   final double completion;
 
+  /// Whether a Reschedule moved this mark here, so that the member has not
+  /// shown up on the day itself.
+  final bool movedHere;
+
   const GroupMemberProgressData({
     required this.uid,
     required this.name,
     this.photoUrl,
     required this.completion,
+    this.movedHere = false,
   });
 }

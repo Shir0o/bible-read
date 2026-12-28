@@ -7,6 +7,7 @@ import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:bible_read/models/group_schedule.dart';
 import 'package:bible_read/services/group_service.dart';
 
 void main() {
@@ -191,5 +192,64 @@ void main() {
         expect(result.first.name, 'Real Name');
       },
     );
+
+    group('a day a Reschedule moved marks to', () {
+      final entry = 'groups/g1/progress/2026-09-05/entries/u1';
+
+      Future<bool> toggle(List<String> chapters, {required bool read}) =>
+          service.toggleReadStatus(
+            groupId: 'g1',
+            uid: 'u1',
+            schedule: GroupSchedule(
+              date: DateTime(2026, 9, 5),
+              chapters: chapters,
+            ),
+            read: read,
+          );
+
+      Future<void> seedMoved(List<int> ticked, {required bool done}) async {
+        await firestore.doc(entry).set({
+          'uid': 'u1',
+          'groupId': 'g1',
+          'dateId': '2026-09-05',
+          'done': done,
+          'count': ticked.length,
+          'read': false,
+        });
+        for (final i in ticked) {
+          await firestore.doc('$entry/items/$i').set({'done': true});
+        }
+      }
+
+      test('counts as shown up once the member finishes it', () async {
+        await seedMoved([0], done: false);
+
+        expect(await toggle(['Luke 1', 'Luke 2'], read: true), isTrue);
+
+        final data = (await firestore.doc(entry).get()).data()!;
+        expect(data['count'], 2);
+        expect(data.containsKey('read'), isFalse);
+      });
+
+      test('counts as shown up once a day without chapters is ticked',
+          () async {
+        await seedMoved([], done: false);
+
+        expect(await toggle([], read: true), isTrue);
+
+        final data = (await firestore.doc(entry).get()).data()!;
+        expect(data['done'], isTrue);
+        expect(data.containsKey('read'), isFalse);
+      });
+
+      test('is not left as shown up when the tick is undone', () async {
+        await seedMoved([0], done: false);
+
+        await toggle(['Luke 1', 'Luke 2'], read: true);
+        await toggle(['Luke 1', 'Luke 2'], read: false);
+
+        expect((await firestore.doc(entry).get()).exists, isFalse);
+      });
+    });
   });
 }

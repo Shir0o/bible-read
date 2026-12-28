@@ -59,7 +59,13 @@ Public groups are listed from the empty Circle page (`lib/widgets/community/empt
 
 Group owners (and any admins a group may have) are responsible for keeping the shared schedule stocked. While in edit mode on the Group Details page they can open a specific day, type the chapter references that should be read, and save the entry. The book-name parser used throughout the app is available in this flow, so owners can type references like “Jn 3” or “Psalm 23” and the UI will normalize them before storing the schedule entry.
 
-Because there is no longer an automatic generator, owners add each day’s chapters and assign dates manually. When plans change or a group wants to restart a reading sequence, owners simply edit the existing schedule documents or create new ones with the desired dates and references.
+Because there is no longer an automatic generator, owners add each day’s chapters and assign dates manually. When plans change or a group wants to restart a reading sequence, the owner reschedules it.
+
+### Reschedule
+
+The owner can re-date the whole plan with **Reschedule** (Stretch it out, Keep the finish, Set chapters a day, or Begin again). Chapters already read stay marked for every member and move with their chapters to the new dates, including for Begin again. Moving marks never changes which days a member showed up on: the days they read on still count, and the new dates do not until the member ticks them.
+
+The `remapGroupProgress` Cloud Function does all of it (`docs/functions.md`). The app never writes the new schedule itself: marks are positions in a day's chapters, and only the server may move other members' marks. If the function cannot be reached or refuses, the plan stays as it was and the owner is asked to try again.
 
 ## Manual QA
 

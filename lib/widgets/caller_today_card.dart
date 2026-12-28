@@ -103,7 +103,7 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
           .first;
       final marked = <String>{
         for (final m in completions)
-          if (m.completion >= 1.0) m.uid,
+          if (m.completion >= 1.0 && !m.movedHere) m.uid,
       };
       final eligible =
           members.where((m) => m.uid != widget.uid && m.callerCheckIn).toList();

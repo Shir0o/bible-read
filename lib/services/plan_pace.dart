@@ -18,8 +18,7 @@ class PlanPace {
       DateTime(value.year, value.month, value.day);
 
   /// `YYYY-MM-DD`, matching the shape `GroupService.dateId` produces (mirrored
-  /// here the way `progress_remap.dart` mirrors it, so this file stays free of
-  /// the GroupService dependency graph).
+  /// here so this file stays free of the GroupService dependency graph).
   static String dateId(DateTime date) {
     final d = _dateOnly(date);
     final mm = d.month.toString().padLeft(2, '0');
@@ -260,12 +259,14 @@ class PlanPace {
     for (final day in days) {
       if (_dateOnly(day.date).isBefore(_dateOnly(first))) first = day.date;
     }
-    final start = _dateOnly(startDate);
-    final shift = start.difference(_dateOnly(first));
+    // UTC, so a clock change can't shorten a day.
+    final shift = DateTime.utc(startDate.year, startDate.month, startDate.day)
+        .difference(DateTime.utc(first.year, first.month, first.day))
+        .inDays;
     return [
       for (final day in days)
         GroupSchedule(
-          date: day.date.add(shift),
+          date: DateTime(day.date.year, day.date.month, day.date.day + shift),
           chapters: day.chapters,
         ),
     ];

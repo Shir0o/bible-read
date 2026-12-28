@@ -268,6 +268,40 @@ void main() {
       },
     );
 
+    test('a Reschedule adds no day shown up and takes none away', () async {
+      final today = DateTime(2026, 1, 10);
+      service = ReadingStatusService(
+        firestore: firestore,
+        auth: auth,
+        nowProvider: () => today,
+      );
+      for (final (dateId, fields) in [
+        // Read on, and the chapters have since moved away.
+        ('2026-01-08', {'done': false, 'count': 0}),
+        ('2026-01-09', {'done': true, 'count': 1}),
+        // Only moved here.
+        ('2026-01-10', {'done': true, 'count': 1, 'read': false}),
+      ]) {
+        await firestore
+            .collection('groups/g1/progress/$dateId/entries')
+            .doc(user.uid)
+            .set({
+          'uid': user.uid,
+          'dateId': dateId,
+          ...fields,
+        });
+      }
+
+      final status = await service.getReadStatusForRange(user.uid, 3);
+
+      expect(status, {
+        '2026-01-08': true,
+        '2026-01-09': true,
+        '2026-01-10': false,
+      });
+      expect((await service.updateSummary()).totalReadDays, 2);
+    });
+
     test('updateSummary uses grace credits to preserve streak', () async {
       final userDoc = firestore.collection('users').doc(user.uid);
       await userDoc.set({'email': user.email});
