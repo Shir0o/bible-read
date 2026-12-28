@@ -303,7 +303,8 @@ class IncomingLinkHandler {
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget Function(String code) pageBuilder;
 
-  String? _pendingCode;
+  /// The held code; the website shows it to a signed-out visitor.
+  final ValueNotifier<String?> heldCode = ValueNotifier<String?>(null);
 
   IncomingLinkHandler({
     FirebaseAuth? auth,
@@ -323,7 +324,7 @@ class IncomingLinkHandler {
     final code = JoinCodeService.codeFromUri(uri);
     if (code == null) return;
     if (auth.currentUser == null) {
-      _pendingCode = code;
+      heldCode.value = code;
       return;
     }
     _show(code);
@@ -331,16 +332,16 @@ class IncomingLinkHandler {
 
   /// Shows a held invite once a reader has signed in.
   void onSignedIn() {
-    final code = _pendingCode;
+    final code = heldCode.value;
     if (code == null) return;
-    _pendingCode = null;
+    heldCode.value = null;
     _show(code);
   }
 
   void _show(String code) {
     final navigator = navigatorKey.currentState;
     if (navigator == null) {
-      _pendingCode = code;
+      heldCode.value = code;
       return;
     }
     unawaited(
