@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.0](https://github.com/Shir0o/bible-read/compare/v1.51.1...v1.52.0) (2026-12-28)
+
+
+### Features
+
+* **groups:** offer to change the join code when removing a member ([#1195](https://github.com/Shir0o/bible-read/issues/1195)) ([a3301f9](https://github.com/Shir0o/bible-read/commit/a3301f9be9f627391fd43523e831f89f079dca3e))
+
 ## [1.51.1](https://github.com/Shir0o/bible-read/compare/v1.51.0...v1.51.1) (2026-12-28)
 
 
