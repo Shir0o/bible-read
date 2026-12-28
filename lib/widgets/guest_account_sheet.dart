@@ -143,7 +143,9 @@ class _GuestAccountSheetState extends State<GuestAccountSheet> {
     } catch (e, st) {
       if (e is GoogleSignInException &&
           e.code == GoogleSignInExceptionCode.canceled) {
-        // User cancelled, do nothing.
+        // Android reports some setup errors, such as a missing signing
+        // fingerprint, as a cancel, so record these too.
+        ErrorLogger.log(e, st);
       } else {
         ErrorLogger.log(e, st);
         if (mounted) {

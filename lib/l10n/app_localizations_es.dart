@@ -2352,7 +2352,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get welcomeCreateAccount => 'Crear una cuenta';
 
   @override
-  String get authSelectionCancelled => 'Inicio de sesión cancelado';
+  String get authSelectionCancelled =>
+      'No se completó el inicio de sesión. Inténtalo de nuevo.';
 
   @override
   String get accountSomethingWentWrong => 'Algo salió mal';

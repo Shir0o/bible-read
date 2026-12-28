@@ -3527,10 +3527,10 @@ abstract class AppLocalizations {
   /// **'Create an account'**
   String get welcomeCreateAccount;
 
-  /// Snackbar when Google sign-in is cancelled.
+  /// Snackbar when Google sign-in is cancelled or stops before finishing.
   ///
   /// In en, this message translates to:
-  /// **'Sign in cancelled'**
+  /// **'Sign-in didn\'t finish. Please try again.'**
   String get authSelectionCancelled;
 
   /// Generic sign-in error snackbar.
