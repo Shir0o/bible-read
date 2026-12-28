@@ -134,8 +134,8 @@ async function cleanGroup(db, groupRef, uid) {
   }
 
   const data = group.data() || {};
-  // The app removes a plain member without correcting memberCount, because the
-  // rules do not let them write it. Only the count shows that this happened.
+  // The app may already have removed the membership without correcting
+  // memberCount. Only the count shows that this happened.
   const memberCount = (
     await groupRef.collection('members').count().get()
   ).data().count;

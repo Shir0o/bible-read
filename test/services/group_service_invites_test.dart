@@ -39,6 +39,35 @@ void main() {
       expect(groupDoc.data()?['memberCount'], equals(2)); // Owner + user1
     });
 
+    test('joinGroup sends the join code for the rules to check', () async {
+      final groupId = await groupService.createGroup(
+        ownerUid: 'owner',
+        name: 'Private Group',
+      );
+
+      await groupService.joinGroup(
+        groupId: groupId,
+        uid: 'user1',
+        name: 'User One',
+        joinCode: 'ABC234',
+      );
+      await groupService.joinGroup(
+        groupId: groupId,
+        uid: 'user2',
+        name: 'User Two',
+      );
+
+      final members = firestore.collection('groups/$groupId/members');
+      expect(
+        (await members.doc('user1').get()).data()?['joinCode'],
+        'ABC234',
+      );
+      expect(
+        (await members.doc('user2').get()).data()?.containsKey('joinCode'),
+        isFalse,
+      );
+    });
+
     test('joinGroup joins directly even if group is private', () async {
       final groupId = await groupService.createGroup(
         ownerUid: 'owner',

@@ -104,6 +104,7 @@ void main() {
     expect((await _get(firestore, 'custom_plans/plan-2')).exists, isTrue);
     expect((await _get(firestore, 'groups/g1/members/$uid')).exists, isFalse);
     expect((await _get(firestore, 'groups/g1/members/other')).exists, isTrue);
+    expect((await _get(firestore, 'groups/g1')).data()?['memberCount'], 1);
     expect(
       (await _get(firestore, 'groups/g1/read_log/2026-01-01/entries/$uid'))
           .exists,
