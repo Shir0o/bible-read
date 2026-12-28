@@ -65,8 +65,13 @@ void main() {
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await waitFor(tester, finder);
-    await tester.ensureVisible(finder.first);
-    await tester.pump(const Duration(milliseconds: 300));
+    // The keyboard can slide up over what was just scrolled into view, so
+    // scroll again until it can be tapped.
+    for (var i = 0; i < 20; i++) {
+      await tester.ensureVisible(finder.first);
+      await tester.pump(const Duration(milliseconds: 300));
+      if (finder.first.hitTestable().evaluate().isNotEmpty) break;
+    }
     await tester.tap(finder.first);
     await tester.pump(const Duration(milliseconds: 300));
   }

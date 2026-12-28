@@ -2367,6 +2367,18 @@
   "@groupMembersRemoveConfirm": {
     "description": "Dialog confirm."
   },
+  "groupMembersRemoveChangeCode": "Change the join code too",
+  "@groupMembersRemoveChangeCode": {
+    "description": "Checkbox in the remove member dialog."
+  },
+  "groupMembersRemoveChangeCodeDetail": "Codes and links you’ve already shared will stop working.",
+  "@groupMembersRemoveChangeCodeDetail": {
+    "description": "Checkbox detail in the remove member dialog."
+  },
+  "groupMembersRemoveCodeFailed": "Member removed, but the join code couldn’t be changed. Try again from Invite people.",
+  "@groupMembersRemoveCodeFailed": {
+    "description": "Snackbar."
+  },
   "groupMembersGenericError": "Something went wrong. Please try again.",
   "@groupMembersGenericError": {
     "description": "Snackbar."
