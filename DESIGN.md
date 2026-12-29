@@ -9,7 +9,7 @@ colors:
   accent-luminous: "#e5be78"
   accent-soft-light: "rgba(212, 163, 89, 0.16)"
   accent-soft-dark: "rgba(229, 190, 120, 0.18)"
-  surface-light: "#fffffa"
+  surface-light: "#fffdfa"
   surface-dark: "#1e1a26"
   bg-light: "#f4f0e8"
   bg-dark: "#16141d"
@@ -109,7 +109,7 @@ The palette derives from monastic stone cloister materials, liturgical beeswax c
 
 ### Light Mode (Sanctuary Limestone)
 - **Background (`surface`)**: `#F4F0E8` (warm natural limestone / parchment).
-- **Cards (`surfaceContainerLowest`)**: `#FFFFFA` (bright warm paper) with subtle hairline border.
+- **Cards (`surfaceContainerLowest`)**: `#FFFDFA` (bright warm paper) with subtle hairline border.
 - **Primary Accent (`primary`)**: `#6A53AD` (vesper lavender).
 - **Grace & Habit Accent (`tertiary`)**: `#9E7428` (warm beeswax gold, high-contrast solid) and `#D4A359` (beeswax gold tint for containers).
 - **Text (`onSurface`)**: `#231E2C` (iron stone charcoal, >12:1 contrast ratio).
@@ -175,6 +175,17 @@ Generous, organic rounded geometry conveys softness and approachability without 
 - **Read-Through Cards**: Tracks whole-Bible and Testament laps with illuminated magnitude indicators.
 - **Badge Strips**: Durable milestone badges awarded for completed passes through Scripture, rendered with letterpress seal aesthetics.
 - **Catch-up Banners**: Golden, guilt-free callouts highlighting unread past passages with zero red or overdue styling.
+
+## Voice
+
+Warm, reverent, encouraging, unhurried, and gracious. Free of gamified panic, aggressive red alerts, or competitive pressure.
+
+## Accessibility
+
+- Adherence to WCAG 2.2 touch target minimums (48×48 dp / 44×44 pt).
+- High-contrast, first-class light and dark modes with comfortable readable measure.
+- Responsive to platform text scale settings (Dynamic Type on iOS, font scale on Android).
+- Reduced-motion compliance for screen transitions and check-in sky animations.
 
 ## Do's and Don'ts
 
