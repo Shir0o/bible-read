@@ -164,7 +164,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text("Sign-in didn't finish. Please try again."), findsOneWidget);
+    expect(
+        find.text("Sign-in didn't finish. Please try again."), findsOneWidget);
     expect(auth.signInCalled, isFalse);
   });
 
@@ -399,6 +400,32 @@ void main() {
       expect(find.text('Terms of Service'), findsOneWidget);
       expect(find.text('Your privacy choices'), findsOneWidget);
       expect(find.text('Support'), findsOneWidget);
+    });
+  });
+
+  testWidgets('all switches leave activeThumbColor null for consistent styling',
+      (tester) async {
+    await mockNetworkImagesFor(() async {
+      final firestore = FakeFirebaseFirestore();
+      final auth = MockFirebaseAuth(
+        mockUser: MockUser(uid: 'u1', email: 'test@example.com'),
+        signedIn: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(auth: auth, firestore: firestore),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final switches = tester
+          .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+          .toList();
+      expect(switches, isNotEmpty);
+      for (final tile in switches) {
+        expect(tile.activeThumbColor, isNull);
+      }
     });
   });
 }
