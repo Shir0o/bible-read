@@ -217,7 +217,7 @@ class _CallerTodayCardState extends State<CallerTodayCard> {
       }
     } catch (e, st) {
       unawaited(ErrorLogger.log(e, st));
-      link = 'https://shir0o.github.io/bible-read/f/';
+      link = JoinCodeService.invitePage;
     }
     if (!mounted) return;
     setState(() {

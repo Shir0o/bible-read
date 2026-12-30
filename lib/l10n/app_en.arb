@@ -3979,6 +3979,10 @@
   "@webInviteYourCode": {
     "description": "Label of the code on the invite page."
   },
+  "webInviteOpenApp": "Open in the app",
+  "@webInviteOpenApp": {
+    "description": "Link on the signed-out invite page, on phones and tablets, that opens the invite in the phone app."
+  },
   "webCallerSemantics": "{day}, caller",
   "@webCallerSemantics": {
     "description": "Name of a weekday caller menu.",

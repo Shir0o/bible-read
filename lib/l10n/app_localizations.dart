@@ -5124,6 +5124,12 @@ abstract class AppLocalizations {
   /// **'Your group code'**
   String get webInviteYourCode;
 
+  /// Link on the signed-out invite page, on phones and tablets, that opens the invite in the phone app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the app'**
+  String get webInviteOpenApp;
+
   /// Name of a weekday caller menu.
   ///
   /// In en, this message translates to:

@@ -84,10 +84,16 @@ class JoinCodeService {
   static String normalize(String raw) =>
       raw.toUpperCase().replaceAll(RegExp(r'[\s\-]'), '');
 
+  /// The website's invite page. Links shared before it moved here point to a
+  /// GitHub Pages copy (docs/f/), which has to stay up for them.
+  static const String invitePage = 'https://biblereadapp.com/f/';
+
   /// URL to share with others for joining via this [code]. The code sits in
-  /// the fragment so it never reaches GitHub Pages or CDN request logs.
-  static String shareLink(String code) =>
-      'https://shir0o.github.io/bible-read/f/#c=$code';
+  /// the fragment so it never reaches the web host's or a CDN's request logs.
+  static String shareLink(String code) => '$invitePage#c=$code';
+
+  /// Opens the phone app, when it is installed, on joining with this [code].
+  static Uri appLink(String code) => Uri.parse('bibleread://group#code=$code');
 
   static String? _validatedCode(String? raw) {
     if (raw == null) return null;

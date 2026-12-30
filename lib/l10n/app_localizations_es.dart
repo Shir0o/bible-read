@@ -3331,6 +3331,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get webInviteYourCode => 'Tu código de grupo';
 
   @override
+  String get webInviteOpenApp => 'Abrir en la app';
+
+  @override
   String webCallerSemantics(String day) {
     return '$day, responsable';
   }

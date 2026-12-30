@@ -276,9 +276,26 @@ void main() {
     test('put the invite code in the URL fragment', () {
       final link = JoinCodeService.shareLink('ABC234');
       final uri = Uri.parse(link);
+      expect(uri.host, 'biblereadapp.com');
+      expect(uri.path, '/f/');
       expect(uri.query, isEmpty);
       expect(uri.fragment, 'c=ABC234');
       expect(JoinCodeService.codeFromUri(uri), 'ABC234');
+    });
+
+    test('open the phone app on the same code', () {
+      final link = JoinCodeService.appLink('ABC234');
+      expect(link.toString(), 'bibleread://group#code=ABC234');
+      expect(JoinCodeService.codeFromUri(link), 'ABC234');
+    });
+
+    test('read links to the earlier GitHub Pages address', () {
+      expect(
+        JoinCodeService.codeFromText(
+          'Join us: https://shir0o.github.io/bible-read/f/#c=ABC234',
+        ),
+        'ABC234',
+      );
     });
 
     test('read legacy query-string links as well as fragments', () {

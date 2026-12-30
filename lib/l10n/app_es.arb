@@ -838,6 +838,7 @@
   "webInviteTitle": "Te invitaron a leer juntos",
   "webInviteBody": "Crea una cuenta y te llevaremos directo al grupo.",
   "webInviteYourCode": "Tu código de grupo",
+  "webInviteOpenApp": "Abrir en la app",
   "webCallerSemantics": "{day}, responsable",
   "webCallTimeSemantics": "{day}, hora de la llamada",
   "webFindGroupSearch": "Buscar grupos",

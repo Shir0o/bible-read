@@ -3264,6 +3264,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webInviteYourCode => 'Your group code';
 
   @override
+  String get webInviteOpenApp => 'Open in the app';
+
+  @override
   String webCallerSemantics(String day) {
     return '$day, caller';
   }
