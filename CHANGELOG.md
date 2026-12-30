@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.53.1](https://github.com/Shir0o/bible-read/compare/v1.53.0...v1.53.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** unify switch styling on SettingsPage ([#1213](https://github.com/Shir0o/bible-read/issues/1213)) ([1ae5e16](https://github.com/Shir0o/bible-read/commit/1ae5e162c06d7347ba106c0ea956caf79496f533))
+
 ## [1.53.0](https://github.com/Shir0o/bible-read/compare/v1.52.1...v1.53.0) (2026-12-28)
 
 
