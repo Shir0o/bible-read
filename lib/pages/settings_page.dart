@@ -605,8 +605,6 @@ class SettingsPageState extends State<SettingsPage> {
                   subtitle: Text(context.l10n.settingsAutoMarkBody),
                   value: _prefs.autoMarkPlanRead,
                   onChanged: _updatePreference,
-                  // The website keeps Material's white thumb.
-                  activeThumbColor: web ? null : colorScheme.primary,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.hPadding,
                     vertical: AppSpacing.gap4,
@@ -622,8 +620,6 @@ class SettingsPageState extends State<SettingsPage> {
                   ),
                   value: _prefs.usageMeasurementEnabled,
                   onChanged: _updateUsageMeasurement,
-                  // The website keeps Material's white thumb.
-                  activeThumbColor: web ? null : colorScheme.primary,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.hPadding,
                     vertical: AppSpacing.gap4,
