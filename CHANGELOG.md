@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.54.1](https://github.com/Shir0o/bible-read/compare/v1.54.0...v1.54.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** patch glob, minimatch, and js-yaml lockfiles ([#185](https://github.com/Shir0o/bible-read/issues/185)-[#202](https://github.com/Shir0o/bible-read/issues/202)) ([#1219](https://github.com/Shir0o/bible-read/issues/1219)) ([61abbfe](https://github.com/Shir0o/bible-read/commit/61abbfe4d96b592119ec1040d6f6182a75f8cf2f))
+
 ## [1.54.0](https://github.com/Shir0o/bible-read/compare/v1.53.1...v1.54.0) (2026-12-31)
 
 
