@@ -63,7 +63,7 @@ jobs:
           ADMIN_UID: ${{ secrets.ADMIN_UID || vars.ADMIN_UID }}
         run: |
           if [ -z "$ADMIN_UID" ]; then
-            echo "::warning::ADMIN_UID is not set in GitHub. Live functions keep their current value, but a newly created sendSignupNotification will not have one."
+            echo "::warning::ADMIN_UID is not set in GitHub. Live functions keep their current value, but a newly created function will not have one."
             exit 0
           fi
           echo "::add-mask::$ADMIN_UID"

@@ -15,6 +15,7 @@ const { runCleanupLegacyGroupFields } = require("./cleanup-legacy-group-fields")
 const { runCallerReminders } = require("./caller-reminders");
 const { runMarkCallAttendees } = require("./call-checkin");
 const { runCallCatchUps } = require("./call-catch-ups");
+const { runGuestSignupAlerts, runSignupAlert } = require("./signup-alerts");
 const { computeAndStoreUsageBaseline } = require("./usage-baseline");
 const { recordWebCount } = require("./web-counts");
 const { setGlobalOptions } = require("firebase-functions/v2");
@@ -244,43 +245,30 @@ exports.sendNudgeNotification = onCall({ region: "us-central1", enforceAppCheck:
   return { alreadySent: false };
 });
 
-// Google Play Pre-Launch / Test Lab Robo crawler accounts follow <name>.<5digits>@gmail.com.
-const PLAY_CRAWLER_EMAIL_RE = /^[a-z]+\.\d{5}@gmail\.com$/i;
+const signupAlertDeps = {
+  get db() { return admin.firestore(); },
+  get auth() { return admin.auth(); },
+  get FieldValue() { return admin.firestore.FieldValue; },
+  get adminUid() { return process.env.ADMIN_UID; },
+  getFcmToken,
+  sendNotification,
+  logger: functions.logger,
+};
 
-exports.sendSignupNotification = functions.auth.user().onCreate(async (user) => {
-  const email = typeof user.email === 'string' ? user.email.trim() : '';
-  if (PLAY_CRAWLER_EMAIL_RE.test(email)) {
-    functions.logger.info('Skipping signup notification for Play crawler account');
-    return;
-  }
+// Tells the admin about a new account, or a guest starting without one.
+exports.sendSignupNotification = functions.auth.user().onCreate((user) =>
+  runSignupAlert(user, signupAlertDeps)
+);
 
-  const adminUid = process.env.ADMIN_UID;
-  if (!adminUid) {
-    functions.logger.warn('ADMIN_UID not set');
-    return;
+// A guest who makes an account keeps their uid, which raises no Auth event, so
+// look for them every 15 minutes.
+exports.sendGuestSignupAlerts = onSchedule(
+  { region: "us-central1", schedule: "every 15 minutes", timeZone: "UTC" },
+  async () => {
+    const stats = await runGuestSignupAlerts(signupAlertDeps);
+    functions.logger.info("sendGuestSignupAlerts finished", stats);
   }
-
-  const token = await getFcmToken(adminUid);
-  if (!token) {
-    functions.logger.warn('No FCM token configured for admin user');
-    return;
-  }
-
-  // Prefer displayName, otherwise use a generic label
-  const name = user.displayName || 'New user';
-  try {
-    await sendNotification(token, {
-      title: 'New Signup',
-      body: `${name} just signed up.`,
-      data: {
-        type: 'signup',
-        fromUid: user.uid,
-      },
-    });
-  } catch (err) {
-    functions.logger.error('Failed to send signup notification', err);
-  }
-});
+);
 
 // Whenever an Auth account is deleted (from the app or anywhere else), purge
 // what Firestore still holds about the reader. A long history can take longer

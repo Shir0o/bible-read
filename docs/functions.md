@@ -27,11 +27,20 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 ## sendSignupNotification
 
-* **Type:** Auth trigger (`functions.auth.user().onCreate`).
+* **Type:** Auth trigger (`functions.auth.user().onCreate`). The code is in `functions/signup-alerts.js`.
 * **Input:** Newly created Firebase Auth user.
-* **Configuration:** Requires the `ADMIN_UID` environment variable. The function looks up `users/{ADMIN_UID}` to obtain the admin's FCM token.
+* **Role:** Tells the admin "New Signup" with the reader's name, or "New guest" for someone reading without an account. An email account has no name yet when it is created, so it looks again after five seconds. A guest is added to `signupAlerts/guests`. Google Play's test accounts (`<name>.<5 digits>@gmail.com`) are skipped, here and in `sendGuestSignupAlerts`.
+* **Configuration:** Requires the `ADMIN_UID` environment variable (see [ADMIN_UID](#admin_uid)). The function looks up `users/{ADMIN_UID}` to obtain the admin's FCM token, which the phone app saves when that account is signed in and notifications are allowed.
 * **Errors:** Logs warnings when `ADMIN_UID` or the admin token is missing and logs an error if the send operation fails.
 * **Returns:** `void`.
+
+## sendGuestSignupAlerts
+
+* **Type:** Scheduled function (every 15 minutes).
+* **Role:** A guest who makes an account keeps their uid, and Firebase raises no event for it. This compares the guests in `signupAlerts/guests` with their Auth accounts and tells the admin about each one that now has an account.
+* **Firestore:** `signupAlerts/guests` holds `uids`, account IDs only. Clients cannot read or write it (no rule matches, so access is denied). Deleted accounts are dropped on the next run.
+* **Retries:** A guest stays on the list until the alert is sent. If `ADMIN_UID` was missing, the alerts go out once it is set.
+* **First run:** Lists the guests there are now and sends nothing.
 
 ## cleanupDeletedUser
 
@@ -193,7 +202,7 @@ The workflow never passes `--force`, so it fails if a live function no longer ex
 
 ### ADMIN_UID
 
-Set it as a GitHub Actions repository variable named `ADMIN_UID` (or a secret of the same name, to keep it out of the step log). The workflow writes it to `functions/.env`. Once a `.env` file is used, environment variables set on a live function but missing from that file are removed. Without the GitHub value, no file is written and live values are kept, but a newly created function gets none. For a manual deploy, put `ADMIN_UID=<uid>` in `functions/.env` (git-ignored).
+Set it as a GitHub Actions repository variable named `ADMIN_UID` (or a secret of the same name, to keep it out of the step log). The workflow writes it to `functions/.env`. Once a `.env` file is used, environment variables set on a live function but missing from that file are removed. Without the GitHub value, no file is written and live values are kept, but a newly created function gets none, so set it before deploying `sendGuestSignupAlerts` for the first time. To find the value, open Firebase console → Authentication → Users and copy the User UID of the account signed in on your phone. For a manual deploy, put `ADMIN_UID=<uid>` in `functions/.env` (git-ignored).
 
 ### Deploy service account
 
