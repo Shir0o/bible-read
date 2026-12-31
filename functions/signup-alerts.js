@@ -15,6 +15,15 @@ const GUESTS_PATH = ['signupAlerts', 'guests'];
 const NAME_WAIT_MS = 5000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Google Play Pre-Launch / Test Lab Robo crawler accounts follow
+// <name>.<5digits>@gmail.com.
+const PLAY_CRAWLER_EMAIL_RE = /^[a-z]+\.\d{5}@gmail\.com$/i;
+
+function isPlayCrawler(user) {
+  const email = typeof user.email === 'string' ? user.email.trim() : '';
+  return PLAY_CRAWLER_EMAIL_RE.test(email);
+}
+
 function isGuest(user) {
   return (
     (user.providerData || []).length === 0 && !user.email && !user.phoneNumber
@@ -74,6 +83,10 @@ async function loadUser(auth, uid) {
 /** Alerts about a newly created Auth account, guest or not. */
 async function runSignupAlert(user, deps) {
   const { sendNotification, logger, wait = sleep } = deps;
+  if (isPlayCrawler(user)) {
+    logger.info('Skipping signup notification for Play crawler account');
+    return;
+  }
   const guest = isGuest(user);
   if (guest) {
     try {
@@ -139,7 +152,7 @@ async function runGuestSignupAlerts(deps) {
   const converted = [];
   for (const uid of known) {
     const user = users.get(uid);
-    if (!user) finished.push(uid);
+    if (!user || isPlayCrawler(user)) finished.push(uid);
     else if (!isGuest(user)) converted.push(user);
   }
 

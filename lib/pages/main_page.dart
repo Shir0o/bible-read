@@ -36,6 +36,7 @@ import '../services/vibration_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/error_logger.dart';
 import '../services/usage_event_service.dart';
+import '../services/web_count_service.dart';
 import '../theme/breakpoints.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/check_in_calendar_button.dart';
@@ -124,6 +125,9 @@ class MainPageState extends State<MainPage> {
   List<int> _navigationHistory = [_homeIndex];
   bool _showAuthSelection = false;
   bool _isOfflineGuest = false;
+
+  /// Whether this page has counted, or need not count, a website visitor.
+  bool _webVisitSettled = false;
   StreamSubscription<ConnectionStatus>? _connectivitySub;
   StreamSubscription<User?>? _webUserSub;
 
@@ -295,6 +299,7 @@ class MainPageState extends State<MainPage> {
         });
       }
       unawaited(_recordAppOpen());
+      unawaited(WebCountService.instance.add(WebCount.guestStarts));
     } catch (_) {
       // Retain offline guest session until network succeeds.
     }
@@ -492,6 +497,7 @@ class MainPageState extends State<MainPage> {
             onLogin: openLogin,
           );
           if (!Breakpoints.web) return welcome;
+          _countWebVisit();
 
           // A visitor who followed an invite link sees what they were sent.
           return ValueListenableBuilder<String?>(
@@ -529,7 +535,9 @@ class MainPageState extends State<MainPage> {
           });
         }
 
-        // We have a user! Show the responsive UI immediately.
+        // We have a user! Show the responsive UI immediately. Someone who signs
+        // out later is not a visitor.
+        _webVisitSettled = true;
         final colorScheme = Theme.of(context).colorScheme;
         final destinations = [
           NavigationDestination(
@@ -602,6 +610,7 @@ class MainPageState extends State<MainPage> {
     try {
       await widget.auth.signInAnonymously();
       unawaited(_recordAppOpen());
+      unawaited(WebCountService.instance.add(WebCount.guestStarts));
     } catch (e, st) {
       ErrorLogger.log(e, st);
       if (mounted) {
@@ -610,6 +619,21 @@ class MainPageState extends State<MainPage> {
         });
       }
     }
+  }
+
+  /// Counts a signed-out visitor to the website, once.
+  void _countWebVisit() {
+    if (_webVisitSettled) return;
+    _webVisitSettled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(
+        WebCountService.instance.addOncePerDay(
+          incomingLinkHandler.heldCode.value == null
+              ? WebCount.visits
+              : WebCount.inviteVisits,
+        ),
+      );
+    });
   }
 
   /// The website's account screen, which also starts a guest.

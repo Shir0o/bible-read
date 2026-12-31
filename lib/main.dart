@@ -27,6 +27,7 @@ import 'services/google_sign_in_factory.dart';
 import 'services/locale_service.dart';
 import 'services/private_user_data_service.dart';
 import 'services/reminder_service.dart';
+import 'services/web_count_service.dart';
 import 'theme/app_theme.dart';
 
 // Global flag to skip messaging setup, useful for integration tests to avoid
@@ -189,6 +190,7 @@ void main() async {
     );
   }
   if (kIsWeb) {
+    WebCountService.instance.watchAccounts(FirebaseAuth.instance);
     useWebUrls();
     // Without this, screen readers must first find a hidden "enable
     // accessibility" button.

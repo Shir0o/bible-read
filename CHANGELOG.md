@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.55.0](https://github.com/Shir0o/bible-read/compare/v1.54.2...v1.55.0) (2026-12-31)
+
+
+### Features
+
+* **functions:** filter Play crawler emails from signup notifications ([#1228](https://github.com/Shir0o/bible-read/issues/1228)) ([a5c5ce6](https://github.com/Shir0o/bible-read/commit/a5c5ce6985aaa4ac4706713a300735d173aea217))
+* **web:** count website visitors and sign-ups as anonymous weekly totals ([#1226](https://github.com/Shir0o/bible-read/issues/1226)) ([50a6a06](https://github.com/Shir0o/bible-read/commit/50a6a0613d735d3e0a0191e71650caa202e7c809))
+
 ## [1.54.2](https://github.com/Shir0o/bible-read/compare/v1.54.1...v1.54.2) (2026-12-31)
 
 

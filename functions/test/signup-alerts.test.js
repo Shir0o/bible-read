@@ -57,7 +57,7 @@ function setup({ guests, users = [], adminUid = 'admin1', token = 't' } = {}) {
       adminUid,
       getFcmToken: async () => token,
       sendNotification: async (to, message) => sent.push(message),
-      logger: { warn: () => {}, error: () => {} },
+      logger: { info: () => {}, warn: () => {}, error: () => {} },
       wait: async (ms) => waits.push(ms),
     },
   };
@@ -165,5 +165,17 @@ describe('guest signup alerts', () => {
     };
     await runGuestSignupAlerts(failing.deps);
     assert.deepStrictEqual(failing.state.uids, ['g1']);
+  });
+
+  it('drops a guest who becomes a Play crawler account, without an alert', async () => {
+    const crawler = {
+      ...account('g1', 'Roy Hanson'),
+      email: 'royhanson.65198@gmail.com',
+    };
+    const t = setup({ guests: ['g1', 'g2'], users: [crawler, account('g2', 'Ana')] });
+    const stats = await runGuestSignupAlerts(t.deps);
+    assert.deepStrictEqual(stats, { added: 0, alerted: 1 });
+    assert.deepStrictEqual(t.sent.map((m) => m.data.fromUid), ['g2']);
+    assert.deepStrictEqual(t.state.uids, []);
   });
 });

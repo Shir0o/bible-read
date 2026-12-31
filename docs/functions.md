@@ -29,7 +29,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 * **Type:** Auth trigger (`functions.auth.user().onCreate`). The code is in `functions/signup-alerts.js`.
 * **Input:** Newly created Firebase Auth user.
-* **Role:** Tells the admin "New Signup" with the reader's name, or "New guest" for someone reading without an account. An email account has no name yet when it is created, so it looks again after five seconds. A guest is added to `signupAlerts/guests`.
+* **Role:** Tells the admin "New Signup" with the reader's name, or "New guest" for someone reading without an account. An email account has no name yet when it is created, so it looks again after five seconds. A guest is added to `signupAlerts/guests`. Google Play's test accounts (`<name>.<5 digits>@gmail.com`) are skipped, here and in `sendGuestSignupAlerts`.
 * **Configuration:** Requires the `ADMIN_UID` environment variable (see [ADMIN_UID](#admin_uid)). The function looks up `users/{ADMIN_UID}` to obtain the admin's FCM token, which the phone app saves when that account is signed in and notifications are allowed.
 * **Errors:** Logs warnings when `ADMIN_UID` or the admin token is missing and logs an error if the send operation fails.
 * **Returns:** `void`.
@@ -85,10 +85,18 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 ## computeUsageBaseline
 
 * **Type:** Scheduled function (`firebase-functions/v2/scheduler`), runs Mondays at 03:00 UTC.
-* **Firestore:** Readers are the union of Firebase Auth `listUsers` accounts (including anonymous guest readers) and `users/{uid}` profiles. Reads each reader's `settings/general` (`usageMeasurementEnabled === false` opts the reader out of every metric), `reading/*` documents with `read === true`, and `app_opens/*` documents with `opened === true`. Account creation time comes from Firebase Auth (falling back to `users/{uid}.createdAt` when present). Writes one totals-only summary to `metrics/usage_baseline`.
+* **Firestore:** Readers are the union of Firebase Auth `listUsers` accounts (including anonymous guest readers) and `users/{uid}` profiles. Reads each reader's `settings/general` (`usageMeasurementEnabled === false` opts the reader out of every metric), `reading/*` documents with `read === true`, and `app_opens/*` documents with `opened === true`. Account creation time comes from Firebase Auth (falling back to `users/{uid}.createdAt` when present). Reads the website's daily totals from `webCounts/*`. Writes one totals-only summary to `metrics/usage_baseline`.
 * **Metrics:** `readersOpened`, `readersShownUp`, `daysShownUp`, `daysShownUpPerReader`, `newReaders`, and 1/2/4/8-week new-reader retention per complete Monday-based week, plus `appOpensSince`, `completedWeeks`, `trackedWeeks`, and `baselineReady` (two full tracked weeks). Weeks before app-open tracking starts report `readersOpened: null` while keeping reading-derived metrics.
 * **Privacy:** The summary contains totals only — no uid, name, email, Reflection, or Group name. Firestore rules deny all client reads and writes; read it with `node functions/read-usage-baseline.js`.
 * **Testing:** `functions/test/usage-baseline.test.js` covers each metric, opt-out exclusion, retention horizons, tracking boundaries, the two-week readiness gate, totals-only output, and the Firestore loader/store path. `firestore-tests/test/usage-baseline.rules.test.js` covers owner-only app opens and denied client access to the summary. See `docs/usage-baseline.md`.
+
+## recordWebCount
+
+* **Type:** Callable, App Check enforced. No sign-in needed, because visitors have no account yet. The code is in `functions/web-counts.js`.
+* **Input:** `{ count }`, one of `visits`, `inviteVisits`, `guestStarts` or `accounts`.
+* **Role:** Adds one to that count in `webCounts/{YYYY-MM-DD}` (UTC). See [usage-baseline.md](usage-baseline.md#the-website).
+* **Errors:** `invalid-argument` for any other count; `internal` if the write fails.
+* **Returns:** Nothing.
 
 ## cleanupLegacyGroupFields
 
