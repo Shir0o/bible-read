@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.56.0](https://github.com/Shir0o/bible-read/compare/v1.55.0...v1.56.0) (2026-12-31)
+
+
+### Features
+
+* show a reading rhythm card on Path ([#1225](https://github.com/Shir0o/bible-read/issues/1225)) ([61614c5](https://github.com/Shir0o/bible-read/commit/61614c55687222f641d67cee21f4b4e6ee90a033))
+
+
+### Bug Fixes
+
+* **privacy:** disclose public-group discovery and group previews (closes [#1221](https://github.com/Shir0o/bible-read/issues/1221)) ([#1230](https://github.com/Shir0o/bible-read/issues/1230)) ([02298cf](https://github.com/Shir0o/bible-read/commit/02298cf277380f1f84f24fc62b8d7802a2227c06))
+
 ## [1.55.0](https://github.com/Shir0o/bible-read/compare/v1.54.2...v1.55.0) (2026-12-31)
 
 
