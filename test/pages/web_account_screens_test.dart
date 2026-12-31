@@ -18,6 +18,7 @@ import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -317,6 +318,32 @@ void main() {
       });
     }
   }
+
+  testWidgets(
+    'the invite page offers the app only where it can be installed',
+    (tester) async {
+      final phone = defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS;
+      for (final size in [_narrow, _phone, _tablet, _laptop]) {
+        await pump(
+          tester,
+          InviteWelcome(
+            code: 'K7M4QD',
+            onCreateAccount: () {},
+            onLogin: () {},
+          ),
+          size: size,
+          textScale: 2,
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text('Open in the app'),
+          phone ? findsOneWidget : findsNothing,
+        );
+      }
+    },
+    variant: TargetPlatformVariant.all(),
+  );
 
   testWidgets('a guest is asked about deleting reading, not an account',
       (tester) async {

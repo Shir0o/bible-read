@@ -1,6 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
+import '../../services/join_code_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/breakpoints.dart';
 import '../auth/web_auth.dart';
@@ -24,6 +29,11 @@ class InviteWelcome extends StatelessWidget {
 
   static const double _formWidth = 420;
 
+  /// Only phones and tablets can have the app.
+  static bool get _hasApp =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
   @override
   Widget build(BuildContext context) {
     final size = Breakpoints.of(context);
@@ -44,8 +54,8 @@ class InviteWelcome extends StatelessWidget {
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(
-                    child: SizedBox(
-                      width: _formWidth,
+                    child: WebMaxWidth(
+                      _formWidth,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -94,8 +104,8 @@ class InviteWelcome extends StatelessWidget {
                     AppSpacing.gap32,
                   ),
                   child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: _formWidth),
+                    child: WebMaxWidth(
+                      _formWidth,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -177,20 +187,44 @@ class InviteWelcome extends StatelessWidget {
       const SizedBox(height: AppSpacing.gap24),
       WebCard(
         padding: const EdgeInsets.all(AppSpacing.gap20),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.gap12,
-          runSpacing: AppSpacing.gap8,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.webInviteYourCode, style: dim),
-            SelectableText(
-              code,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 26,
-                letterSpacing: 3,
-              ),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.gap12,
+              runSpacing: AppSpacing.gap8,
+              children: [
+                Text(l10n.webInviteYourCode, style: dim),
+                SelectableText(
+                  code,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontSize: 26,
+                    letterSpacing: 3,
+                  ),
+                ),
+              ],
             ),
+            if (_hasApp)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  style: webLinkStyle(context),
+                  // In this tab: a new one would be left behind, blank.
+                  onPressed: () => unawaited(
+                    launchUrl(
+                      JoinCodeService.appLink(code),
+                      webOnlyWindowName: '_self',
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.open_in_new,
+                    size: AppSpacing.iconSm,
+                  ),
+                  label: Text(l10n.webInviteOpenApp),
+                ),
+              ),
           ],
         ),
       ),
