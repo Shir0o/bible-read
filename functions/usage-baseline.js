@@ -4,10 +4,13 @@
  * Weekly usage baseline for retaining-reader experiments.
  *
  * Turns per-reader reading records and daily app-open events into one summary
- * of totals at `metrics/usage_baseline`. The summary never contains a uid,
+ * of totals at `metrics/usage_baseline`, next to the website's own anonymous
+ * counts. The summary never contains a uid,
  * name, email, Reflection, or Group name. Readers who opted out are excluded
  * from every metric, including weeks computed from historical reading records.
  */
+
+const { WEB_COUNTS, loadWebCounts } = require('./web-counts');
 
 const METRICS_COLLECTION = 'metrics';
 const SUMMARY_DOC_ID = 'usage_baseline';
@@ -101,6 +104,16 @@ function countDatesInWeek(dates, weekStart) {
   return count;
 }
 
+/** Adds up the website's daily counts for the week. */
+function sumWebCounts(webDays, weekStart) {
+  const totals = Object.fromEntries(WEB_COUNTS.map((count) => [count, 0]));
+  for (const [dateKey, day] of webDays) {
+    if (!inWeek(dateKey, weekStart)) continue;
+    for (const count of WEB_COUNTS) totals[count] += Number(day[count]) || 0;
+  }
+  return totals;
+}
+
 function isActiveInWeek(reader, weekStart) {
   return (
     hasDateInWeek(reader.readDates, weekStart) ||
@@ -117,7 +130,10 @@ function retentionFieldName(weeks) {
  *
  * @param {object} options
  * @param {Array<{uid?: string, createdAt?: Date|string, readDates?: Iterable<string>,
- *   openDates?: Iterable<string>, optedOut?: boolean}>} options.readers
+ *   openDates?: Iterable<string>, webOpenDates?: Iterable<string>,
+ *   optedOut?: boolean}>} options.readers
+ * @param {Object<string, object>} [options.webCounts] The website's counts by
+ *   day. The website is tracked from the earliest day.
  * @param {Date|string} [options.asOf] Day the summary is generated for; the week
  *   containing it is excluded because it is not complete yet.
  * @param {Date|string} [options.appOpensSince] First day app opens are tracked.
@@ -128,6 +144,7 @@ function computeUsageBaseline({
   readers = [],
   asOf = new Date(),
   appOpensSince = null,
+  webCounts = {},
   generatedAt = null,
 } = {}) {
   const asOfKey = dateKeyOf(asOf);
@@ -142,6 +159,7 @@ function computeUsageBaseline({
         createdWeek: createdAtKey ? weekStartOf(createdAtKey) : null,
         readDates: normalizeDateSet(reader.readDates),
         openDates: normalizeDateSet(reader.openDates),
+        webOpenDates: normalizeDateSet(reader.webOpenDates),
       };
     });
   const activeReaders = normalized.filter((reader) => !reader.optedOut);
@@ -158,6 +176,11 @@ function computeUsageBaseline({
   const appOpensSinceKey =
     appOpensSince != null ? explicitSince : earliestOpenKey;
 
+  const webDays = Object.entries(webCounts)
+    .filter(([dateKey]) => parseDateKey(dateKey))
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  const websiteSinceKey = webDays.length ? webDays[0][0] : null;
+
   let earliestWeekStart = null;
   const consider = (dateKey) => {
     if (!dateKey) return;
@@ -172,6 +195,7 @@ function computeUsageBaseline({
     for (const dateKey of reader.openDates) consider(dateKey);
     consider(reader.createdAtKey);
   }
+  consider(websiteSinceKey);
 
   const weeks = [];
   if (earliestWeekStart !== null) {
@@ -210,6 +234,15 @@ function computeUsageBaseline({
           ? Number((daysShownUp / readersShownUp).toFixed(2))
           : 0,
         newReaders: cohort.length,
+        website:
+          websiteSinceKey !== null && weekStart >= websiteSinceKey
+            ? {
+                ...sumWebCounts(webDays, weekStart),
+                readersOpened: activeReaders.filter((reader) =>
+                  hasDateInWeek(reader.webOpenDates, weekStart),
+                ).length,
+              }
+            : null,
       };
 
       for (const horizon of RETENTION_HORIZONS) {
@@ -239,6 +272,8 @@ function computeUsageBaseline({
     completedWeeks: weeks.length,
     trackedWeeks,
     baselineReady: trackedWeeks >= 2,
+    websiteSince: websiteSinceKey,
+    websiteTrackedWeeks: weeks.filter((week) => week.website !== null).length,
     weeks,
   };
 }
@@ -294,8 +329,12 @@ async function collectReaders(
     const readDates = readingSnap.docs
       .filter((reading) => (reading.data() || {}).read === true)
       .map((reading) => reading.id);
-    const openDates = opensSnap.docs
-      .filter((open) => (open.data() || {}).opened === true)
+    const opens = opensSnap.docs.filter(
+      (open) => (open.data() || {}).opened === true,
+    );
+    const openDates = opens.map((open) => open.id);
+    const webOpenDates = opens
+      .filter((open) => open.data().web === true)
       .map((open) => open.id);
     const fallbackCreatedAt =
       createdAtForUser && typeof createdAtForUser === 'function'
@@ -309,6 +348,7 @@ async function collectReaders(
       createdAt,
       readDates,
       openDates,
+      webOpenDates,
       optedOut: settings.usageMeasurementEnabled === false,
     });
   }
@@ -320,11 +360,15 @@ async function computeAndStoreUsageBaseline(
   db,
   { auth = null, now = new Date(), appOpensSince = null, createdAtForUser } = {},
 ) {
-  const readers = await collectReaders(db, { auth, createdAtForUser });
+  const [readers, webCounts] = await Promise.all([
+    collectReaders(db, { auth, createdAtForUser }),
+    loadWebCounts(db),
+  ]);
   const summary = computeUsageBaseline({
     readers,
     asOf: now,
     appOpensSince,
+    webCounts,
     generatedAt: now.toISOString(),
   });
   await db

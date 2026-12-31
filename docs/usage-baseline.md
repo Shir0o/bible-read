@@ -31,6 +31,7 @@ Each week in `weeks` contains:
 | `retainedAfter2Weeks` | Same, 2 weeks later. |
 | `retainedAfter4Weeks` | Same, 4 weeks later. |
 | `retainedAfter8Weeks` | Same, 8 weeks later. |
+| `website` | The website's own counts (below). `null` for weeks before website tracking started. |
 
 Active means the reader Shown up or opened the app during the target week.
 Retention fields are `null` while the target week has not finished.
@@ -43,6 +44,30 @@ tracked weeks before turning on the first experiment.
 Past weeks come from existing reading records. App-open counts only exist from
 the day the event shipped, so earlier weeks have `readersOpened: null` while
 still reporting the reading-derived metrics.
+
+## The website
+
+The website adds one to an anonymous daily total through the `recordWebCount`
+callable, which enforces App Check. The totals live at `webCounts/{YYYY-MM-DD}`
+(UTC) and hold counters only. Each week's `website` field adds them up:
+
+| Field | Meaning |
+| --- | --- |
+| `visits` | Signed-out visitors to the front page, once a day per browser. |
+| `inviteVisits` | The same for visitors who opened a Group invite. |
+| `guestStarts` | Visitors who started reading without an account. |
+| `accounts` | Accounts created on the website, by visitors or by guests. |
+| `readersOpened` | Distinct signed-in readers, guests included, who opened the website that week. |
+
+`readersOpened` comes from a `web: true` mark on the reader's app-open event, so
+**Share usage totals** covers it. The other four are never tied to an account.
+
+Top level carries `websiteSince` (first day with a count) and
+`websiteTrackedWeeks`. Wait for two before starting a website experiment.
+
+Limits: a visitor who leaves before the page finishes loading is not counted,
+nor is one whose browser sends Do Not Track or Global Privacy Control. Someone
+who uses two browsers counts twice.
 
 ## Reading the summary
 
@@ -77,7 +102,7 @@ live in `docs/store-privacy-forms.md`.
 
 ## Manual setup
 
-1. Deploy the functions (`firebase deploy --only functions:computeUsageBaseline`).
+1. Deploy the functions (`firebase deploy --only functions:computeUsageBaseline,functions:recordWebCount`).
 2. The first scheduled run creates or updates `metrics/usage_baseline`; it is
    safe to re-run and always replaces the summary with the current totals.
 3. After two full tracked weeks, confirm `baselineReady: true` before starting

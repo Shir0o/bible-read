@@ -7,7 +7,9 @@ import 'package:bible_read/pages/main_page.dart';
 import 'package:bible_read/pages/signup_page.dart';
 import 'package:bible_read/services/join_code_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
+import 'package:bible_read/services/web_count_service.dart';
 import 'package:bible_read/theme/breakpoints.dart';
+import 'package:bible_read/widgets/auth/web_landing.dart';
 import 'package:bible_read/widgets/community/invite_welcome.dart';
 import 'package:bible_read/widgets/responsive_scaffold.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -91,7 +93,11 @@ void main() {
   });
   tearDown(() => Breakpoints.debugWeb = null);
 
-  Future<void> pumpApp(WidgetTester tester, FirebaseAuth auth) async {
+  Future<void> pumpApp(
+    WidgetTester tester,
+    FirebaseAuth auth, {
+    Uri? link,
+  }) async {
     final navigatorKey = GlobalKey<NavigatorState>();
     final before = incomingLinkHandler;
     addTearDown(() => incomingLinkHandler = before);
@@ -100,6 +106,8 @@ void main() {
       navigatorKey: navigatorKey,
       pageBuilder: (code) => Scaffold(body: Text('invite $code')),
     );
+    // As on the website, which knows its address before the first frame.
+    if (link != null) await incomingLinkHandler.handleUri(link);
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
@@ -303,5 +311,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('invite ABC234'), findsOneWidget);
     expect(find.byType(LoginPage, skipOffstage: false), findsOneWidget);
+  });
+
+  group('website visitor counts', () {
+    late List<String> sent;
+
+    setUp(() {
+      sent = [];
+      final before = WebCountService.instance;
+      addTearDown(() => WebCountService.instance = before);
+      WebCountService.instance = WebCountService(
+        send: (count) async => sent.add(count),
+      );
+      Breakpoints.debugWeb = true;
+    });
+
+    testWidgets('a visitor counts once, then again when they start', (
+      tester,
+    ) async {
+      final auth = MockFirebaseAuth();
+      await pumpApp(tester, auth);
+      expect(sent, ['visits']);
+
+      await tapText(tester, 'Start Reading');
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Start without an account');
+      await tester.pumpAndSettle();
+      expect(auth.currentUser?.isAnonymous, isTrue);
+      expect(sent, ['visits', 'guestStarts']);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('someone with an invite counts as an invite visit', (
+      tester,
+    ) async {
+      await pumpApp(tester, MockFirebaseAuth(), link: link);
+      expect(find.byType(InviteWelcome), findsOneWidget);
+      expect(sent, ['inviteVisits']);
+    });
+
+    testWidgets('a signed-in reader is not a visitor, even after signing out', (
+      tester,
+    ) async {
+      final auth = MockFirebaseAuth(signedIn: true, mockUser: user());
+      await pumpApp(tester, auth);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      await auth.signOut();
+      await tester.pumpAndSettle();
+      expect(find.byType(WebLanding, skipOffstage: false), findsOneWidget);
+      expect(sent, isEmpty);
+    });
   });
 }
