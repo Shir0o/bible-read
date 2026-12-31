@@ -80,18 +80,20 @@ void _reportAppCheckFailure(Object error, StackTrace stack) {
     debugPrint('AppCheck activation failed: $error\n$stack');
     return;
   }
-  unawaited(ErrorLogger.log(error, stack));
+  final errorText = _truncateAppCheckText(
+    _redactAppCheckText('${error.runtimeType}: $error'),
+    _maxAppCheckErrorChars,
+  );
+  final stackText = _truncateAppCheckText(
+    _redactAppCheckText(stack.toString()),
+    _maxAppCheckStackChars,
+  );
+  unawaited(ErrorLogger.log(errorText, StackTrace.fromString(stackText)));
   unawaited(
     FirebaseFirestore.instance.collection('app_check_errors').add({
       'timestamp': Timestamp.now(),
-      'error': _truncateAppCheckText(
-        _redactAppCheckText('${error.runtimeType}: $error'),
-        _maxAppCheckErrorChars,
-      ),
-      'stack': _truncateAppCheckText(
-        _redactAppCheckText(stack.toString()),
-        _maxAppCheckStackChars,
-      ),
+      'error': errorText,
+      'stack': stackText,
       'platform': defaultTargetPlatform.toString(),
     }).then<void>((_) {}, onError: ErrorLogger.log),
   );

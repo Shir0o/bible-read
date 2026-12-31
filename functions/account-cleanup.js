@@ -168,6 +168,17 @@ async function deleteUserTree(db, uid) {
   await db.recursiveDelete(users.doc(uid));
 }
 
+async function deleteNudgesTo(db, uid) {
+  // Nudges are stored as users/{sender}/nudges/{recipient}, with no recipient
+  // field. A collection-group documentId filter cannot match just the last id,
+  // so scan the ledger and match document ids.
+  const snap = await db.collectionGroup('nudges').get();
+  await forEachLimited(
+    snap.docs.filter((doc) => doc.id === uid),
+    (doc) => db.recursiveDelete(doc.ref),
+  );
+}
+
 /**
  * Runs every step even when one fails, then throws if any did, so a partial
  * cleanup shows up as a failed run instead of passing silently.
@@ -177,6 +188,7 @@ async function cleanupUserData({ db, uid, logger = console }) {
 
   const steps = [
     ['user tree', () => deleteUserTree(db, uid)],
+    ['nudges', () => deleteNudgesTo(db, uid)],
     ['groups', () => cleanGroups(db, uid)],
     ...UID_COLLECTION_GROUPS.map((name) => [
       name,
@@ -193,7 +205,10 @@ async function cleanupUserData({ db, uid, logger = console }) {
       await run();
     } catch (err) {
       failed.push(name);
-      logger.error(`Account cleanup step failed: ${name}`, err);
+      logger.error(
+        `Account cleanup step failed: ${name}`,
+        err?.code ?? err?.name ?? 'unknown',
+      );
     }
   }
   if (failed.length > 0) {
