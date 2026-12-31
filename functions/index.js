@@ -244,7 +244,16 @@ exports.sendNudgeNotification = onCall({ region: "us-central1", enforceAppCheck:
   return { alreadySent: false };
 });
 
+// Google Play Pre-Launch / Test Lab Robo crawler accounts follow <name>.<5digits>@gmail.com.
+const PLAY_CRAWLER_EMAIL_RE = /^[a-z]+\.\d{5}@gmail\.com$/i;
+
 exports.sendSignupNotification = functions.auth.user().onCreate(async (user) => {
+  const email = typeof user.email === 'string' ? user.email.trim() : '';
+  if (PLAY_CRAWLER_EMAIL_RE.test(email)) {
+    functions.logger.info('Skipping signup notification for Play crawler account');
+    return;
+  }
+
   const adminUid = process.env.ADMIN_UID;
   if (!adminUid) {
     functions.logger.warn('ADMIN_UID not set');
