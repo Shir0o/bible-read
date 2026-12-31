@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.54.0](https://github.com/Shir0o/bible-read/compare/v1.53.1...v1.54.0) (2026-12-31)
+
+
+### Features
+
+* **invites:** share group invites on biblereadapp.com ([#1215](https://github.com/Shir0o/bible-read/issues/1215)) ([69d7630](https://github.com/Shir0o/bible-read/commit/69d7630f7f7c739596d5f34cbd085aacbaccc2ea))
+
 ## [1.53.1](https://github.com/Shir0o/bible-read/compare/v1.53.0...v1.53.1) (2026-12-30)
 
 
