@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.54.2](https://github.com/Shir0o/bible-read/compare/v1.54.1...v1.54.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **privacy:** redact logs/errors and purge recipient nudge docs ([#1222](https://github.com/Shir0o/bible-read/issues/1222)) ([159e012](https://github.com/Shir0o/bible-read/commit/159e01261268d5a951e4d1236cf48e7ebef6b4bf))
+
 ## [1.54.1](https://github.com/Shir0o/bible-read/compare/v1.54.0...v1.54.1) (2026-12-31)
 
 
