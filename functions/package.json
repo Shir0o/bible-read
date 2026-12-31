@@ -28,7 +28,7 @@
   },
   "overrides": {
     "deepmerge": "4.1.2",
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "minimatch": "^11.0.5"
   },
   "private": true
