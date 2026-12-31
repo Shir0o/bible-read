@@ -86,13 +86,27 @@ class ReadLogService {
     final groupIds = await groupIdsFor(user.uid);
 
     // Keep the per-user reading collection in sync for streak calculations.
+    final readingRef = firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('reading')
+        .doc(dateKey);
+    // `readAt` is when the reader first marked the day. A second mark keeps it,
+    // so their usual reading time isn't the time of the last tap. The cache is
+    // enough to tell, and doesn't hold up the write on a slow connection.
+    var alreadyRead = false;
     try {
-      await firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('reading')
-          .doc(dateKey)
-          .set({'read': true}, SetOptions(merge: true));
+      final before =
+          await readingRef.get(const GetOptions(source: Source.cache));
+      alreadyRead = before.data()?['read'] == true;
+    } catch (_) {
+      // Not cached: the day has not been marked on this device.
+    }
+    try {
+      await readingRef.set({
+        'read': true,
+        if (!alreadyRead) 'readAt': data['timestamp'],
+      }, SetOptions(merge: true));
     } catch (_) {
       // Best effort; the feed entries below are the primary record.
     }

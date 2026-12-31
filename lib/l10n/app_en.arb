@@ -1702,6 +1702,180 @@
   "@journeyReadThroughsSection": {
     "description": "Path tab section title."
   },
+  "journeyRhythmSection": "Your rhythm",
+  "@journeyRhythmSection": {
+    "description": "Path tab section title."
+  },
+  "rhythmUsualTime": "Around {time}",
+  "@rhythmUsualTime": {
+    "description": "Rhythm card title; time is already formatted.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmUsualTimeLabel": "Your usual reading time",
+  "@rhythmUsualTimeLabel": {
+    "description": "Under the usual reading time."
+  },
+  "rhythmVaried": "Different times of day",
+  "@rhythmVaried": {
+    "description": "Rhythm card title when no one time stands out."
+  },
+  "rhythmVariedLabel": "Your readings don’t gather around one hour",
+  "@rhythmVariedLabel": {
+    "description": "Under the title when no one time stands out."
+  },
+  "rhythmTimePending": "Your usual time will show here after a week of reading.",
+  "@rhythmTimePending": {
+    "description": "Shown until enough readings have a time."
+  },
+  "rhythmReminderAt": "Your reminder comes at {time}.",
+  "@rhythmReminderAt": {
+    "description": "Rhythm card; the daily reminder as it is set.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmReminderNow": "Your reminder now comes at {time}.",
+  "@rhythmReminderNow": {
+    "description": "Rhythm card; the daily reminder just after it was changed there.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmReminderOffer": "Want a reminder just before you usually read?",
+  "@rhythmReminderOffer": {
+    "description": "Rhythm card; shown when the daily reminder is off."
+  },
+  "rhythmReminderMove": "Move it to {time}",
+  "@rhythmReminderMove": {
+    "description": "Button that changes the daily reminder time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmReminderSet": "Remind me at {time}",
+  "@rhythmReminderSet": {
+    "description": "Button that turns the daily reminder on.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmReminderWeb": "Reminders are set in the phone app. {time} would suit you.",
+  "@rhythmReminderWeb": {
+    "description": "The website’s line in place of the reminder button.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmDaysAWeek": "{count, plural, =1{About 1 day a week} other{About {count} days a week}}",
+  "@rhythmDaysAWeek": {
+    "description": "Rhythm card title.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rhythmAlmostEveryDay": "Almost every day",
+  "@rhythmAlmostEveryDay": {
+    "description": "Rhythm card title."
+  },
+  "rhythmEveryDay": "Every day",
+  "@rhythmEveryDay": {
+    "description": "Rhythm card title."
+  },
+  "rhythmLastWeeks": "Over the last 8 weeks",
+  "@rhythmLastWeeks": {
+    "description": "The time the rhythm covers."
+  },
+  "rhythmSince": "Since {date}",
+  "@rhythmSince": {
+    "description": "The time the rhythm covers, for a newer reader.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmSteadiestDay": "You’re steadiest on {day}.",
+  "@rhythmSteadiestDay": {
+    "description": "The weekday with the most readings.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmSteadiestDays": "You’re steadiest on {first} and {second}.",
+  "@rhythmSteadiestDays": {
+    "description": "The two weekdays with the most readings.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmBestMonth": "{count, plural, =1{1 day in {month}} other{{count} days in {month}}}",
+  "@rhythmBestMonth": {
+    "description": "Rhythm card title; the month with the most days shown up.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmBestMonthLabel": "Your personal best month",
+  "@rhythmBestMonthLabel": {
+    "description": "Under the best month."
+  },
+  "rhythmBestMonthSoFar": "Your personal best month so far",
+  "@rhythmBestMonthSoFar": {
+    "description": "Under the best month when it is this month."
+  },
+  "rhythmBestMonthWithCurrent": "Your personal best month. {month} so far: {count}.",
+  "@rhythmBestMonthWithCurrent": {
+    "description": "Under the best month, with the days shown up this month.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rhythmDaysIn": "{count, plural, =0{Your rhythm starts here} =1{1 day in} other{{count} days in}}",
+  "@rhythmDaysIn": {
+    "description": "Rhythm card title during a reader’s first week.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rhythmDaysInLabel": "Your rhythm is taking shape",
+  "@rhythmDaysInLabel": {
+    "description": "Under the title during a reader’s first week."
+  },
   "adjustPaceFinishMovesLater": "Finish moves later",
   "@adjustPaceFinishMovesLater": {
     "description": "Preview line when an option moves the finish later."

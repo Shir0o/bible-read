@@ -1420,6 +1420,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journeyReadThroughsSection => 'Read-throughs';
 
   @override
+  String get journeyRhythmSection => 'Your rhythm';
+
+  @override
+  String rhythmUsualTime(String time) {
+    return 'Around $time';
+  }
+
+  @override
+  String get rhythmUsualTimeLabel => 'Your usual reading time';
+
+  @override
+  String get rhythmVaried => 'Different times of day';
+
+  @override
+  String get rhythmVariedLabel => 'Your readings don’t gather around one hour';
+
+  @override
+  String get rhythmTimePending =>
+      'Your usual time will show here after a week of reading.';
+
+  @override
+  String rhythmReminderAt(String time) {
+    return 'Your reminder comes at $time.';
+  }
+
+  @override
+  String rhythmReminderNow(String time) {
+    return 'Your reminder now comes at $time.';
+  }
+
+  @override
+  String get rhythmReminderOffer =>
+      'Want a reminder just before you usually read?';
+
+  @override
+  String rhythmReminderMove(String time) {
+    return 'Move it to $time';
+  }
+
+  @override
+  String rhythmReminderSet(String time) {
+    return 'Remind me at $time';
+  }
+
+  @override
+  String rhythmReminderWeb(String time) {
+    return 'Reminders are set in the phone app. $time would suit you.';
+  }
+
+  @override
+  String rhythmDaysAWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'About $count days a week',
+      one: 'About 1 day a week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rhythmAlmostEveryDay => 'Almost every day';
+
+  @override
+  String get rhythmEveryDay => 'Every day';
+
+  @override
+  String get rhythmLastWeeks => 'Over the last 8 weeks';
+
+  @override
+  String rhythmSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String rhythmSteadiestDay(String day) {
+    return 'You’re steadiest on $day.';
+  }
+
+  @override
+  String rhythmSteadiestDays(String first, String second) {
+    return 'You’re steadiest on $first and $second.';
+  }
+
+  @override
+  String rhythmBestMonth(int count, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days in $month',
+      one: '1 day in $month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rhythmBestMonthLabel => 'Your personal best month';
+
+  @override
+  String get rhythmBestMonthSoFar => 'Your personal best month so far';
+
+  @override
+  String rhythmBestMonthWithCurrent(String month, int count) {
+    return 'Your personal best month. $month so far: $count.';
+  }
+
+  @override
+  String rhythmDaysIn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days in',
+      one: '1 day in',
+      zero: 'Your rhythm starts here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rhythmDaysInLabel => 'Your rhythm is taking shape';
+
+  @override
   String get adjustPaceFinishMovesLater => 'Finish moves later';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +83,30 @@ void main() {
       expect(g1.data()?['dateId'], dateKey);
       expect(g2.exists, isTrue);
       expect(g2.data()?['uid'], 'u2');
+    });
+
+    test('keeps the time of the first mark, with or without a Group',
+        () async {
+      final user = MockUser(uid: 'solo', displayName: 'Solo User');
+      final service = ReadLogService(firestore: firestore);
+      final day = firestore
+          .collection('users')
+          .doc('solo')
+          .collection('reading')
+          .doc('2025-07-15');
+      Future<Object?> readAt() async => (await day.get()).data()?['readAt'];
+
+      await service.mark(user, date: fixedDate);
+      expect(await readAt(), isA<Timestamp>());
+
+      final first = Timestamp.fromDate(DateTime(2025, 7, 15, 6, 30));
+      await day.update({'readAt': first});
+      await service.mark(user, date: fixedDate);
+      expect(await readAt(), first);
+
+      await service.clear(user, date: fixedDate);
+      await service.mark(user, date: fixedDate);
+      expect(await readAt(), isNot(first));
     });
 
     test('a reader with no Groups writes no entries and nothing errors',

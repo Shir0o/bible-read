@@ -24,6 +24,10 @@ _Avoid_: Prompt, daily modal, nudge
 Consecutive days a reader has shown up. Breaks on a missed day.
 _Avoid_: Chain, run
 
+**Rhythm**:
+What a reader's own marks say about their habit: the usual time they read, the days a week they show up, and their best month. Shown on Path to that reader alone, and never compared with anyone else's.
+_Avoid_: Statistics, analytics, performance
+
 **Behind**:
 Having one or more readings whose date has passed and that are still unmarked. Counted as `missedCount`, surfaced as "N readings behind".
 _Avoid_: Late, overdue, failing, missed days

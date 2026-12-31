@@ -15,6 +15,7 @@ import '../widgets/journey/consistency_card.dart';
 import '../widgets/journey/library_card.dart';
 import '../widgets/journey/plans_hub.dart';
 import '../widgets/journey/read_through_card.dart';
+import '../widgets/journey/rhythm_card.dart';
 import '../services/vibration_service.dart';
 import '../services/reading_status_service.dart';
 import '../widgets/app_header.dart';
@@ -59,6 +60,7 @@ class _JourneyPageState extends State<JourneyPage>
 
   /// Keep the website's sections alive while its columns rearrange.
   final _consistencyKey = GlobalKey();
+  final _rhythmKey = GlobalKey();
   final _readThroughsKey = GlobalKey();
   final _libraryKey = GlobalKey();
 
@@ -268,6 +270,16 @@ class _JourneyPageState extends State<JourneyPage>
         ],
       );
 
+  Widget _rhythm(BuildContext context) => RhythmCard(
+        key: _rhythmKey,
+        title: _sectionTitle(context, context.l10n.journeyRhythmSection),
+        firestore: widget.firestore,
+        auth: widget.auth,
+        loading: _isLoading,
+        readDates: _readDates,
+        now: widget.dateProvider(),
+      );
+
   Widget _readThroughs(BuildContext context) => Column(
         key: const Key('path-read-throughs'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,6 +309,7 @@ class _JourneyPageState extends State<JourneyPage>
     final plans = _plans(context);
     final consistency =
         KeyedSubtree(key: _consistencyKey, child: _consistency(context));
+    final rhythm = _rhythm(context);
     final readThroughs =
         KeyedSubtree(key: _readThroughsKey, child: _readThroughs(context));
     final library = LibraryCard(
@@ -312,7 +325,7 @@ class _JourneyPageState extends State<JourneyPage>
         side: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.gap20,
-          children: [consistency, readThroughs],
+          children: [consistency, rhythm, readThroughs],
         ),
         sideWidth: 380,
       );
@@ -321,7 +334,7 @@ class _JourneyPageState extends State<JourneyPage>
         ScreenSize.phone => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.gap20,
-            children: [plans, consistency, readThroughs],
+            children: [plans, consistency, rhythm, readThroughs],
           ),
         ScreenSize.tablet => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -334,10 +347,16 @@ class _JourneyPageState extends State<JourneyPage>
                   spacing: AppSpacing.gap20,
                   children: [
                     Expanded(child: consistency),
-                    Expanded(child: readThroughs),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.gap20,
+                        children: [rhythm, readThroughs],
+                      ),
+                    ),
                   ],
                 )
-              else ...[consistency, readThroughs],
+              else ...[consistency, rhythm, readThroughs],
               library,
             ],
           ),
@@ -358,7 +377,7 @@ class _JourneyPageState extends State<JourneyPage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.gap20,
-                  children: [consistency, readThroughs],
+                  children: [consistency, rhythm, readThroughs],
                 ),
               ),
             ],
@@ -436,6 +455,8 @@ class _JourneyPageState extends State<JourneyPage>
                       // The Showing-up record sits beneath the plan list,
                       // and renders even for a reader with no plans (#808).
                       _consistency(context),
+                      const SizedBox(height: AppSpacing.gap32),
+                      _rhythm(context),
                       const SizedBox(height: AppSpacing.gap32),
                       _readThroughs(context),
                     ],
