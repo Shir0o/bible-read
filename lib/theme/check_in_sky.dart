@@ -33,6 +33,34 @@ class CheckInSky {
     Color(0xFF5A4B8C),
   ];
 
+  /// One day from midnight to midnight, left to right, in the skies above.
+  static const List<Color> dayBand = [
+    Color(0xFF332A55),
+    Color(0xFF463A72),
+    Color(0xFFFFB4B8),
+    Color(0xFFFFD3A6),
+    Color(0xFFD8ECF6),
+    Color(0xFFBFE6F7),
+    Color(0xFFF9B98A),
+    Color(0xFFE997AE),
+    Color(0xFF6C5EA8),
+    Color(0xFF332A55),
+    Color(0xFF241F3C),
+  ];
+  static const List<double> dayBandStops = [
+    0,
+    0.14,
+    0.25,
+    0.33,
+    0.48,
+    0.62,
+    0.72,
+    0.78,
+    0.86,
+    0.94,
+    1,
+  ];
+
   /// Behind the website's tear-off calendar, and its button.
   static const Color tearOff = Color(0xFF6A53AD);
 

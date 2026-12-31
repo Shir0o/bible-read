@@ -1,6 +1,6 @@
-// Slice 1 of the third-pass navigation (#981): Path is one page with three
-// sections, Plans, Consistency and Read-throughs, each skeleton-first. The
-// plan list sits under the header with no title of its own.
+// Slice 1 of the third-pass navigation (#981): Path is one page with four
+// sections, Plans, Consistency, Your rhythm and Read-throughs, each
+// skeleton-first. The plan list sits under the header with no title of its own.
 import 'package:bible_read/pages/bible_progress_page.dart';
 import 'package:bible_read/pages/journey_page.dart';
 import 'package:bible_read/widgets/skeleton.dart';
@@ -41,13 +41,14 @@ void main() {
     if (settle) await tester.pumpAndSettle(const Duration(milliseconds: 1200));
   }
 
-  testWidgets('shows exactly the three sections and no stat tiles or strip', (
+  testWidgets('shows exactly the four sections and no stat tiles or strip', (
     tester,
   ) async {
     await pumpPath(tester);
 
     expect(find.byKey(const Key('path-plans')), findsOneWidget);
     expect(find.text('Consistency'), findsOneWidget);
+    expect(find.text('Your rhythm'), findsOneWidget);
     expect(find.text('Read-throughs'), findsOneWidget);
     expect(find.text('Day streak'), findsNothing);
     expect(find.text('Shown up'), findsNothing);
@@ -64,6 +65,7 @@ void main() {
     for (final key in [
       'path-plans',
       'path-consistency',
+      'path-rhythm',
       'path-read-throughs'
     ]) {
       final section = find.byKey(Key(key));
@@ -80,6 +82,7 @@ void main() {
     }
     // Titles stay visible while content loads.
     expect(find.text('Consistency'), findsOneWidget);
+    expect(find.text('Your rhythm'), findsOneWidget);
     expect(find.text('Read-throughs'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(milliseconds: 1200));
   });

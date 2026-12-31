@@ -2129,6 +2129,156 @@ abstract class AppLocalizations {
   /// **'Read-throughs'**
   String get journeyReadThroughsSection;
 
+  /// Path tab section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rhythm'**
+  String get journeyRhythmSection;
+
+  /// Rhythm card title; time is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Around {time}'**
+  String rhythmUsualTime(String time);
+
+  /// Under the usual reading time.
+  ///
+  /// In en, this message translates to:
+  /// **'Your usual reading time'**
+  String get rhythmUsualTimeLabel;
+
+  /// Rhythm card title when no one time stands out.
+  ///
+  /// In en, this message translates to:
+  /// **'Different times of day'**
+  String get rhythmVaried;
+
+  /// Under the title when no one time stands out.
+  ///
+  /// In en, this message translates to:
+  /// **'Your readings don’t gather around one hour'**
+  String get rhythmVariedLabel;
+
+  /// Shown until enough readings have a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Your usual time will show here after a week of reading.'**
+  String get rhythmTimePending;
+
+  /// Rhythm card; the daily reminder as it is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminder comes at {time}.'**
+  String rhythmReminderAt(String time);
+
+  /// Rhythm card; the daily reminder just after it was changed there.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminder now comes at {time}.'**
+  String rhythmReminderNow(String time);
+
+  /// Rhythm card; shown when the daily reminder is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Want a reminder just before you usually read?'**
+  String get rhythmReminderOffer;
+
+  /// Button that changes the daily reminder time.
+  ///
+  /// In en, this message translates to:
+  /// **'Move it to {time}'**
+  String rhythmReminderMove(String time);
+
+  /// Button that turns the daily reminder on.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me at {time}'**
+  String rhythmReminderSet(String time);
+
+  /// The website’s line in place of the reminder button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders are set in the phone app. {time} would suit you.'**
+  String rhythmReminderWeb(String time);
+
+  /// Rhythm card title.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{About 1 day a week} other{About {count} days a week}}'**
+  String rhythmDaysAWeek(int count);
+
+  /// Rhythm card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost every day'**
+  String get rhythmAlmostEveryDay;
+
+  /// Rhythm card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get rhythmEveryDay;
+
+  /// The time the rhythm covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the last 8 weeks'**
+  String get rhythmLastWeeks;
+
+  /// The time the rhythm covers, for a newer reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String rhythmSince(String date);
+
+  /// The weekday with the most readings.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re steadiest on {day}.'**
+  String rhythmSteadiestDay(String day);
+
+  /// The two weekdays with the most readings.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re steadiest on {first} and {second}.'**
+  String rhythmSteadiestDays(String first, String second);
+
+  /// Rhythm card title; the month with the most days shown up.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day in {month}} other{{count} days in {month}}}'**
+  String rhythmBestMonth(int count, String month);
+
+  /// Under the best month.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal best month'**
+  String get rhythmBestMonthLabel;
+
+  /// Under the best month when it is this month.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal best month so far'**
+  String get rhythmBestMonthSoFar;
+
+  /// Under the best month, with the days shown up this month.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal best month. {month} so far: {count}.'**
+  String rhythmBestMonthWithCurrent(String month, int count);
+
+  /// Rhythm card title during a reader’s first week.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Your rhythm starts here} =1{1 day in} other{{count} days in}}'**
+  String rhythmDaysIn(int count);
+
+  /// Under the title during a reader’s first week.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rhythm is taking shape'**
+  String get rhythmDaysInLabel;
+
   /// Preview line when an option moves the finish later.
   ///
   /// In en, this message translates to:
