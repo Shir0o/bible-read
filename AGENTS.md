@@ -134,9 +134,7 @@ The application leverages Firebase heavily for its backend services, including:
     cd functions
     npm install
     cd ..
-    Set `ADMIN_UID` for signup notifications:
-    ```bash
-    firebase functions:config:set admin_uid="<your-admin-uid>"
+    Set `ADMIN_UID` for signup notifications as a GitHub Actions secret (see "ADMIN_UID" in `docs/functions.md`).
 ### Running the Application
 To run the Flutter application:
 ```bash

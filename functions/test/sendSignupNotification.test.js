@@ -45,7 +45,7 @@ afterEach(() => utils.invalidateUserCache());
   });
 
   const wrapped = functionsTest.wrap(myFunctions.sendSignupNotification);
-  await wrapped({ displayName: 'Test User', uid: 'u1' });
+  await wrapped({ displayName: 'Test User', email: 'test@example.com', uid: 'u1' });
 
   assert.equal(captured.token, 'token123');
   assert.match(captured.notification.body, /Test User/);
@@ -76,7 +76,7 @@ afterEach(() => utils.invalidateUserCache());
     const stderrStub = sinon.stub(process.stderr, 'write');
 
     const wrapped = functionsTest.wrap(myFunctions.sendSignupNotification);
-    await wrapped({ displayName: 'Test User', uid: 'u1' });
+    await wrapped({ displayName: 'Test User', email: 'test@example.com', uid: 'u1' });
 
     assert.ok(stderrStub.called);
     const log = stderrStub.getCall(0).args[0];
@@ -102,7 +102,7 @@ afterEach(() => utils.invalidateUserCache());
     });
 
     const wrapped = functionsTest.wrap(myFunctions.sendSignupNotification);
-    await wrapped({ displayName: 'Test User', uid: 'u1' });
+    await wrapped({ displayName: 'Test User', email: 'test@example.com', uid: 'u1' });
 
     assert.ok(stderrStub.called);
     const log = stderrStub.getCall(0).args[0];
@@ -137,7 +137,7 @@ afterEach(() => utils.invalidateUserCache());
     });
 
     const wrapped = functionsTest.wrap(myFunctions.sendSignupNotification);
-    await wrapped({ displayName: 'Test User', uid: 'u1' });
+    await wrapped({ displayName: 'Test User', email: 'test@example.com', uid: 'u1' });
 
     assert.ok(stderrStub.called);
     const log = stderrStub.getCall(0).args[0];
