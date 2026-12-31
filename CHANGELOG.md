@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.1](https://github.com/Shir0o/bible-read/compare/v1.56.0...v1.56.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **functions:** alert when a guest creates an account and say who signed up ([#1224](https://github.com/Shir0o/bible-read/issues/1224)) ([3939202](https://github.com/Shir0o/bible-read/commit/393920262268b4c52a6e3b1b62cace4b9f32b498))
+
 ## [1.56.0](https://github.com/Shir0o/bible-read/compare/v1.55.0...v1.56.0) (2026-12-31)
 
 
