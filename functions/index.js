@@ -16,6 +16,7 @@ const { runCallerReminders } = require("./caller-reminders");
 const { runMarkCallAttendees } = require("./call-checkin");
 const { runCallCatchUps } = require("./call-catch-ups");
 const { computeAndStoreUsageBaseline } = require("./usage-baseline");
+const { recordWebCount } = require("./web-counts");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
@@ -822,6 +823,28 @@ exports.computeUsageBaseline = onSchedule(
       completedWeeks: summary.completedWeeks,
       baselineReady: summary.baselineReady,
     });
+  }
+);
+
+// Adds one to an anonymous daily count for the website. Visitors have no
+// account yet, so App Check is what keeps other callers out.
+exports.recordWebCount = onCall(
+  { region: "us-central1", enforceAppCheck: true },
+  async (req) => {
+    try {
+      await recordWebCount({
+        db: admin.firestore(),
+        FieldValue: admin.firestore.FieldValue,
+        now: new Date(),
+        count: (req.data || {}).count,
+      });
+    } catch (err) {
+      if (err.code === "invalid-argument") {
+        throw new functions.https.HttpsError("invalid-argument", err.message);
+      }
+      functions.logger.error("recordWebCount failed", err);
+      throw new functions.https.HttpsError("internal", "Unable to count");
+    }
   }
 );
 

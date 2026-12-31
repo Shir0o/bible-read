@@ -64,4 +64,16 @@ describe('usage baseline data', () => {
     );
     await assertFails(alice.doc('metrics/usage_baseline').delete());
   });
+
+  it('denies every client read and write of the website counts', async () => {
+    await seed('webCounts/2026-03-04', { visits: 3 });
+    for (const db of [
+      await asUser('alice'),
+      await asAdmin('moderator'),
+      await asUnauthenticated(),
+    ]) {
+      await assertFails(db.doc('webCounts/2026-03-04').get());
+      await assertFails(db.doc('webCounts/2026-03-04').set({ visits: 4 }));
+    }
+  });
 });

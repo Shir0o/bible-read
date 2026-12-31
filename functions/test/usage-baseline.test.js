@@ -211,6 +211,50 @@ describe('usage baseline', () => {
     assert.strictEqual(empty.baselineReady, false);
   });
 
+  it('adds up the website counts from its first full week', () => {
+    const summary = computeUsageBaseline({
+      asOf: '2026-01-26',
+      appOpensSince: '2026-01-05',
+      readers: [
+        {
+          uid: 'both',
+          openDates: ['2026-01-12', '2026-01-13'],
+          webOpenDates: ['2026-01-13'],
+        },
+        { uid: 'phone', openDates: ['2026-01-12'] },
+        {
+          uid: 'opted-out',
+          openDates: ['2026-01-12'],
+          webOpenDates: ['2026-01-12'],
+          optedOut: true,
+        },
+      ],
+      webCounts: {
+        '2026-01-07': { visits: 4 },
+        '2026-01-12': { visits: 2, guestStarts: 1 },
+        '2026-01-18': { visits: 3, inviteVisits: 1, accounts: 1 },
+      },
+    });
+
+    assert.strictEqual(summary.websiteSince, '2026-01-07');
+    assert.strictEqual(weekOf(summary, '2026-01-05').website, null);
+    assert.deepStrictEqual(weekOf(summary, '2026-01-12').website, {
+      visits: 5,
+      inviteVisits: 1,
+      guestStarts: 1,
+      accounts: 1,
+      readersOpened: 1,
+    });
+    assert.deepStrictEqual(weekOf(summary, '2026-01-19').website, {
+      visits: 0,
+      inviteVisits: 0,
+      guestStarts: 0,
+      accounts: 0,
+      readersOpened: 0,
+    });
+    assert.strictEqual(summary.websiteTrackedWeeks, 2);
+  });
+
   it('stores totals only, with no identifiers or reader content', () => {
     const summary = computeUsageBaseline({
       asOf: AS_OF,
@@ -247,6 +291,7 @@ describe('usage baseline', () => {
         'retainedAfter2Weeks',
         'retainedAfter4Weeks',
         'retainedAfter8Weeks',
+        'website',
         'weekStart',
       ]);
     }
@@ -269,7 +314,8 @@ describe('usage baseline storage', () => {
     // An anonymous guest reader has Auth data and subcollections but no root
     // users/{uid} profile document.
     await db.seed('users/u4/reading/2026-01-05', { read: true });
-    await db.seed('users/u4/app_opens/2026-01-05', { opened: true });
+    await db.seed('users/u4/app_opens/2026-01-05', { opened: true, web: true });
+    await db.seed('webCounts/2026-01-05', { visits: 3, guestStarts: 1 });
 
     const auth = {
       listUsers: async () => ({
@@ -291,6 +337,8 @@ describe('usage baseline storage', () => {
     assert.strictEqual(week.readersShownUp, 2); // u1 and anonymous guest u4.
     assert.strictEqual(week.daysShownUp, 2);
     assert.strictEqual(week.readersOpened, 2);
+    assert.strictEqual(week.website.visits, 3);
+    assert.strictEqual(week.website.readersOpened, 1);
     // u1 and u4 from Auth, u3 from the profile; opted-out u2 excluded.
     assert.strictEqual(week.newReaders, 3);
 
