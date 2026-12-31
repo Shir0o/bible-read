@@ -39,8 +39,7 @@ async function migrateGroup(groupId, firestore = db) {
       batch.set(codeRef, {code: legacy});
     } else {
       console.warn(
-        `Group ${groupId}: legacy code ${legacy} already resolves to ` +
-          `group ${existingGroupId}; removing the stale root field only`
+        'Legacy group join code conflict; removing the stale root field only'
       );
     }
   }

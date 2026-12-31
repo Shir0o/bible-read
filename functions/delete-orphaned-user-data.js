@@ -63,6 +63,11 @@ async function collectAccounts(db) {
   for await (const doc of db.collectionGroup('private').stream()) {
     if (doc.id === 'callSchedule') addRoster(doc.data());
   }
+  for await (const doc of db.collectionGroup('nudges').stream()) {
+    // users/{sender}/nudges/{recipient}: both ends belong to the ledger.
+    add(doc.id);
+    add(doc.ref.parent?.parent?.id);
+  }
   for (const [name, field] of ROOT_COLLECTIONS) {
     for await (const doc of db.collection(name).select(field).stream()) {
       add(doc.data()[field]);
@@ -164,8 +169,10 @@ async function run({ db, auth, expected = null, log = console.log }) {
       cleaned += 1;
     } catch (err) {
       failed += 1;
-      // Firestore's own messages can name documents; print only their code.
-      log(`One account could not be fully cleaned: ${err.code ?? err.message}`);
+      // Firestore's own messages can name documents; print only code or name.
+      log(
+        `One account could not be fully cleaned: ${err?.code ?? err?.name ?? 'unknown'}`,
+      );
     }
   }
 
