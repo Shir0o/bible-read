@@ -125,6 +125,49 @@ void main() {
     );
   });
 
+  test('redact replaces emails and auth tokens', () {
+    expect(
+      ErrorLogger.redact(
+        'user alice@example.com failed with Bearer abc.def-123 and '
+        'Basic dXNlcjpwYXNz',
+      ),
+      'user [email] failed with [token] and [token]',
+    );
+  });
+
+  test('log redacts emails in FirebaseAuthException-like errors', () async {
+    final error = Exception(
+      'FirebaseAuthException: user alice@example.com not found '
+      '(Bearer secret-token)',
+    );
+    final stack = StackTrace.current;
+
+    when(
+      () => mock.recordError(
+        any(),
+        stack,
+        reason: null,
+        information: const [],
+        printDetails: null,
+        fatal: false,
+      ),
+    ).thenAnswer((_) async {});
+
+    await ErrorLogger.log(error, stack);
+
+    verify(
+      () => mock.recordError(
+        '[Exception] Exception: FirebaseAuthException: user [email] not found '
+        '([token])',
+        stack,
+        reason: null,
+        information: const [],
+        printDetails: null,
+        fatal: false,
+      ),
+    ).called(1);
+  });
+
   test('log swallows errors from Crashlytics.recordError', () async {
     final error = Exception('boom');
     final stack = StackTrace.current;

@@ -21,6 +21,20 @@ class ErrorLogger {
   static FirebaseCrashlytics _ensureCrashlytics() =>
       crashlytics ??= FirebaseCrashlytics.instance;
 
+  static final _emailPattern = RegExp(
+    r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
+  );
+  static final _authTokenPattern = RegExp(
+    r'\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+',
+    caseSensitive: false,
+  );
+
+  /// Redacts email addresses and Bearer/Basic auth tokens from [text].
+  @visibleForTesting
+  static String redact(String text) => text
+      .replaceAll(_emailPattern, '[email]')
+      .replaceAll(_authTokenPattern, '[token]');
+
   /// Records [error] and optional [stack] to Crashlytics as a non-fatal.
   static Future<void> log(Object error, [StackTrace? stack]) =>
       _record(error, stack, fatal: false);
@@ -38,6 +52,8 @@ class ErrorLogger {
     if (muteForTest) return;
 
     final errorString = error.toString();
+    final redactedErrorString = redact(errorString);
+    final hasSensitiveData = redactedErrorString != errorString;
 
     // Filter out network-related noise that doesn't represent app bugs.
     if (errorString.contains('Failed to load font') ||
@@ -51,12 +67,14 @@ class ErrorLogger {
     }
 
     if (kDebugMode) {
-      debugPrint('ErrorLogger: $error\n$stack');
+      debugPrint('ErrorLogger: $redactedErrorString\n${redact('$stack')}');
     }
 
     // Crashlytics has no web support; the browser console is all there is.
     if (kIsWeb) {
-      if (!kDebugMode) debugPrint('ErrorLogger: $error\n$stack');
+      if (!kDebugMode) {
+        debugPrint('ErrorLogger: $redactedErrorString\n${redact('$stack')}');
+      }
       return;
     }
 
@@ -65,10 +83,13 @@ class ErrorLogger {
       if (Firebase.apps.isEmpty && crashlytics == null) return;
 
       final instance = _ensureCrashlytics();
-      await instance.recordError(error, stack, fatal: fatal);
+      final errorToRecord = hasSensitiveData
+          ? '[${error.runtimeType}] $redactedErrorString'
+          : error;
+      await instance.recordError(errorToRecord, stack, fatal: fatal);
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('ErrorLogger failed to record error: $e');
+        debugPrint('ErrorLogger failed to record error: ${redact('$e')}');
       }
     }
   }
