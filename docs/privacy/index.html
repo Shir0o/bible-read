@@ -56,7 +56,7 @@
   <div class="container">
     <header>
       <h1>Privacy Policy</h1>
-      <p>Bible Reading Challenge &nbsp;·&nbsp; Last updated: December 31, 2026</p>
+      <p>Bible Reading Challenge &nbsp;·&nbsp; Last updated: January 1, 2027</p>
     </header>
 
     <p>
@@ -78,7 +78,9 @@
       deliver notifications you enable, maintain security, diagnose crashes, and respond to
       support requests. When a new account is created, or a guest reader creates one, we also send the app
       operator an internal push notification containing the new reader's display name and account ID so
-      we can monitor signups and prevent abuse. We do <strong>not</strong> sell personal information or share it for
+      we can monitor signups and prevent abuse. While someone reads as a guest, we keep their anonymous
+      account ID in a private, operator-only signup record so we can tell when they later create an account
+      (see Sections 2 and 5). We do <strong>not</strong> sell personal information or share it for
       cross-context behavioral advertising. Reading plans, check-ins, and private
       reflections can reveal religious or philosophical beliefs, so we treat that data as
       sensitive personal information and use it only to provide the app as described here.
@@ -90,6 +92,7 @@
     <h2>2. Information We Collect</h2>
     <ul>
       <li><strong>Account information</strong> – your name/display name, email address, profile photo, account ID, and linked sign-in provider (Google, Apple, or email/password) through Firebase Authentication.</li>
+      <li><strong>Guest signup record</strong> – if you start reading without an account, your anonymous account ID (no name, email, or reading activity) is kept in a private record readable only by the app operator, to detect whether you later create an account and to monitor signups. We keep at most 5,000 guest account IDs at once.</li>
       <li><strong>Reading and plan activity</strong> – daily reading check-ins and the time you mark them, streak counts, Bible book progress, read-throughs, personal reading plans, plan progress, and private reflections stored in Firestore. This activity can reveal religious or philosophical beliefs, so we treat it as sensitive personal information.</li>
       <li><strong>Group and Feed data</strong> – Group memberships, names and photos shown to Group members, Feed updates (such as showing up or reaching a milestone), Amens, and nudges.</li>
       <li><strong>Caller reminder data</strong> – a Group's weekday caller roster (which member is assigned to each weekday and the call time), a member's own caller check-in agreement, the members the caller selects as present on a call, the timezone on your device used to time morning caller reminders and catch-up invitations, and whether you opened the app or shared the caller message on your assigned day. Group members can read the roster so the app can show the day's caller; only Group owners and admins can edit the roster, and they can see those open/share events. Catch-up invitation markers are private to you.</li>
@@ -106,7 +109,7 @@
       <li>Sync and back up your reading data so it follows you across devices.</li>
       <li>Show your display name, photo, and reading activity to Group members or readers in your Circle as part of community features.</li>
       <li>Send push notifications you have enabled (for example daily reminders, Amens, nudges, caller reminders, catch-up invitations, or Group updates).</li>
-      <li>Send the app operator an internal push notification when a new account is created or a guest reader creates one, including the new reader's display name and account ID, to monitor signups and prevent abuse.</li>
+      <li>Send the app operator an internal push notification when a new account is created or a guest reader creates one, including the new reader's display name and account ID, and keep anonymous guest account IDs in an operator-only record to detect when a guest later creates an account, to monitor signups and prevent abuse.</li>
       <li>Measure aggregate usage totals so we can tell whether changes help readers stay in the habit. Only counts are reported, never individual readings, reflections, or group names.</li>
       <li>Protect the app with Firebase App Check and diagnose crashes and stability problems using Crashlytics.</li>
       <li>Respond to support requests and comply with legal obligations.</li>
@@ -123,6 +126,7 @@
     <h2>5. Data Retention</h2>
     <ul>
       <li><strong>Account and reading data</strong> – retained while your account exists. When you delete your account, we delete your Firebase Authentication account and personal Firestore data, including your private profile record (email, push token, timezone, and app language), reading logs, app-open markers, plans, reflections, Group memberships, catch-up reminder markers, and caller activity events you recorded. Aggregate usage totals contain no identifying information and may remain after deletion.</li>
+      <li><strong>Guest signup record</strong> – your anonymous account ID (no name, email, or reading activity) is kept only until you create a full account (removed after the operator alert is sent), your account is identified as a Google Play test account, or your account is deleted. Deleting your account removes it immediately, and the scheduled signup check also removes IDs whose accounts no longer exist. At most 5,000 guest account IDs are kept at once; once full, new guest IDs are not added until a slot frees up.</li>
       <li><strong>Push tokens</strong> – cleared when you sign out and deleted when your account is deleted.</li>
       <li><strong>Crash and diagnostic reports</strong> – retained by Firebase Crashlytics for up to 90 days.</li>
       <li><strong>Support emails and legal records</strong> – retained only as long as needed to handle your request or meet legal obligations.</li>

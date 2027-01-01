@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const { runGuestSignupAlerts, runSignupAlert } = require('../signup-alerts');
 
-// Applies arrayUnion/arrayRemove to one `uids` list, as Firestore would.
+// Models the single signupAlerts/guests document holding one `uids` list.
 function guestList(initial) {
   const state = { uids: initial };
   const ref = {
@@ -13,17 +13,19 @@ function guestList(initial) {
     }),
     set: async ({ uids: change }, options) => {
       assert.deepStrictEqual(options, { merge: true });
-      const current = state.uids || [];
-      state.uids = change.union
-        ? [...new Set([...current, ...change.union])]
-        : current.filter((uid) => !change.remove.includes(uid));
+      state.uids = [...change];
     },
+  };
+  const tx = {
+    get: async (target) => target.get(),
+    set: async (target, data, options) => target.set(data, options),
   };
   const db = {
     collection: (name) => {
       assert.strictEqual(name, 'signupAlerts');
       return { doc: () => ref };
     },
+    runTransaction: async (run) => run(tx),
   };
   return { db, state };
 }
@@ -32,10 +34,12 @@ function setup({ guests, users = [], adminUid = 'admin1', token = 't' } = {}) {
   const { db, state } = guestList(guests);
   const sent = [];
   const waits = [];
+  const warnings = [];
   return {
     sent,
     state,
     waits,
+    warnings,
     deps: {
       db,
       auth: {
@@ -50,19 +54,20 @@ function setup({ guests, users = [], adminUid = 'admin1', token = 't' } = {}) {
           return user;
         },
       },
-      FieldValue: {
-        arrayUnion: (...uids) => ({ union: uids }),
-        arrayRemove: (...uids) => ({ remove: uids }),
-      },
       adminUid,
       getFcmToken: async () => token,
       sendNotification: async (to, message) => sent.push(message),
-      logger: { info: () => {}, warn: () => {}, error: () => {} },
+      logger: {
+        info: () => {},
+        warn: (message) => warnings.push(message),
+        error: () => {},
+      },
       wait: async (ms) => waits.push(ms),
     },
   };
 }
 
+const MAX_GUESTS = 5000;
 const guest = (uid) => ({ uid, providerData: [] });
 const account = (uid, displayName) => ({
   uid,
@@ -99,6 +104,15 @@ describe('signup alerts', () => {
     await runSignupAlert(account('a1', 'Ada'), t.deps);
     assert.strictEqual(t.sent[0].body, 'Ada just signed up.');
     assert.deepStrictEqual(t.waits, []);
+  });
+
+  it('stops remembering new guests once the tracking list is full', async () => {
+    const full = Array.from({ length: MAX_GUESTS }, (_, i) => `g${i}`);
+    const t = setup({ guests: full });
+    await runSignupAlert(guest('extra'), t.deps);
+    assert.strictEqual(t.state.uids.length, MAX_GUESTS);
+    assert.ok(!t.state.uids.includes('extra'));
+    assert.match(t.warnings.join(' '), /full/i);
   });
 
   it('never puts an email in the alert', async () => {
@@ -165,6 +179,58 @@ describe('guest signup alerts', () => {
     };
     await runGuestSignupAlerts(failing.deps);
     assert.deepStrictEqual(failing.state.uids, ['g1']);
+  });
+
+  it('caps how many guests are tracked', async () => {
+    const tracked = Array.from({ length: MAX_GUESTS }, (_, i) => guest(`g${i}`));
+    const t = setup({
+      guests: tracked.map((u) => u.uid),
+      users: [...tracked, guest('extra')],
+    });
+    assert.deepStrictEqual(await runGuestSignupAlerts(t.deps), {
+      added: 0,
+      alerted: 0,
+    });
+    assert.strictEqual(t.state.uids.length, MAX_GUESTS);
+    assert.ok(!t.state.uids.includes('extra'));
+  });
+
+  it('trims an overfull tracking list to the newest guests', async () => {
+    const tracked = Array.from(
+      { length: MAX_GUESTS + 1 },
+      (_, i) => guest(`g${i}`),
+    );
+    const t = setup({
+      guests: tracked.map((u) => u.uid),
+      users: tracked,
+    });
+    assert.deepStrictEqual(await runGuestSignupAlerts(t.deps), {
+      added: 0,
+      alerted: 0,
+    });
+    assert.strictEqual(t.state.uids.length, MAX_GUESTS);
+    assert.ok(!t.state.uids.includes('g0'));
+    assert.ok(t.state.uids.includes('g5000'));
+  });
+
+  it('fills a freed tracking slot without exceeding the cap', async () => {
+    const tracked = Array.from({ length: MAX_GUESTS }, (_, i) => guest(`g${i}`));
+    const users = [
+      account('g0', 'Ada'),
+      ...tracked.slice(1),
+      guest('extra'),
+    ];
+    const t = setup({
+      guests: tracked.map((u) => u.uid),
+      users,
+    });
+    assert.deepStrictEqual(await runGuestSignupAlerts(t.deps), {
+      added: 1,
+      alerted: 1,
+    });
+    assert.strictEqual(t.state.uids.length, MAX_GUESTS);
+    assert.ok(t.state.uids.includes('extra'));
+    assert.ok(!t.state.uids.includes('g0'));
   });
 
   it('drops a guest who becomes a Play crawler account, without an alert', async () => {
