@@ -29,7 +29,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 * **Type:** Auth trigger (`functions.auth.user().onCreate`). The code is in `functions/signup-alerts.js`.
 * **Input:** Newly created Firebase Auth user.
-* **Role:** Tells the admin "New Signup" with the reader's name, or "New guest" for someone reading without an account. An email account has no name yet when it is created, so it looks again after five seconds. A guest is added to `signupAlerts/guests`. Google Play's test accounts (`<name>.<5 digits>@gmail.com`) are skipped, here and in `sendGuestSignupAlerts`.
+* **Role:** Tells the admin "New Signup" with the reader's name, or "New guest" for someone reading without an account. An email account has no name yet when it is created, so it looks again after five seconds. A guest is added to `signupAlerts/guests` while there is room (the list holds at most 5,000 account IDs). Google Play's test accounts (`<name>.<5 digits>@gmail.com`) are skipped, here and in `sendGuestSignupAlerts`.
 * **Configuration:** Requires the `ADMIN_UID` environment variable (see [ADMIN_UID](#admin_uid)). The function looks up `users/{ADMIN_UID}` to obtain the admin's FCM token, which the phone app saves when that account is signed in and notifications are allowed.
 * **Errors:** Logs warnings when `ADMIN_UID` or the admin token is missing and logs an error if the send operation fails.
 * **Returns:** `void`.
@@ -38,7 +38,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 * **Type:** Scheduled function (every 15 minutes).
 * **Role:** A guest who makes an account keeps their uid, and Firebase raises no event for it. This compares the guests in `signupAlerts/guests` with their Auth accounts and tells the admin about each one that now has an account.
-* **Firestore:** `signupAlerts/guests` holds `uids`, account IDs only. Clients cannot read or write it (no rule matches, so access is denied). Deleted accounts are dropped on the next run.
+* **Firestore:** `signupAlerts/guests` holds `uids`, account IDs only, capped at 5,000. Once full, new guest IDs are skipped and a warning is logged; freed slots are filled on later runs. Clients cannot read or write it (no rule matches, so access is denied). Deleted accounts are dropped on the next run, and `cleanupDeletedUser` removes them immediately.
 * **Retries:** A guest stays on the list until the alert is sent. If `ADMIN_UID` was missing, the alerts go out once it is set.
 * **First run:** Lists the guests there are now and sends nothing.
 
@@ -46,7 +46,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 * **Type:** Auth trigger (`functions.auth.user().onDelete`).
 * **Role:** The app deletes what the rules allow first (`lib/services/account_deletion_service.dart`); this removes the rest, and everything when the account is deleted from the console. The code is in `functions/account-cleanup.js`.
-* **Own data:** Recursively deletes `users/{uid}` (including `private/profile`) and the reader's copy in each friend's `friendships`; `custom_plans`, `bugReports`, `featureRequests`, `friendCodes` and legacy `daily_rewards` they own; and every `entries`, `likes` and `comments` document carrying their `uid`, with what is under it. Those three are collection-group queries and need the `uid` overrides in `firestore.indexes.json`.
+* **Own data:** Recursively deletes `users/{uid}` (including `private/profile`) and the reader's copy in each friend's `friendships`; `custom_plans`, `bugReports`, `featureRequests`, `friendCodes` and legacy `daily_rewards` they own; removes their uid from `signupAlerts/guests`; and every `entries`, `likes` and `comments` document carrying their `uid`, with what is under it. Those three are collection-group queries and need the `uid` overrides in `firestore.indexes.json`.
 * **Groups:** Goes through every Group, because the app may already have removed the membership and a reader can have left traces in a Group they are no longer in. Deletes their membership, join request, invitation, badges, progress summary, `callerActivity` and `callerReminders`; removes the sender from invitations they sent; and clears their caller slots, setting `callRemindersEnabled` to `false` when no caller is left. An owned Group goes to an admin, else another member, or is deleted when nobody is left. `memberCount` is set to the number of remaining members, never decremented, so running after the app or running twice is safe.
 * **Errors:** Every step runs even when one fails. The function then throws, so a partial cleanup shows as a failed run. It is not retried automatically; run `delete-orphaned-user-data.js` (below).
 * **Returns:** `void`.

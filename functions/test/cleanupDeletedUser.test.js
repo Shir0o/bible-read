@@ -114,6 +114,26 @@ describe('cleanupUserData', () => {
     }
   });
 
+  it('removes a deleted guest from the signup alert list', async () => {
+    const db = await seeded({
+      'signupAlerts/guests': {uids: ['u1', 'u2']},
+    });
+
+    await clean(db);
+
+    assert.deepEqual(await data(db, 'signupAlerts/guests'), {uids: ['u2']});
+  });
+
+  it('leaves the signup alert list alone when the guest is not listed', async () => {
+    const db = await seeded({
+      'signupAlerts/guests': {uids: ['u2']},
+    });
+
+    await clean(db);
+
+    assert.deepEqual(await data(db, 'signupAlerts/guests'), {uids: ['u2']});
+  });
+
   it('keeps an invitation the person sent, without its sender', async () => {
     const db = await seeded({
       'groups/g1/invites/u9': {recipientUid: 'u9', senderUid: 'u1', senderName: 'Ann'},

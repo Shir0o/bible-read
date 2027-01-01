@@ -179,6 +179,16 @@ async function deleteNudgesTo(db, uid) {
   );
 }
 
+async function removeTrackedGuest(db, uid) {
+  const ref = db.collection('signupAlerts').doc('guests');
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const uids = snap.exists ? snap.data().uids : null;
+    if (!Array.isArray(uids) || !uids.includes(uid)) return;
+    tx.update(ref, { uids: uids.filter((id) => id !== uid) });
+  });
+}
+
 /**
  * Runs every step even when one fails, then throws if any did, so a partial
  * cleanup shows up as a failed run instead of passing silently.
@@ -188,6 +198,7 @@ async function cleanupUserData({ db, uid, logger = console }) {
 
   const steps = [
     ['user tree', () => deleteUserTree(db, uid)],
+    ['signupAlerts/guests', () => removeTrackedGuest(db, uid)],
     ['nudges', () => deleteNudgesTo(db, uid)],
     ['groups', () => cleanGroups(db, uid)],
     ...UID_COLLECTION_GROUPS.map((name) => [

@@ -248,7 +248,6 @@ exports.sendNudgeNotification = onCall({ region: "us-central1", enforceAppCheck:
 const signupAlertDeps = {
   get db() { return admin.firestore(); },
   get auth() { return admin.auth(); },
-  get FieldValue() { return admin.firestore.FieldValue; },
   get adminUid() { return process.env.ADMIN_UID; },
   getFcmToken,
   sendNotification,

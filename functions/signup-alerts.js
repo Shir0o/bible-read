@@ -6,10 +6,16 @@
  * Firebase only reports accounts being created. A guest who later makes an
  * account keeps the same uid and raises no event, so guests are remembered in
  * `signupAlerts/guests` and looked up again on a schedule. That document holds
- * account IDs only, and clients can neither read nor write it.
+ * account IDs only, capped so it stays well under Firestore's 1 MiB document
+ * limit, and clients can neither read nor write it.
  */
 
 const GUESTS_PATH = ['signupAlerts', 'guests'];
+
+// A uid costs well under 100 bytes in the array; 5000 keeps the document
+// around 300 KB, leaving plenty of room below Firestore's 1 MiB limit.
+const MAX_TRACKED_GUESTS = 5000;
+const TRACKING_FULL = 'Guest tracking list is full; not remembering new guests';
 
 // The app sets an email account's name just after creating the account.
 const NAME_WAIT_MS = 5000;
@@ -38,6 +44,11 @@ function nameOf(user) {
 
 function guestsRef(db) {
   return db.collection(GUESTS_PATH[0]).doc(GUESTS_PATH[1]);
+}
+
+function trackedGuests(snap) {
+  const uids = snap.exists ? snap.data().uids : [];
+  return Array.isArray(uids) ? uids : [];
 }
 
 async function adminToken({ adminUid, getFcmToken, logger }) {
@@ -80,6 +91,20 @@ async function loadUser(auth, uid) {
   }
 }
 
+async function rememberGuest(deps, uid) {
+  const { db, logger } = deps;
+  const ref = guestsRef(db);
+  await db.runTransaction(async (tx) => {
+    const known = trackedGuests(await tx.get(ref));
+    if (known.includes(uid)) return;
+    if (known.length >= MAX_TRACKED_GUESTS) {
+      logger.warn(TRACKING_FULL);
+      return;
+    }
+    tx.set(ref, { uids: [...known, uid] }, { merge: true });
+  });
+}
+
 /** Alerts about a newly created Auth account, guest or not. */
 async function runSignupAlert(user, deps) {
   const { sendNotification, logger, wait = sleep } = deps;
@@ -90,10 +115,7 @@ async function runSignupAlert(user, deps) {
   const guest = isGuest(user);
   if (guest) {
     try {
-      await guestsRef(deps.db).set(
-        { uids: deps.FieldValue.arrayUnion(user.uid) },
-        { merge: true },
-      );
+      await rememberGuest(deps, user.uid);
     } catch (err) {
       // The next scheduled check adds any guest missing from the list.
       logger.error('Failed to remember a new guest', err);
@@ -135,12 +157,12 @@ async function listAllUsers(auth) {
  * admin has no phone set up.
  */
 async function runGuestSignupAlerts(deps) {
-  const { db, auth, FieldValue, sendNotification, logger } = deps;
+  const { db, auth, sendNotification, logger } = deps;
   const ref = guestsRef(db);
   // Read before listing accounts: a guest who arrives in between is then seen
   // as new, never as deleted.
   const snap = await ref.get();
-  const known = new Set((snap.exists && snap.data().uids) || []);
+  const known = new Set(trackedGuests(snap));
   const users = await listAllUsers(auth);
 
   const added = [];
@@ -175,16 +197,25 @@ async function runGuestSignupAlerts(deps) {
     }
   }
 
-  if (added.length > 0) {
-    await ref.set({ uids: FieldValue.arrayUnion(...added) }, { merge: true });
-  }
-  if (finished.length > 0) {
-    await ref.set(
-      { uids: FieldValue.arrayRemove(...finished) },
-      { merge: true },
-    );
-  }
-  return { added: added.length, alerted };
+  const addedCount = await db.runTransaction(async (tx) => {
+    const current = trackedGuests(await tx.get(ref));
+    const removed = new Set(finished);
+    const kept = current.filter((uid) => !removed.has(uid));
+    const bounded = kept.slice(Math.max(0, kept.length - MAX_TRACKED_GUESTS));
+    const tracked = new Set(bounded);
+    const room = Math.max(0, MAX_TRACKED_GUESTS - bounded.length);
+    const toAdd = added.filter((uid) => !tracked.has(uid)).slice(0, room);
+    if (added.length > toAdd.length) logger.warn(TRACKING_FULL);
+    if (
+      toAdd.length > 0 ||
+      finished.length > 0 ||
+      bounded.length !== current.length
+    ) {
+      tx.set(ref, { uids: [...bounded, ...toAdd] }, { merge: true });
+    }
+    return toAdd.length;
+  });
+  return { added: addedCount, alerted };
 }
 
 module.exports = { isGuest, runSignupAlert, runGuestSignupAlerts };
