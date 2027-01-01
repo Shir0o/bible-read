@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.3](https://github.com/Shir0o/bible-read/compare/v1.56.2...v1.56.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **privacy:** disclose and cap guest signup tracking (closes [#1232](https://github.com/Shir0o/bible-read/issues/1232)) ([#1235](https://github.com/Shir0o/bible-read/issues/1235)) ([cfb4592](https://github.com/Shir0o/bible-read/commit/cfb4592f407e9f04b52806bb8b0e1b9f40c9482c))
+
 ## [1.56.2](https://github.com/Shir0o/bible-read/compare/v1.56.1...v1.56.2) (2027-01-01)
 
 
