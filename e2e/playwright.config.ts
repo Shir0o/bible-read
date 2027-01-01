@@ -8,7 +8,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // A retry hides an unstable test.
   retries: 0,
-  workers: process.env.CI ? 2 : undefined,
+  // One page at a time on CI: the runner has few cores and a Flutter page is
+  // heavy, so parallel pages starve each other past the 20s content deadline.
+  workers: process.env.CI ? 1 : undefined,
   timeout: 180_000,
   expect: { timeout: 20_000 },
   reporter: process.env.CI
