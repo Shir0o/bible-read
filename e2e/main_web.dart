@@ -16,6 +16,10 @@ Future<void> main() async {
       messagingSenderId: '1',
     ),
   );
+  // A release build forgets the Auth emulator across page reloads unless this
+  // is on. Without it a reload restores the reader against production first,
+  // and the test guard stops that request.
+  FirebaseAuth.persistWebEmulatorOrigin = true;
   // Auth starts first so Firestore shares the same signed-in Auth instance.
   await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
   // The same settings as lib/main.dart. On the web the first use fixes them.
