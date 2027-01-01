@@ -1,0 +1,22 @@
+{
+  "name": "e2e",
+  "private": true,
+  "description": "Browser checks for the website against local Firebase emulators",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "firebase-tools": "^15.40.0",
+    "pngjs": "^7.0.0"
+  },
+  "overrides": {
+    "glob": "^15.0.14",
+    "js-yaml@>=4.0.0 <4.3.3": "^4.3.3",
+    "tar": "^8.2.3",
+    "websocket-driver": "^0.8.3"
+  }
+}
