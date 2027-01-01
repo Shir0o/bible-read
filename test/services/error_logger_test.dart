@@ -157,7 +157,7 @@ void main() {
 
     verify(
       () => mock.recordError(
-        '[Exception] Exception: FirebaseAuthException: user [email] not found '
+        '[_Exception] Exception: FirebaseAuthException: user [email] not found '
         '([token])',
         stack,
         reason: null,
