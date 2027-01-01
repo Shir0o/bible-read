@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.2](https://github.com/Shir0o/bible-read/compare/v1.56.1...v1.56.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **privacy:** redact emails and auth tokens in ErrorLogger ([#1233](https://github.com/Shir0o/bible-read/issues/1233)) ([aaa3695](https://github.com/Shir0o/bible-read/commit/aaa36957d4b21033b1c34ec2b87f7cfe1fe1f616))
+
 ## [1.56.1](https://github.com/Shir0o/bible-read/compare/v1.56.0...v1.56.1) (2026-12-31)
 
 
