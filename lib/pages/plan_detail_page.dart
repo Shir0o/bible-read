@@ -460,71 +460,22 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
             return StreamBuilder<Map<String, int>>(
               stream: _groupProgressStream,
               builder: (context, progressSnapshot) {
-                final remoteProgress = progressSnapshot.data ?? {};
-
-                if (progressSnapshot.hasData) {
-                  final toRemove = <String>[];
-                  _optimisticGroupProgress.forEach((dateId, value) {
-                    if (remoteProgress[dateId] == value) {
-                      toRemove.add(dateId);
-                    }
-                  });
-                  for (final id in toRemove) {
-                    _optimisticGroupProgress.remove(id);
-                  }
-                }
-
-                final progress = {
-                  ...remoteProgress,
-                  ..._optimisticGroupProgress
-                };
-
-                final completedIds = <String>{};
-                for (final s in fullSchedule) {
-                  final dateId = _dateId(s.date);
-                  final count = progress[dateId] ?? 0;
-                  final isRead = s.chapters.isEmpty
-                      ? count > 0
-                      : count >= s.chapters.length;
-                  if (isRead) completedIds.add(dateId);
-                }
-                _latestGroupSchedule = fullSchedule;
-                _latestGroupProgress = remoteProgress;
-
-                final canAdjustGroup = _isGroupOwner && fullSchedule.isNotEmpty;
-                if (_canAdjustNotifier.value != canAdjustGroup) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) _canAdjustNotifier.value = canAdjustGroup;
-                  });
-                }
-
-                final status = CatchUpEngine.forGroupSchedule(
-                  fullSchedule,
-                  completedIds,
-                  today: DateTime.now(),
-                );
-
-                if (Breakpoints.web) {
-                  return _buildWebGroup(context, status, fullSchedule);
-                }
-
-                return ScheduleScreenView(
-                  status: status,
-                  title: widget.group!.name,
-                  isGroup: true,
-                  readOnly: !widget.isMember,
-                  header: _buildSharedPlanBadge(context),
-                  onMarkMonth: (month) =>
-                      _markGroupMonth(month, fullSchedule, completedIds),
-                  onToggle: (i) {
-                    final s = fullSchedule[i];
-                    final isRead = completedIds.contains(_dateId(s.date));
-                    unawaited(_handleGroupToggle(s, isRead));
-                  },
-                  todayAnchorBuilder: (_) => _buildTodayAnchor(
+                if (progressSnapshot.hasError) {
+                  return _buildGroupScheduleBody(
+                    context,
                     fullSchedule,
-                    fullSchedule[status.currentIndex],
-                    completedIds,
+                    const {},
+                    settled: false,
+                  );
+                }
+                return SnapshotSkeleton<Map<String, int>>(
+                  snapshot: progressSnapshot,
+                  skeleton: const PlanDetailSkeleton(),
+                  builder: (context, remoteProgress) => _buildGroupScheduleBody(
+                    context,
+                    fullSchedule,
+                    remoteProgress,
+                    settled: true,
                   ),
                 );
               },
@@ -532,6 +483,75 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildGroupScheduleBody(
+    BuildContext context,
+    List<GroupSchedule> fullSchedule,
+    Map<String, int> remoteProgress, {
+    required bool settled,
+  }) {
+    if (settled) {
+      final toRemove = <String>[];
+      _optimisticGroupProgress.forEach((dateId, value) {
+        if (remoteProgress[dateId] == value) {
+          toRemove.add(dateId);
+        }
+      });
+      for (final id in toRemove) {
+        _optimisticGroupProgress.remove(id);
+      }
+    }
+
+    final progress = {...remoteProgress, ..._optimisticGroupProgress};
+
+    final completedIds = <String>{};
+    for (final s in fullSchedule) {
+      final dateId = _dateId(s.date);
+      final count = progress[dateId] ?? 0;
+      final isRead =
+          s.chapters.isEmpty ? count > 0 : count >= s.chapters.length;
+      if (isRead) completedIds.add(dateId);
+    }
+    _latestGroupSchedule = fullSchedule;
+    _latestGroupProgress = remoteProgress;
+
+    final canAdjustGroup = _isGroupOwner && fullSchedule.isNotEmpty;
+    if (_canAdjustNotifier.value != canAdjustGroup) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _canAdjustNotifier.value = canAdjustGroup;
+      });
+    }
+
+    final status = CatchUpEngine.forGroupSchedule(
+      fullSchedule,
+      completedIds,
+      today: DateTime.now(),
+    );
+
+    if (Breakpoints.web) {
+      return _buildWebGroup(context, status, fullSchedule);
+    }
+
+    return ScheduleScreenView(
+      status: status,
+      title: widget.group!.name,
+      isGroup: true,
+      readOnly: !widget.isMember,
+      header: _buildSharedPlanBadge(context),
+      onMarkMonth: (month) =>
+          _markGroupMonth(month, fullSchedule, completedIds),
+      onToggle: (i) {
+        final s = fullSchedule[i];
+        final isRead = completedIds.contains(_dateId(s.date));
+        unawaited(_handleGroupToggle(s, isRead));
+      },
+      todayAnchorBuilder: (_) => _buildTodayAnchor(
+        fullSchedule,
+        fullSchedule[status.currentIndex],
+        completedIds,
+      ),
     );
   }
 

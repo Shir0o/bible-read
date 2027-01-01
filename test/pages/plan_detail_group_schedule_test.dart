@@ -2,6 +2,7 @@ import 'package:bible_read/models/group.dart';
 import 'package:bible_read/models/group_member_progress.dart';
 import 'package:bible_read/models/group_schedule.dart';
 import 'package:bible_read/pages/plan_detail_page.dart';
+import 'package:bible_read/services/catch_up_engine.dart';
 import 'package:bible_read/services/group_service.dart';
 import 'package:bible_read/services/vibration_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -257,5 +258,66 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Adjust pace'), findsNothing);
+  });
+
+  testWidgets('group plan opens on day 21 when marks arrive after one second',
+      (tester) async {
+    final today = DateTime.now();
+    final start = DateTime(today.year, today.month, today.day - 25);
+    final schedules = List.generate(
+      60,
+      (i) => GroupSchedule(
+        date: DateTime(start.year, start.month, start.day + i),
+        chapters: ['Genesis ${i % 50 + 1}'],
+      ),
+    );
+    final progress = <String, int>{
+      for (var i = 0; i < 20; i++)
+        CatchUpEngine.dateId(DateTime(start.year, start.month, start.day + i)):
+            1,
+    };
+
+    when(
+      () => mockGroupService.schedule('test_group'),
+    ).thenAnswer((_) => Stream.value(schedules));
+    when(
+      () => mockGroupService.userProgressForGroup(any(), any()),
+    ).thenAnswer(
+      (_) => Stream<Map<String, int>>.fromFuture(
+        Future.delayed(const Duration(seconds: 1), () => progress),
+      ),
+    );
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('schedule-row-20'));
+    expect(row, findsOneWidget);
+    final rect = tester.getRect(row);
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(screenHeight));
+  });
+
+  testWidgets('group plan still shows the schedule when marks fail to load',
+      (tester) async {
+    final today = DateTime.now();
+    final schedules = [
+      GroupSchedule(date: today, chapters: ['Genesis 1']),
+    ];
+    when(
+      () => mockGroupService.schedule('test_group'),
+    ).thenAnswer((_) => Stream.value(schedules));
+    when(
+      () => mockGroupService.userProgressForGroup(any(), any()),
+    ).thenAnswer((_) => Stream<Map<String, int>>.error(Exception('boom')));
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full schedule'), findsOneWidget);
+    expect(find.text('Genesis 1'), findsWidgets);
   });
 }
