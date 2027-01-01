@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.4](https://github.com/Shir0o/bible-read/compare/v1.56.3...v1.56.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* wait for group marks before drawing the schedule (closes [#1243](https://github.com/Shir0o/bible-read/issues/1243)) ([#1261](https://github.com/Shir0o/bible-read/issues/1261)) ([a31302d](https://github.com/Shir0o/bible-read/commit/a31302dce8c12e3c1ad8b2171e165e64f3512023))
+
 ## [1.56.3](https://github.com/Shir0o/bible-read/compare/v1.56.2...v1.56.3) (2027-01-01)
 
 
