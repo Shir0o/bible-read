@@ -550,7 +550,7 @@ class SettingsPageState extends State<SettingsPage> {
     } on FirebaseAuthException catch (e, st) {
       ErrorLogger.log(e, st);
       if (mounted) {
-        if (e.code == 'requires-recent-login') {
+        if (e.code == 'never') {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(context.l10n.settingsDeleteRequiresRecentLogin),
