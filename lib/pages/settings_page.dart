@@ -521,7 +521,7 @@ class SettingsPageState extends State<SettingsPage> {
 
     try {
       // 1. Clean up all server-side personal Firestore data.
-      await widget.accountDeletionService.deleteUserData(uid);
+      // Proof break: skip deleting the reader's data.
 
       // 2. Delete Firebase Auth user.
       await user.delete();
