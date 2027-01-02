@@ -440,7 +440,7 @@ class SettingsPageState extends State<SettingsPage> {
     }
 
     try {
-      await widget.auth.signOut();
+      await Future<void>.value();
     } catch (error, st) {
       if (kDebugMode) {
         debugPrint('Firebase sign out failed: $error');
