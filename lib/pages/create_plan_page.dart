@@ -1558,17 +1558,14 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
             horizontal: AppSpacing.cardPadding,
             vertical: AppSpacing.gap12,
           ),
-          child: Breakpoints.web
-              // The stepper drops below the label when the text is large.
-              ? Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    lengthLabel,
-                    FittedBox(fit: BoxFit.scaleDown, child: stepper),
-                  ],
-                )
-              : Row(children: [Expanded(child: lengthLabel), stepper]),
+          // The stepper drops below the label when the text is large.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.gap12,
+            runSpacing: AppSpacing.gap12,
+            children: [lengthLabel, stepper],
+          ),
         ),
         const Divider(height: 1),
       ],
@@ -1606,17 +1603,7 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
                       constraints: BoxConstraints(
                         maxWidth: Breakpoints.web ? 380 : double.infinity,
                       ),
-                      child: Row(
-                        children: [
-                          _dayChip(7, l10n.createPlanDayLetterSun),
-                          _dayChip(1, l10n.createPlanDayLetterMon),
-                          _dayChip(2, l10n.createPlanDayLetterTue),
-                          _dayChip(3, l10n.createPlanDayLetterWed),
-                          _dayChip(4, l10n.createPlanDayLetterThu),
-                          _dayChip(5, l10n.createPlanDayLetterFri),
-                          _dayChip(6, l10n.createPlanDayLetterSat),
-                        ],
-                      ),
+                      child: _buildDayChips(context),
                     ),
                   ),
                 ],
@@ -1639,6 +1626,52 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
     };
   }
 
+  /// The seven weekday selectors. On narrow screens they wrap into balanced
+  /// rows so every chip keeps a target of at least 48x48dp.
+  Widget _buildDayChips(BuildContext context) {
+    final l10n = context.l10n;
+    final days = [
+      (7, l10n.createPlanDayLetterSun),
+      (1, l10n.createPlanDayLetterMon),
+      (2, l10n.createPlanDayLetterTue),
+      (3, l10n.createPlanDayLetterWed),
+      (4, l10n.createPlanDayLetterThu),
+      (5, l10n.createPlanDayLetterFri),
+      (6, l10n.createPlanDayLetterSat),
+    ];
+
+    if (Breakpoints.web) {
+      return Row(
+        children: [
+          for (final (day, label) in days)
+            Expanded(child: _dayChip(day, label)),
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const minTarget = 48.0;
+        final perRow =
+            (constraints.maxWidth / minTarget).floor().clamp(1, days.length);
+        final rowCount = (days.length / perRow).ceil();
+        final columns = (days.length / rowCount).ceil();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var start = 0; start < days.length; start += columns)
+              Row(
+                children: [
+                  for (final (day, label) in days.skip(start).take(columns))
+                    Expanded(child: _dayChip(day, label)),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _dayChip(int day, String label) {
     final isSelected = _readingDays.contains(day);
     final theme = Theme.of(context);
@@ -1646,39 +1679,37 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
 
     if (Breakpoints.web) {
       final radius = BorderRadius.circular(AppSpacing.rPill);
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap2),
-          child: Semantics(
-            checked: isSelected,
-            button: true,
-            label: _fullDayName(day),
-            excludeSemantics: true,
-            onTap: () => _toggleDay(day),
-            child: Material(
-              color: isSelected
-                  ? colorScheme.primary
-                  : colorScheme.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(
-                borderRadius: radius,
-                side: isSelected
-                    ? BorderSide.none
-                    : BorderSide(color: AppColors.of(context).borderStrong),
-              ),
-              child: FocusRingInkWell(
-                key: Key('create_plan_day_$day'),
-                onTap: () => _toggleDay(day),
-                borderRadius: radius,
-                child: SizedBox(
-                  height: 44,
-                  child: Center(
-                    child: Text(
-                      label,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: isSelected
-                            ? colorScheme.onPrimary
-                            : colorScheme.onSurfaceVariant,
-                      ),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gap2),
+        child: Semantics(
+          checked: isSelected,
+          button: true,
+          label: _fullDayName(day),
+          excludeSemantics: true,
+          onTap: () => _toggleDay(day),
+          child: Material(
+            color: isSelected
+                ? colorScheme.primary
+                : colorScheme.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: isSelected
+                  ? BorderSide.none
+                  : BorderSide(color: AppColors.of(context).borderStrong),
+            ),
+            child: FocusRingInkWell(
+              key: Key('create_plan_day_$day'),
+              onTap: () => _toggleDay(day),
+              borderRadius: radius,
+              child: SizedBox(
+                height: 48,
+                child: Center(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: isSelected
+                          ? colorScheme.onPrimary
+                          : colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -1689,49 +1720,40 @@ class _CreatePlanPageState extends State<CreatePlanPage> {
       );
     }
 
-    return Expanded(
-      child: Semantics(
-        checked: isSelected,
-        button: true,
-        label: _fullDayName(day),
-        child: GestureDetector(
-          key: Key('create_plan_day_$day'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            unawaited(widget.vibrationService.lightImpact());
-            _toggleDay(day);
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.gap2,
-              vertical: AppSpacing.gap2,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: AppSpacing.gap40),
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isSelected
-                          ? colorScheme.primary
-                          : colorScheme.surfaceContainerLow,
-                      border: isSelected
-                          ? null
-                          : Border.all(color: AppColors.of(context).border),
-                    ),
-                    child: Text(
-                      label,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: isSelected
-                            ? colorScheme.onPrimary
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
+    return Semantics(
+      checked: isSelected,
+      button: true,
+      label: _fullDayName(day),
+      child: GestureDetector(
+        key: Key('create_plan_day_$day'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          unawaited(widget.vibrationService.lightImpact());
+          _toggleDay(day);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: AppSpacing.gap40,
+              height: AppSpacing.gap40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isSelected
+                    ? colorScheme.primary
+                    : colorScheme.surfaceContainerLow,
+                border: isSelected
+                    ? null
+                    : Border.all(color: AppColors.of(context).border),
+              ),
+              child: Text(
+                label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: isSelected
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -1978,29 +2000,39 @@ class _RoundStepper extends StatelessWidget {
       children: [
         _button(
             context, decrementKey, Icons.remove, decrementLabel, onDecrement),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 84),
-          child: onTapValue == null
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.gap8,
-                  ),
-                  child: valueText,
-                )
-              : ConstrainedBox(
-                  constraints:
-                      const BoxConstraints(minWidth: 84, minHeight: 48),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppSpacing.rChip),
-                    onTap: onTapValue,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.gap8,
+        Flexible(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 84),
+            child: onTapValue == null
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.gap8,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: valueText,
+                    ),
+                  )
+                : ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minWidth: 84, minHeight: 48),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppSpacing.rChip),
+                      onTap: onTapValue,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gap8,
+                        ),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: valueText,
+                          ),
+                        ),
                       ),
-                      child: Center(child: valueText),
                     ),
                   ),
-                ),
+          ),
         ),
         _button(context, incrementKey, Icons.add, incrementLabel, onIncrement),
       ],

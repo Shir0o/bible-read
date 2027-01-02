@@ -528,6 +528,52 @@ void main() {
         semantics.dispose();
       }
     });
+
+    testWidgets('${variant.name}: create plan audit', (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await mockNetworkImagesFor(() async {
+          await _pumpApp(tester, variant);
+          await _tapTab(tester, 'Path');
+          await tester.tap(find.text('New plan'));
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+          expect(find.byType(CreatePlanPage), findsOneWidget);
+          _expectNoOverflow(tester, '${variant.name} create plan');
+          await _checkGuidelines(tester, '${variant.name} create plan');
+
+          final createPlanScrollable = find
+              .descendant(
+                of: find.byType(CreatePlanPage),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          await tester.scrollUntilVisible(
+            find.text('Reading days'),
+            200,
+            scrollable: createPlanScrollable,
+          );
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+          await Scrollable.ensureVisible(
+            tester.element(find.text('Reading days')),
+            alignment: 0.6,
+          );
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+          _expectNoOverflow(tester, '${variant.name} create plan pace');
+          await _checkGuidelines(tester, '${variant.name} create plan pace');
+          final paceGolden = switch (variant.name) {
+            'phone_light' => 'bible_read_step3b_new_plan_pace',
+            'phone_dark' => 'bible_read_step3b_new_plan_pace_dark',
+            'small_large_font' =>
+              'bible_read_step3b_new_plan_pace_small_large_font',
+            _ => 'bible_read_step3b_new_plan_pace_${variant.name}',
+          };
+          await _capture(tester, paceGolden);
+        });
+      } finally {
+        semantics.dispose();
+      }
+    });
   }
 
   testWidgets('phone_dark: check-in uses dark palette during daytime',
