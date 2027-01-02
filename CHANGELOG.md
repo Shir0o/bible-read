@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.57.0](https://github.com/Shir0o/bible-read/compare/v1.56.5...v1.57.0) (2027-01-02)
+
+
+### Features
+
+* let the owner's AI app read their own reading days (closes [#1272](https://github.com/Shir0o/bible-read/issues/1272)) ([#1275](https://github.com/Shir0o/bible-read/issues/1275)) ([f6b377c](https://github.com/Shir0o/bible-read/commit/f6b377c032a359c2f067a2b5d229e4755bbc26b9))
+
 ## [1.56.5](https://github.com/Shir0o/bible-read/compare/v1.56.4...v1.56.5) (2027-01-02)
 
 
