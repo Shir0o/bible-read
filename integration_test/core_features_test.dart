@@ -3,6 +3,7 @@
 // real app pages on a device, with stand-ins for the account and the database.
 //
 // CI: .github/workflows/core-check.yml.
+import 'core/group_plan.dart';
 import 'core/invites.dart';
 import 'core/opens.dart';
 import 'core/sign_in.dart';
@@ -13,4 +14,5 @@ void main() {
   signInTests();
   opensTests();
   invitesTests();
+  groupPlanTests();
 }
