@@ -501,7 +501,7 @@ class SettingsPageState extends State<SettingsPage> {
       ),
     );
 
-    if (confirmed == true && mounted) {
+    if (mounted) {
       await _handleDeleteAccount();
     }
   }
