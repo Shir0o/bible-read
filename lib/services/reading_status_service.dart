@@ -115,8 +115,7 @@ class ReadingStatusService {
 
   /// Cache key for the current user's reading status.
   String get _cacheKey {
-    final uid = auth.currentUser?.uid ?? 'anon';
-    return 'reading_status:$uid';
+    return 'reading_status';
   }
 
   /// Clears cached reading status so the next [fetchStatus] call hits
