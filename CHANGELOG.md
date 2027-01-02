@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.5](https://github.com/Shir0o/bible-read/compare/v1.56.4...v1.56.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ui:** make CreatePlanPage pace and weekday chips responsive ([#1273](https://github.com/Shir0o/bible-read/issues/1273)) ([96b683a](https://github.com/Shir0o/bible-read/commit/96b683a97f113bce3801a48fa3aa1d3ee14a68ff))
+
 ## [1.56.4](https://github.com/Shir0o/bible-read/compare/v1.56.3...v1.56.4) (2027-01-01)
 
 
