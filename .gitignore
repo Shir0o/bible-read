@@ -119,3 +119,8 @@ test/goldens/failures/
 /test/goldens/
 # Ephemeral UI/UX audit screenshots (never tracked)
 test/goldens/bible_read_*.png
+
+# Website check (e2e): installed packages, build output and reports
+e2e/node_modules/
+e2e/playwright-report/
+e2e/test-results/
