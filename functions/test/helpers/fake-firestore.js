@@ -116,6 +116,10 @@ class FakeQuery {
       const data = snap.exists ? snap.data() : {};
       const matches = this.filters.every(({ field, op, value }) => {
         if (op === '==') return data[field] === value;
+        if (op === '>=') return data[field] >= value;
+        if (op === '<=') return data[field] <= value;
+        if (op === '>') return data[field] > value;
+        if (op === '<') return data[field] < value;
         throw new Error(`Unsupported operator: ${op}`);
       });
       if (matches) docs.push(snap);

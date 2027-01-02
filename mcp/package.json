@@ -1,0 +1,26 @@
+{
+  "name": "bible-read-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare MCP connector for the owner's Bible Read reading days",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261217.1"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
+  }
+}

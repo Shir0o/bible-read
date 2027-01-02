@@ -61,6 +61,7 @@ jobs:
         env:
           # A secret of the same name keeps the value masked in the step log.
           ADMIN_UID: ${{ secrets.ADMIN_UID || vars.ADMIN_UID }}
+          OWNER_READING_TOKEN: ${{ secrets.OWNER_READING_TOKEN }}
         run: |
           if [ -z "$ADMIN_UID" ]; then
             echo "::warning::ADMIN_UID is not set in GitHub. Live functions keep their current value, but a newly created function will not have one."
@@ -72,6 +73,16 @@ jobs:
             exit 1
           fi
           printf 'ADMIN_UID=%s\n' "$ADMIN_UID" > functions/.env
+          if [ -z "$OWNER_READING_TOKEN" ]; then
+            echo "::warning::OWNER_READING_TOKEN is not set in GitHub. ownerReadingDays will be deployed without one and will answer 503."
+            exit 0
+          fi
+          echo "::add-mask::$OWNER_READING_TOKEN"
+          if [[ ! "$OWNER_READING_TOKEN" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::OWNER_READING_TOKEN may only contain letters, digits, '_' and '-'."
+            exit 1
+          fi
+          printf 'OWNER_READING_TOKEN=%s\n' "$OWNER_READING_TOKEN" >> functions/.env
 
       # No --force: a deploy that would delete live functions fails instead.
       - name: Deploy Cloud Functions

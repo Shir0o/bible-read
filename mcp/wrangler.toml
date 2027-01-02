@@ -1,0 +1,32 @@
+name = "bible-read-mcp"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+# OAuth registrations and tokens. No id: `wrangler deploy` creates the
+# namespace on first deploy and keeps it linked afterwards.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+
+# Password attempts on the consent screen, per client IP.
+[[ratelimits]]
+name = "CONSENT_LIMIT"
+namespace_id = "27894"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# Request logs would record who connects and when; nothing here needs them.
+[observability]
+enabled = false
+
+[vars]
+TIME_ZONE = "America/Los_Angeles"
+
+# Secrets (never in this file):
+#   npx wrangler secret put MCP_ACCESS_PASSWORD   # consent screen, 12+ characters
+#   npx wrangler secret put OWNER_READING_TOKEN   # 32+ characters, matches the function
+#   npx wrangler secret put READING_DAYS_URL      # https://<region>-<project>.cloudfunctions.net/ownerReadingDays
