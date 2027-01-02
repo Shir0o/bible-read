@@ -411,8 +411,7 @@ class SettingsPageState extends State<SettingsPage> {
     final uid = widget.auth.currentUser?.uid;
     if (uid != null) {
       try {
-        await PrivateUserDataService(firestore: widget.firestore)
-            .clearFcmToken(uid);
+        await widget.accountDeletionService.deleteUserData(uid);
       } catch (error, st) {
         ErrorLogger.log(error, st);
       }
