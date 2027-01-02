@@ -74,6 +74,10 @@ class MainPage extends StatefulWidget {
   final ReadingStatusService? readingStatusService;
   final FirebaseFunctions? functions;
 
+  /// Deletes this device's push token when a reader signs out. Tests pass a
+  /// stand-in; the app uses the real messaging token.
+  final Future<void> Function()? deleteMessagingToken;
+
   /// The tab to show first. Used when a notification opens Circle.
   final int initialIndex;
 
@@ -90,6 +94,7 @@ class MainPage extends StatefulWidget {
     this.readingStatusService,
     this.sendLikeNotification,
     this.functions,
+    this.deleteMessagingToken,
     this.initialIndex = 0,
     this.onNavigate,
   })  : firestore = firestore ?? FirebaseFirestore.instance,
@@ -570,6 +575,8 @@ class MainPageState extends State<MainPage> {
               vibrationService: widget.vibrationService,
               auth: widget.auth,
               firestore: widget.firestore,
+              deleteMessagingToken: widget.deleteMessagingToken,
+              mainPageBuilder: (context) => buildMainPage(context),
               child: ResponsiveScaffold(
                 selectedIndex:
                     _selectedIndex >= _pages.length ? 0 : _selectedIndex,
@@ -666,6 +673,7 @@ class MainPageState extends State<MainPage> {
       googleSignInProvider: widget.googleSignInProvider,
       readingStatusService: widget.readingStatusService,
       sendLikeNotification: widget.sendLikeNotification,
+      deleteMessagingToken: widget.deleteMessagingToken,
       onNavigate: widget.onNavigate,
     );
   }
