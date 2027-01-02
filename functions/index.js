@@ -8,9 +8,10 @@
  */
 
 const { isDeepStrictEqual } = require("node:util");
-const { onCall } = require("firebase-functions/v2/https");
+const { onCall, onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { cleanupUserData } = require("./account-cleanup");
+const { runOwnerReadingDays } = require("./owner-reading-days");
 const { runCleanupLegacyGroupFields } = require("./cleanup-legacy-group-fields");
 const { runCallerReminders } = require("./caller-reminders");
 const { runMarkCallAttendees } = require("./call-checkin");
@@ -854,6 +855,28 @@ exports.cleanupLegacyGroupFields = onSchedule(
       firestore: admin.firestore(),
     });
     functions.logger.info("cleanupLegacyGroupFields finished", stats);
+  }
+);
+
+// The owner's AI app reads the days the owner has shown up, and nobody else's.
+// A fixed bearer token and ADMIN_UID are the only account selectors.
+exports.ownerReadingDays = onRequest(
+  { region: "us-central1", maxInstances: 2 },
+  async (req, res) => {
+    const result = await runOwnerReadingDays({
+      method: req.method,
+      authorization: req.headers?.authorization,
+      searchParams: new URL(req.url || "/", "https://localhost").searchParams,
+      db: admin.firestore(),
+      adminUid: process.env.ADMIN_UID,
+      ownerToken: process.env.OWNER_READING_TOKEN,
+      logger: functions.logger,
+    });
+    res.status(result.status);
+    for (const [name, value] of Object.entries(result.headers || {})) {
+      res.set(name, value);
+    }
+    res.json(result.body);
   }
 );
 

@@ -175,6 +175,16 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 * **Idempotency:** A second run finds nothing left.
 * **Testing:** `functions/test/delete-orphaned-user-data.test.js`.
 
+## ownerReadingDays
+
+* **Type:** HTTPS request (`onRequest`, `us-central1`, `maxInstances: 2`). The logic is in `functions/owner-reading-days.js`; the exported function is in `functions/index.js`.
+* **Input:** `GET` only, with `Authorization: Bearer <OWNER_READING_TOKEN>` and query parameters `from` and `to` (`YYYY-MM-DD`, both included, at most 400 days). Any other query parameter is refused with `400`. `POST` and other methods answer `405`.
+* **Authorization:** The account is always `process.env.ADMIN_UID`; a query parameter cannot select another reader. Missing configuration (`ADMIN_UID` unset, or `OWNER_READING_TOKEN` unset or shorter than 32 characters) answers `503` before anything is read. A missing, wrong or extended bearer token answers `401`. Tokens are compared as SHA-256 digests in constant time.
+* **Firestore:** Reads `users/{ADMIN_UID}/reading/*` and the `entries` collection group where `uid == ADMIN_UID` and `dateId` is in the range. Days with `read: true` are returned oldest first. A day missing from the owner's own records, or without `readAt`, takes the earliest timestamp from the owner's Group entries; entries with `read: false` are skipped, and a day whose own record says `read: false` stays out.
+* **Returns:** `{ days: [{ date, marked_at }] }` only. `marked_at` is a UTC ISO time, or `null` when unknown. No Group ids or names, reflections, chapters, names or account ids. Logs record no dates or ids.
+* **Configuration:** `ADMIN_UID` and `OWNER_READING_TOKEN` environment variables, written to `functions/.env` by the deploy workflow. See [OWNER_READING_TOKEN](#owner_reading_token).
+* **Testing:** `functions/test/owner-reading-days.test.js` covers owner-only output, the `uid` parameter, bearer checks, configuration `503`s, Group-entry fallback, unmarked days, response content and input validation.
+
 ## backfill-achievements (one-off script)
 
 * **Type:** One-off, re-runnable script (`node functions/backfill-achievements.js`), not a deployed trigger.
@@ -187,6 +197,7 @@ This document describes the Firebase Cloud Functions exported from [`functions/i
 
 * `notificationPrefs` – subcollection under each user controlling notification opt‑ins.
 * `ADMIN_UID` – environment variable pointing to the admin user who receives signup alerts.
+* `OWNER_READING_TOKEN` – bearer token for `ownerReadingDays`, at least 32 characters.
 
 
 
@@ -203,6 +214,10 @@ The workflow never passes `--force`, so it fails if a live function no longer ex
 ### ADMIN_UID
 
 Set it as a GitHub Actions repository variable named `ADMIN_UID` (or a secret of the same name, to keep it out of the step log). The workflow writes it to `functions/.env`. Once a `.env` file is used, environment variables set on a live function but missing from that file are removed. Without the GitHub value, no file is written and live values are kept, but a newly created function gets none, so set it before deploying `sendGuestSignupAlerts` for the first time. To find the value, open Firebase console → Authentication → Users and copy the User UID of the account signed in on your phone. For a manual deploy, put `ADMIN_UID=<uid>` in `functions/.env` (git-ignored).
+
+### OWNER_READING_TOKEN
+
+Set it as a GitHub Actions secret named `OWNER_READING_TOKEN`, 32 or more random characters (letters, digits, `_` and `-`). The deploy workflow masks it and writes it beside `ADMIN_UID` in `functions/.env`. If the secret is missing, the workflow warns and still deploys, keeping `ADMIN_UID`; `ownerReadingDays` then answers `503` until the secret is set and the function is deployed again. For a manual deploy, add `OWNER_READING_TOKEN=<token>` to `functions/.env` (git-ignored).
 
 ### Deploy service account
 
