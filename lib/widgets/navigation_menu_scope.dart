@@ -15,6 +15,8 @@ class NavigationMenuScope extends InheritedWidget {
     this.vibrationService = const VibrationService(),
     this.auth,
     this.firestore,
+    this.deleteMessagingToken,
+    this.mainPageBuilder,
   });
 
   /// Invoked when a menu item is selected.
@@ -28,6 +30,13 @@ class NavigationMenuScope extends InheritedWidget {
 
   /// Firestore instance used for navigation items.
   final FirebaseFirestore? firestore;
+
+  /// Deletes this device's push token when a reader signs out.
+  final Future<void> Function()? deleteMessagingToken;
+
+  /// Builds the page Settings returns to after signing out or deleting an
+  /// account. Defaults to the app's own [MainPage] when not supplied.
+  final Widget Function(BuildContext)? mainPageBuilder;
 
   /// Retrieves the nearest [NavigationMenuScope] above [context], if any.
   static NavigationMenuScope? maybeOf(BuildContext context) {
@@ -52,6 +61,8 @@ class NavigationMenuScope extends InheritedWidget {
         vibrationService: vibrationService,
         auth: auth,
         firestore: firestore,
+        deleteMessagingToken: deleteMessagingToken,
+        mainPageBuilder: mainPageBuilder,
       );
     }
     return AppMenuSheet.show(
@@ -59,6 +70,8 @@ class NavigationMenuScope extends InheritedWidget {
       vibrationService: vibrationService,
       auth: auth,
       firestore: firestore,
+      deleteMessagingToken: deleteMessagingToken,
+      mainPageBuilder: mainPageBuilder,
     );
   }
 
@@ -67,6 +80,8 @@ class NavigationMenuScope extends InheritedWidget {
     return onNavigate != oldWidget.onNavigate ||
         vibrationService != oldWidget.vibrationService ||
         auth != oldWidget.auth ||
-        firestore != oldWidget.firestore;
+        firestore != oldWidget.firestore ||
+        deleteMessagingToken != oldWidget.deleteMessagingToken ||
+        mainPageBuilder != oldWidget.mainPageBuilder;
   }
 }

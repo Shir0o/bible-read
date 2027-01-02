@@ -4,6 +4,7 @@ import 'package:bible_read/pages/login_page.dart';
 import 'package:bible_read/pages/main_page.dart';
 import 'package:bible_read/services/google_sign_in_factory.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/src/pigeon/mocks.dart';
@@ -23,6 +24,35 @@ const sampleName = 'Alex Sample';
 /// The stand-in database and account for the current test.
 late FakeFirebaseFirestore firestore;
 late MockFirebaseAuth auth;
+
+/// The fake's `clearPersistence` wipes its whole database, while the real one
+/// only clears the device's offline cache. Signing out and deleting an account
+/// call it, so keep the stand-in data.
+class CoreCheckFirestore extends FakeFirebaseFirestore {
+  @override
+  Future<void> clearPersistence() async {}
+}
+
+/// A stand-in account whose auth streams replay the current reader, as
+/// Firebase does for every new listener. The mock's broadcast streams do not,
+/// so a page created right after signing out would wait forever.
+class CoreCheckAuth extends MockFirebaseAuth {
+  CoreCheckAuth({super.signedIn, super.mockUser});
+
+  Stream<User?> _fromCurrent(Stream<User?> changes) async* {
+    yield currentUser;
+    yield* changes;
+  }
+
+  @override
+  Stream<User?> authStateChanges() => _fromCurrent(super.authStateChanges());
+
+  @override
+  Stream<User?> userChanges() => _fromCurrent(super.userChanges());
+
+  @override
+  Stream<User?> idTokenChanges() => _fromCurrent(super.idTokenChanges());
+}
 
 /// Changes whenever the app is started or reopened, so no page state carries
 /// over from one tree to the next.
@@ -54,10 +84,10 @@ void setUpCoreCheck() {
 /// A fresh stand-in account and database for one test. Pass [guest] when the
 /// test starts signed out and lets the app create an anonymous reader.
 void start({required bool signedIn, bool guest = false}) {
-  firestore = FakeFirebaseFirestore();
+  firestore = CoreCheckFirestore();
   auth = guest
-      ? MockFirebaseAuth(signedIn: signedIn)
-      : MockFirebaseAuth(
+      ? CoreCheckAuth(signedIn: signedIn)
+      : CoreCheckAuth(
           signedIn: signedIn,
           mockUser: MockUser(
             uid: sampleUid,
@@ -73,6 +103,7 @@ Widget mainPage() => MainPage(
       firestore: firestore,
       auth: auth,
       googleSignInProvider: createGoogleSignIn,
+      deleteMessagingToken: () async {},
     );
 
 /// Reopens the app on the same stand-in account and database, as a restart

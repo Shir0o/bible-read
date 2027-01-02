@@ -22,18 +22,24 @@ class AppMenuSheet extends StatefulWidget {
     required this.parentContext,
     this.auth,
     this.firestore,
+    this.deleteMessagingToken,
+    this.mainPageBuilder,
   });
 
   final VibrationService vibrationService;
   final BuildContext parentContext;
   final FirebaseAuth? auth;
   final FirebaseFirestore? firestore;
+  final Future<void> Function()? deleteMessagingToken;
+  final Widget Function(BuildContext)? mainPageBuilder;
 
   static Future<void> show({
     required BuildContext context,
     VibrationService? vibrationService,
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
+    Future<void> Function()? deleteMessagingToken,
+    Widget Function(BuildContext)? mainPageBuilder,
   }) {
     if (!context.mounted) {
       return Future.value();
@@ -47,6 +53,8 @@ class AppMenuSheet extends StatefulWidget {
           parentContext: context,
           auth: auth,
           firestore: firestore,
+          deleteMessagingToken: deleteMessagingToken,
+          mainPageBuilder: mainPageBuilder,
         );
       },
     );
@@ -58,6 +66,8 @@ class AppMenuSheet extends StatefulWidget {
     required VibrationService vibrationService,
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
+    Future<void> Function()? deleteMessagingToken,
+    Widget Function(BuildContext)? mainPageBuilder,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
@@ -66,6 +76,8 @@ class AppMenuSheet extends StatefulWidget {
           firestore: firestore ?? FirebaseFirestore.instance,
           googleSignInProvider: createGoogleSignIn,
           vibrationService: vibrationService,
+          deleteMessagingToken: deleteMessagingToken,
+          mainPageBuilder: mainPageBuilder,
         ),
       ),
     );
@@ -89,6 +101,8 @@ class _AppMenuSheetState extends State<AppMenuSheet> {
       vibrationService: widget.vibrationService,
       auth: widget.auth,
       firestore: widget.firestore,
+      deleteMessagingToken: widget.deleteMessagingToken,
+      mainPageBuilder: widget.mainPageBuilder,
     );
   }
 
